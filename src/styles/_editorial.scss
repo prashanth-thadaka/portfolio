@@ -2,17 +2,7 @@
 body {
   font-synthesis: none;
 }
-h1,
-h2,
-h3 {
-  font-weight: 650;
-  letter-spacing: -0.04em;
-}
-h3 {
-  letter-spacing: -0.025em;
-}
 .eyebrow {
-  font-weight: 650;
   letter-spacing: 0.005em;
 }
 .page-home .hero,
@@ -48,17 +38,6 @@ body.page-blog .mast.editorial,
   text-transform: uppercase;
   letter-spacing: 0.13em;
   color: #104acd;
-}
-.page-home .hero h1 {
-  font-size: clamp(2.25rem, 4.67vw, 4.46rem);
-  line-height: 1.12;
-  letter-spacing: -0.049em;
-  text-wrap: initial;
-}
-.hero .intro .lead {
-  font-size: clamp(1.06rem, 1.36vw, 1.22rem);
-  line-height: 1.58;
-  max-width: 27em;
 }
 .page-home .intro .actions {
   gap: 13px;
@@ -280,9 +259,6 @@ body main .tile,
     padding-inline: 14px;
     font-size: 0.95rem;
   }
-  .page-home .intro .lead {
-    font-size: 1.05rem;
-  }
   .paths a {
     grid-template-columns: auto 1fr;
   }
@@ -298,9 +274,6 @@ body main .tile,
     justify-content: center;
     margin-bottom: 16px;
     font-size: 0.73rem;
-  }
-  .page-home .hero h1 {
-    font-size: clamp(1.875rem, 9vw, 3.6rem);
   }
   .page-home .showcase {
     margin: 28px auto 0;

@@ -1,0 +1,69 @@
+// Local variable fonts. The Latin subsets omit ₹, so load that glyph only on demand.
+@font-face {
+  font-family: Inter;
+  src: url(inter-variable.woff2) format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: Inter;
+  src: url(inter-inr.woff2) format('woff2');
+  unicode-range: U+20B9;
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  src: url(jakarta-variable.woff2) format('woff2');
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+:root {
+  --body: Inter, system-ui, sans-serif;
+  --heading: 'Plus Jakarta Sans', var(--body);
+  --head-weight: 675;
+  --item-weight: 650;
+  --measure: 64ch;
+  --type-small: 0.875rem;
+  --type-ui: 0.9375rem;
+  --type-lead: clamp(1rem, 0.945rem + 0.22vw, 1.125rem);
+  --type-subhead: clamp(1.1875rem, 1.08rem + 0.45vw, 1.4375rem);
+  --type-section: clamp(1.6875rem, 1.4rem + 1.16vw, 2.4375rem);
+  --type-title: clamp(2rem, 1.52rem + 2vw, 3.375rem);
+  --type-display: clamp(2.25rem, 1.55rem + 2.93vw, 4.125rem);
+}
+
+body {
+  font: 400 1rem/1.625 var(--body);
+  font-kerning: normal;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  color: var(--text);
+}
+h1, h2, h3 {
+  font-family: var(--heading);
+  font-weight: var(--head-weight);
+  color: var(--navy);
+  text-wrap: balance;
+}
+h1 {
+  font-size: var(--type-title);
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+  width: 100%;
+}
+h2 {
+  font-size: var(--type-section);
+  line-height: 1.22;
+  letter-spacing: -0.033em;
+}
+h3 {
+  font-size: var(--type-subhead);
+  font-weight: var(--item-weight);
+  line-height: 1.32;
+  letter-spacing: -0.022em;
+}
+.cost, .wpTotal, .salesMetrics strong, .salesWhen, .salesBar, .messageEvent time {
+  font-variant-numeric: tabular-nums;
+}

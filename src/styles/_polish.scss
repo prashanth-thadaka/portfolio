@@ -1,28 +1,19 @@
-// Action states, typography and responsive navigation
-:root {
-  --head-weight: 670;
-  --item-weight: 645;
-}
-main h2:not(.visually) {
-  text-wrap: balance;
-}
 main .block > .wrap > h2,
 main .titleRow h2 {
-  font-size: clamp(1.7rem, 2.65vw, 2.38rem);
-  line-height: 1.2;
-  letter-spacing: -0.038em;
+  font-size: var(--type-section);
 }
 main .mast h1,
 main .coverBand h1 {
-  font-size: clamp(2.05rem, 3.68vw, 3.45rem);
+  font-size: var(--type-title);
 }
 main .mast .lead,
 main .coverBand .lead,
 main .hero .lead {
-  font-size: clamp(1rem, 1.2vw, 1.1rem);
+  font-size: var(--type-lead);
 }
 main .hero h1 {
-  font-size: clamp(2.15rem, 4.55vw, 4.15rem);
+  font-size: var(--type-display);
+  line-height: 1.13;
 }
 .btn .ico,
 .link > .ico {

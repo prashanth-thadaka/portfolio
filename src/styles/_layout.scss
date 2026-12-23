@@ -33,7 +33,7 @@ footer h3{letter-spacing:-.01em}
 .depth:before{opacity:.16}
 .mastGrid{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);align-items:center;gap:4%;padding-block:clamp(28px,3.4vw,56px) clamp(48px,5.2vw,80px)}
 .mastCopy{position:relative;z-index:1;padding-block:8px}
-.mast h1,.contactPage h1{font-size:clamp(2.5rem,4.02vw,3.94rem);line-height:1.105;text-wrap:balance;overflow-wrap:anywhere}
+.mast h1,.contactPage h1{overflow-wrap:anywhere}
 .mast .eyebrow{display:flex;align-items:center;gap:10px;font-size:.92rem;letter-spacing:.035em}
 
 .mast .actions{margin-top:28px;gap:12px}
@@ -54,7 +54,7 @@ footer h3{letter-spacing:-.01em}
 .photo span{position:absolute;z-index:1;bottom:7%;left:-4%;display:flex;align-items:center;gap:12px;font:600 1.04rem var(--heading);letter-spacing:-.03em;background:#fffffff2;border-radius:16px;color:var(--navy);padding:12px 20px 12px 12px;box-shadow:var(--shadow);border:1px solid white;backdrop-filter:blur(16px)}
 .photo span .ico,.inboxes .ico,.pipeline .ico{color:var(--blue-text);border-radius:12px;padding:10px;background:var(--pale);width:44px;height:44px}
 .brandPhoto img{aspect-ratio:1.38;object-position:center}
-.hero h1{font-size:clamp(2.25rem,4.42vw,4.15rem)}
+
 .intro .btn{padding-inline:18px}
 .hero .intro .lead{max-width:27em}
 .picks{display:flex;flex-wrap:wrap;gap:6px;padding:5px;border-radius:14px;background:#eaf0fa;width:fit-content;max-width:100%}
@@ -142,9 +142,9 @@ summary::-webkit-details-marker{display:none}
  .split{gap:4%}
 }
 @media(max-width:1080px){
- .mast h1,.contactPage h1{font-size:clamp(2.24rem,4.4vw,3rem)}
+
  .mastGrid{padding-block:32px 48px}.mast .lead{font-size:1rem}
- .intro .btn{padding-inline:12px}.hero h1{font-size:4.22vw}
+ .intro .btn{padding-inline:12px}
  .picks button{padding-inline:14px}
  .steps{grid-template-columns:repeat(2,minmax(0,1fr))}
  .steps li:only-child,.steps li:nth-child(3):last-child{grid-column:1/-1}
@@ -163,10 +163,10 @@ summary::-webkit-details-marker{display:none}
  .page-contact .contactIntro .vector{max-width:84px}
 }
 @media(max-width:800px){
- .hero h1{font-size:clamp(2.6rem,6.3vw,3.25rem)}
+
  .mastGrid,.split{grid-template-columns:minmax(0,1fr);gap:32px}.mastCopy{max-width:680px}
  .mast .exhibit,.photo,.screens{max-width:530px;margin:auto}
- .mast h1,.contactPage h1{font-size:clamp(2.25rem,6.15vw,3.15rem)}
+
  .mast.short .mastGrid{padding:36px 0 72px}
  .split>div:has(>.fields){max-width:none}
  .mast .lead{max-width:38em}
@@ -187,11 +187,11 @@ summary::-webkit-details-marker{display:none}
  .utility .wrap>div:last-child a:nth-child(n+2){display:none}
  .utility .wrap>div>*+*:before{display:none}
  .tray{padding-top:16px}.mastGrid{padding:24px 0 36px;gap:24px}
- .mast h1,.contactPage h1{font-size:clamp(1.95rem,8.65vw,2.65rem);line-height:1.15;letter-spacing:-.04em}
+
  .mast .actions{margin-top:20px;gap:10px}
  .mast .btn,.intro .actions .btn{max-width:none;width:100%;flex:1 0 100%;min-height:46px;white-space:normal;font-size:.96rem}
  .intro .actions{gap:10px}
- .hero h1{font-size:clamp(1.62rem,8.44vw,3rem)}
+
  .picks{gap:4px;width:100%}.picks button{min-height:40px;padding:8px 10px;font-size:.85rem}
  .picks:has([data-category]) button{flex-basis:46%}
  .gallery{grid-template-columns:minmax(0,1fr)}
@@ -223,7 +223,6 @@ summary::-webkit-details-marker{display:none}
  .exhibit figcaption{padding-inline:32px}
  .standalone .brand{font-size:1.08rem}
 }
-
 
 
 

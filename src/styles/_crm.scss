@@ -14,7 +14,7 @@
   .salesNav nav {gap:6px}
   .salesNav button[data-tab] {padding:13px 15px;font-weight:550;color:var(--muted);border-bottom:3px solid transparent;gap:7px;justify-content:center}
   .salesNav button[data-tab]:is(:hover,[aria-pressed=true]) {color:var(--blue-text);border-color:var(--blue);background:#ffffff9c;border-radius:10px 10px 0 0}
-  .salesNav b {border-radius:20px;padding:1px 7px;background:#ffe6d9;color:#a03a0e;font-size:.8rem}
+  .salesNav b {border-radius:20px;padding:1px 7px;background:#ffe6d9;color:#a03a0e;font-size:var(--type-small)}
   .salesNav a {margin-left:auto}
   #salesFilterToggle {display:none}
   #salesCalendar {margin-top:14px}
@@ -26,7 +26,7 @@
   .salesColumns {grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr)}
   .salesTasks {grid-template-columns:repeat(2,minmax(0,1fr))}
   .salesBox,.salesMetrics article,.salesTile {background:white;border:1px solid #dbe5f6;border-radius:18px;padding:var(--gap);box-shadow:var(--small);min-width:0}
-  .salesMetrics article>span {font-size:.95rem;font-weight:550;color:var(--muted)}
+  .salesMetrics article>span {font-size:var(--type-ui);font-weight:550;color:var(--muted)}
   .salesMetrics article>span .ico,.salesAvatar {width:34px;height:34px;padding:7px;color:var(--blue-text);border-radius:11px;background:#eaf2ff}
   .salesMetrics article:nth-child(3) .ico {background:#fff3de;color:#ab550b}
   .salesMetrics article:nth-child(4) .ico {background:#e4fbef;color:#14754d}
@@ -35,14 +35,14 @@
   .salesMetrics article:nth-child(2) :is(span,small) {color:#e0ebff}
   .salesBox h3 {margin:14px 0}
   .salesBox .salesLine {margin-bottom:12px}
-  .salesBox p {font-size:.94rem}
-  .salesEmpty {padding:22px 12px;background:#f5f8fd;text-align:center;border-radius:10px;font-size:.92rem}
+  .salesBox p {font-size:var(--type-ui)}
+  .salesEmpty {padding:22px 12px;background:#f5f8fd;text-align:center;border-radius:10px;font-size:var(--type-ui)}
   .salesBox .salesEmpty {margin:16px 0}
-  .salesRow {display:grid;align-items:center;gap:14px;grid-template-columns:36px minmax(0,1fr) auto auto 17px;width:100%;padding:15px 2px;border-top:1px solid #e7edf8;font-size:.95rem}
-  .salesRow small,.salesTile small {display:block;margin:0;font-size:.84rem}
+  .salesRow {display:grid;align-items:center;gap:14px;grid-template-columns:36px minmax(0,1fr) auto auto 17px;width:100%;padding:15px 2px;border-top:1px solid #e7edf8;font-size:var(--type-ui)}
+  .salesRow small,.salesTile small {display:block;margin:0;font-size:var(--type-small)}
   .salesRow:hover,.salesTile:hover {background:#f2f7ff;color:var(--blue-text)}
   .salesAvatar {display:grid;place-items:center;font-weight:650;border-radius:50%;padding:0}
-  .salesWhen {font-size:.86rem;gap:6px}
+  .salesWhen {font-size:var(--type-small);gap:6px}
   .late {color:#b33321}
   .tone0 {--tone:#2358ca;--label:#eef4ff}
   .tone1 {--tone:#02769c;--label:#e1f8ff}
@@ -50,18 +50,18 @@
   .tone3 {--tone:#a25c06;--label:#fff1df}
   .tone4 {--tone:#0a7751;--label:#e5f8ef}
   .tone5 {--tone:#b03737;--label:#feeeee}
-  .salesBadge {background:var(--label);color:var(--tone);padding:5px 10px;border-radius:20px;font-size:.85rem;font-weight:570}
-  .salesBar {margin-top:15px;font-size:.91rem}
+  .salesBadge {background:var(--label);color:var(--tone);padding:5px 10px;border-radius:20px;font-size:var(--type-small);font-weight:570}
+  .salesBar {margin-top:15px;font-size:var(--type-ui)}
   .salesBar>div:last-child {margin-top:6px;background:#eef3fc;border-radius:20px;height:7px}
   .salesBar i {display:block;border-radius:20px;background:var(--tone);height:100%}
   .salesSwitch,.salesStages {gap:7px}
   .salesStages {margin:18px 0}
-  .salesSwitch button,.salesStages button {border:1px solid #ccdaee;background:white;border-radius:10px;min-height:40px;padding:7px 12px;font-weight:550;font-size:.9rem}
+  .salesSwitch button,.salesStages button {border:1px solid #ccdaee;background:white;border-radius:10px;min-height:40px;padding:7px 12px;font-weight:550;font-size:var(--type-small)}
   :is(.salesSwitch,.salesStages) button:is(:hover,[aria-pressed=true]) {background:var(--blue);border-color:var(--blue);color:white}
   .salesBoard {grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));gap:12px;align-items:start}
   .salesBoard section {background:#eaf0fb;padding:10px;border-radius:14px;border-top:4px solid var(--tone)}
   .salesBoard h3 {display:flex;align-items:center;justify-content:space-between;font-size:1.02rem;margin:4px 0;color:var(--tone)}
-  .salesTile {margin-top:10px;display:grid;gap:5px;padding:14px 11px;width:100%;border-radius:12px;font-size:.91rem;overflow-wrap:anywhere}
+  .salesTile {margin-top:10px;display:grid;gap:5px;padding:14px 11px;width:100%;border-radius:12px;font-size:var(--type-ui);overflow-wrap:anywhere}
   .salesTile b {font-size:1rem}
   .salesTile strong {font-size:1.06rem}
   .salesTile:hover {border-color:#8ab3fa;box-shadow:var(--shadow)}
@@ -71,7 +71,7 @@
   #salesForm .fields,.salesCheck {margin:16px 0}
   .salesCheck {flex-wrap:nowrap;cursor:pointer}
   .salesCheck input {flex:none;width:18px;height:18px}
-  .salesDetail,.salesHistory {background:#f4f8ff;font-size:.94rem}
+  .salesDetail,.salesHistory {background:#f4f8ff;font-size:var(--type-ui)}
   .salesDetail {padding:16px;border-radius:14px}
   .salesDetail summary {cursor:pointer;color:var(--blue-text);margin:10px 0 4px}
   #salesForm .draft {min-height:76px}
@@ -98,15 +98,15 @@
     .salesNav button[data-tab] {border-radius:10px;padding:10px 4px}
   }
   @media(max-width:560px) {
-    .salesMetrics article>span {font-size:.85rem;gap:5px}
+    .salesMetrics article>span {font-size:var(--type-small);gap:5px}
     .salesMetrics article>span .ico {width:25px;height:25px;padding:4px}
     .salesMetrics strong {font-size:1.25rem}
     .salesMetrics {gap:9px}
     .salesMetrics article {padding:12px}
-    .salesMetrics small {font-size:.8rem}
+    .salesMetrics small {font-size:var(--type-small)}
     .salesHead .actions {gap:8px}
-    .salesHead .btn {padding:10px 14px;font-size:.9rem;min-width:0;width:auto}
-    .salesNav button[data-tab] {font-size:.88rem;gap:5px}
+    .salesHead .btn {padding:10px 14px;font-size:var(--type-small);min-width:0;width:auto}
+    .salesNav button[data-tab] {font-size:var(--type-small);gap:5px}
     .salesRow {grid-template-columns:1fr;gap:9px}
     .salesRow>b {grid-column:1}
     .salesAvatar {display:none}
