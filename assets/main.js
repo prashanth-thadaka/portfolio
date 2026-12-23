@@ -1,6 +1,6 @@
 (()=>{
 'use strict'
-const data={"mail":"info@veehoster.com","wa":"919640469666","services":{"host":"Web Hosting","vps":"VPS & Cloud","email":"Email & Security","web":"Web Design","software":"Software Development","growth":"Digital Marketing","branding":"Branding & Creative","ai":"AI & Automation","domains":"Domains"}}
+const data={"mail":"info@veehoster.com","wa":"919640469666","services":{"host":"Web Hosting","vps":"VPS & Cloud","email":"Email & Security","web":"Web Design","software":"Software Development","growth":"Digital Marketing","branding":"Branding & Creative","ai":"AI & Automation","domains":"Domains"},"advisor":{"paths":[{"title":"Build a website","icon":"PanelsTopLeft","need":"What should people do on your site?","choices":[["Enquire about one offer","web","A single page can explain the offer, show proof and lead visitors to one enquiry form."],["Explore services and book","web","Use up to six pages for services, examples and a booking or enquiry form."],["Browse products","web","Show up to 40 products with filters and product enquiries. Live checkout is scoped separately."]],"detail":"What do you already have?","details":[["Starting from scratch","Shortlist a domain and budget for registration and hosting separately."],["I own a domain","Keep your registration and confirm who can change DNS records before launch. Hosting is separate."],["I have a live website","Map old addresses to new pages and test forms and email before switching the site."]]},{"title":"Host or move a website","icon":"Server","need":"What are you hosting?","choices":[["New websites","host","Start with the capacity you need today. Check storage and mailbox limits before ordering."],["Moving from another host","host","Check the included transfer limit. Keep your old hosting active until the new site and email pass testing."],["WordPress hosting","host","Compare update coverage and storage. Confirm plugin compatibility before moving a live site."]],"detail":"How many sites need hosting?","details":[["One website","Check the size of your files, database and email together."],["2–3 websites","Check the combined storage across your sites and allow space for growth."],["4–10 websites","If clients need separate control panels, compare agency hosting too."],["More than 10","List the busiest sites and their storage needs to check capacity and account separation."]]},{"title":"Set up a domain or email","icon":"Globe","need":"What would you like to set up?","choices":[["A new domain name","domains","Compare a few short names. We’ll confirm availability, first-year cost and renewal fees with the registrar."],["A domain transfer","domains","Check the expiry date, transfer eligibility and who controls DNS before moving the registration.","transfer"],["Business email","email","Count people who need inboxes and shared addresses that only need forwarding."]],"detail":"What needs to keep working?","details":[["Nothing is live yet","Pick a recovery address outside the new domain before setup."],["An existing website","Record where the site points and test it after the DNS change."],["Existing mailboxes","Preserve mail routing records and test sending and receiving before retiring old mailboxes."]]},{"title":"Reach more customers","icon":"ChartNoAxesCombined","need":"Where do you need help?","choices":[["Local search","growth","Start with your service area, business listing and a page that makes it easy to call or book."],["Paid campaigns","growth","Test one audience and one offer on a dedicated page. Agree on ad spend separately from management fees."],["Brand identity","branding","Start with your logo and a small set of colours and type styles for the places customers see first."]],"detail":"How will you judge progress?","details":[["More calls","Give mobile visitors a visible call button and track qualified calls."],["More appointments","Use a short booking form and measure confirmed appointments."],["More orders","Follow customers from product view to completed order and check where they leave."]]},{"title":"Improve a business process","icon":"Workflow","need":"What slows your team down?","choices":[["Tracking work in spreadsheets","software","Start with one shared record, clear editing permissions and a list of pending tasks."],["Repeating manual tasks","ai","Choose a frequent, predictable task. Keep an approval step for exceptions and measure time saved."],["Running a resource-heavy app","vps","Collect peak memory, CPU and storage use before sizing the server and planning backups."]],"detail":"What will the first release involve?","details":[["One team","Choose one owner to test the first workflow with sample records."],["Several departments","Map handoffs and access rights with a representative from each team."],["Customers or partners","Define what each external user can see and test account access before rollout."]]}],"plans":{"design":[{"name":"Web Design · Launch","cost":"Example annual bill · ₹11,988","scope":"1 landing page · Responsive layout"},{"name":"Web Design · Business","cost":"Example annual bill · ₹23,988","scope":"Up to 6 pages · Responsive design"},{"name":"Web Design · Commerce","cost":"Example annual bill · ₹41,988","scope":"Up to 12 pages · Storefront design"}],"shared":[{"name":"Shared · Launch","cost":"Example annual bill · ₹1,990","scope":"1 website · 5 GB"},{"name":"Shared · Grow","cost":"Example annual bill · ₹3,990","scope":"3 websites · 15 GB"},{"name":"Shared · Scale","cost":"Example annual bill · ₹7,990","scope":"10 websites · 40 GB"}],"wordpress":[{"name":"WordPress · Launch","cost":"Example annual bill · ₹1,908","scope":"1 WordPress site · 15 GB SSD"},{"name":"WordPress · Grow","cost":"Example annual bill · ₹3,348","scope":"3 WordPress sites · 40 GB SSD"},{"name":"WordPress · Scale","cost":"Example annual bill · ₹6,228","scope":"10 WordPress sites · 100 GB SSD"}]}}}
 const $=(s,d=document)=>d.querySelector(s),all=(s,d=document)=>Array.from(d.querySelectorAll(s))
 const on=(s,ev,fn,d=document)=>all(s,d).forEach(el=>el.addEventListener(ev,e=>fn(el,e)))
 const click=(s,fn,d)=>on(s,'click',fn,d)
@@ -787,6 +787,27 @@ if (tour) {
   })
 })()
 
+// Keep all links available without scripting and collapse long lists on phones.
+;(() => {
+  const compact = matchMedia('(max-width: 680px)')
+  const headings = all('.footerNav h3 button')
+  function change(button, expanded) {
+    button.setAttribute('aria-expanded', String(expanded))
+    document.getElementById(button.getAttribute('aria-controls')).hidden = !expanded
+  }
+  function layout() {
+    for (const button of headings) {
+      button.hidden = !compact.matches
+      button.previousElementSibling.hidden = compact.matches
+      const list = document.getElementById(button.getAttribute('aria-controls'))
+      change(button, !compact.matches || list.contains(document.activeElement))
+    }
+  }
+  headings.forEach(button => button.onclick = () => change(button, button.getAttribute('aria-expanded') !== 'true'))
+  compact.addEventListener('change', layout)
+  layout()
+})()
+
 window.addEventListener('studio-picker',e=>{if(e.target.matches('select[data-enhance]'))makePicker(e.target)})
 click('[data-cp]',b=>{press(b);circle(all('[data-cp-copy]'),+b.dataset.cp);$('#cpanel figure').dataset.active=b.dataset.cp})
 // Local enquiry preparation and native dialog lifecycle
@@ -794,7 +815,7 @@ const panel=$('#panel'),title=$('#panelTitle'),form=$('#compose form'),draft=$('
 let origin,source=form
 function view(node,heading){
  openList?.close()
- for(const el of [$('#compose'),summary,zoom,$('#basketView'),$('#thanks')])el.hidden=node!==el
+ for(const el of [$('#compose'),summary,zoom,$('#basketView'),$('#thanks'),$('#advisor')].filter(Boolean))el.hidden=node!==el
  title.textContent=heading
  panel.classList.toggle('big',node===zoom)
  if(!panel.open){origin=document.activeElement;panel.showModal()}
@@ -809,6 +830,13 @@ const topicHints = {
   support: ['What went wrong?', 'Include the affected domain, what you saw and when it started.'],
   access: ['Where are you having trouble signing in?', 'Name the service and describe the error. Leave out passwords and codes.'],
   domains: ['Domain details', 'Which name would you like to register, transfer or renew?'],
+  web: ['Website goals', 'What should visitors do on your site? Include any pages or features you need.'],
+  growth: ['Marketing goals', 'Which customers do you want to reach, and what counts as a good enquiry?'],
+  branding: ['Design brief', 'Which brand materials do you need and where will you use them?'],
+  software: ['Software requirements', 'Who will use the software and what should they be able to do?'],
+  ai: ['Workflow details', 'Which task takes time, and who reviews the result?'],
+  email: ['Email requirements', 'How many mailboxes do you need? Mention any mail you want to move.'],
+  vps: ['Server requirements', 'Describe your application, current resource usage and expected traffic.'],
   host: ['Hosting requirements', 'Tell us about your website, traffic and any migration needs.'],
   partners: ['Your introduction', 'How would you like to work with Veehoster?'],
   careers: ['Your experience', 'Include your area of interest and a public portfolio link.'],
@@ -826,6 +854,7 @@ on('.enquiry select[name=service]', 'change', el => guideEnquiry(el.form))
 let planContext
 function prepare(key,note='',planTitle=''){
  source=form
+ $('#returnGuide').hidden=true
  planContext=planTitle?{key,note,planTitle}:null
  $('#planDomain').hidden=!planTitle||key!=='host'
  form.elements.service.value=key
@@ -865,6 +894,10 @@ for(const link of [$('#mail'),$('#chat')])link.addEventListener('click',e=>{
 })
 
 function updateLinks(){
+ const blank=!draft.value.trim()
+ $('#save').disabled=blank
+ $('#copy').disabled=blank
+ $('#finish').hidden=true
  $('#mail').href='mailto:'+data.mail+'?subject='+encodeURIComponent('Veehoster enquiry · '+subject(source))+'&body='+encodeURIComponent(draft.value)
  $('#chat').href='https://wa.me/'+data.wa+'?text='+encodeURIComponent(draft.value)
  $('#copied').textContent=''
@@ -912,8 +945,8 @@ $('#copy').onclick=async e=>{
  const b=e.currentTarget
  b.disabled=true;b.setAttribute('aria-busy','true')
  await copy(draft.value,$('#copied'))
- b.disabled=false;b.removeAttribute('aria-busy')
- if(partnerLabel(source))$('#finish').hidden=false
+ b.disabled=!draft.value.trim();b.removeAttribute('aria-busy')
+ if(draft.value.trim()&&partnerLabel(source))$('#finish').hidden=false
 }
 $('#save').onclick=()=>{
  downloadLocal(draft.value,'Veehoster-enquiry.txt','text/plain')
@@ -974,7 +1007,7 @@ on('#compose select[name=service]','change',el=>{
   // Never clear text that the visitor has edited.
   if(!match&&details.value===note)details.value=''
   if(match&&!details.value)details.value=note
-  title.textContent=match?planTitle:'Get a quote'
+  title.textContent=match?planTitle:'Discuss your project'
   $('#planDomain').hidden=!match||key!=='host'
 })
 // A name is carried to hosting only at the visitor's request.
@@ -1044,7 +1077,7 @@ if(domain){
    own=state
    reset()
    $('#domainTitle').textContent=own?'Use your domain':'Find your domain'
-   $('#domainLead').textContent=own?'Connect, transfer or renew.':'Compare names for your website.'
+   $('#domainLead').textContent=own?'Connect, transfer or renew.':'Compare ideas. We confirm availability on request.'
    $('#ownDomain span').textContent=own?'Find a new name':'I already own a domain'
    domain.placeholder=own?'Your domain, e.g. example.in':'Business name or domain'
    $('.searchbox .btn span').textContent=own?'See options':'Search domains'
@@ -1303,8 +1336,10 @@ function showList(){
     items.append(li)
   }
   $('#basketDomain').hidden=!saved.includes('host')
-  $('#requestList').disabled=saved.length===0
-  $('#basketInfo').textContent=memoryOnly?'Your list stays on this page only.':'Saved in this tab. Requesting a quote creates no order or payment.'
+  $('#requestList').hidden=saved.length===0
+  const guideButton=$('[data-advisor]',basket)
+  if(guideButton)guideButton.hidden=!!saved.length
+  $('#basketInfo').textContent=memoryOnly?'This list clears when you leave.':'Services stay in this tab. You can review your message before sending.'
   view(basket,'Your shortlist')
 }
 click('[data-cart]',showList)
@@ -1370,6 +1405,93 @@ if(spec){
   draw()
 }
 
+
+// The guide keeps answers in memory. Only an explicit save writes a service ID.
+;(() => {
+  const guide = $('#advisor')
+  if (!guide) return
+  const { paths, plans } = data.advisor
+  const choices = $('#guideChoices'), result = $('#guideResult')
+  const answers = []
+  const back = $('#guideBack'), restart = $('#guideRestart')
+  let key, brief, request
+  function render() {
+    const [goal, need, detail] = answers
+    const path = paths[goal], step = answers.length
+    const done = step === 3
+    const heading = ['What’s your goal?', path?.need, path?.detail, 'Your starting point'][step]
+    $('#guideStep').textContent = done ? 'Recommendation' : 'Question ' + (step + 1) + ' of 3'
+    $('#guideProgress').value = Math.min(step + 1, 3)
+    back.hidden = step === 0
+    restart.hidden = step < 2
+    $('#guideHint').hidden = step !== 0
+    choices.hidden = done
+    result.hidden = !done
+    choices.replaceChildren()
+    if (done) {
+      const [label, service, reason, destination] = path.choices[need]
+      const [context, tip] = path.details[detail]
+      key = service
+      const group = key === 'web' ? 'design' : key === 'host' && detail < 3 ? (need === 2 ? 'wordpress' : 'shared') : null
+      const level = key === 'web' ? need : detail
+      const plan = plans[group]?.[level]
+      const name = plan?.name || (key === 'host' ? 'Hosting capacity review' : labelFor(key))
+      const route = plan ? 'pricing' : destination || key
+      const url = new URL($('[data-route="' + route + '"]', guide).href)
+      if (plan) {
+        url.search = new URLSearchParams({ package: group, level, term: 'annual' })
+        url.hash = 'hosting'
+      }
+      $('#guideLink').href = url.href
+      $('#guideLink span').textContent = plan ? 'Compare plans' : 'Explore service'
+      $('#guideName').textContent = name
+      $('#guideRate').hidden = !plan
+      $('#guideRate').textContent = plan ? plan.cost + ' · ' + plan.scope : ''
+      $('#guideReason').textContent = reason
+      $('#guideTip').textContent = tip
+      $('#guideAnswers').textContent = label + ' · ' + context
+      $('#guideSave span').textContent = saved.includes(key) ? 'View shortlist' : 'Save service'
+      request = [path.title + ' · ' + label, context, name, plan?.cost,
+        'Please confirm the scope, setup costs and any recurring fees.'].filter(Boolean).join('\n')
+      brief = [path.title, label, context, name, plan?.cost, plan?.scope, reason, tip].filter(Boolean).join('\n')
+    } else {
+      const labels = step ? (step === 1 ? path.choices : path.details).map(row => row[0]) : paths.map(p => p.title)
+      labels.forEach((label, index) => {
+        const button = $('#guideOption').content.firstElementChild.cloneNode(true)
+        $('span', button).textContent = label
+        if (!step) button.prepend($('#guideIcons').children[index].cloneNode(true))
+        button.onclick = () => { answers.push(index); render() }
+        choices.append(button)
+      })
+    }
+    view(guide, heading)
+  }
+  restart.onclick = () => { answers.length = 0; previous = edited = null; render() }
+  back.onclick = () => { answers.pop(); render() }
+  click('[data-advisor]', () => render())
+  $('#guideDownload').onclick = () => downloadLocal(brief, 'Veehoster-project.txt', 'text/plain')
+  $('#guideSave').onclick = () => {
+    if (!saved.includes(key) && authorised.has(key)) {
+      saved.push(key)
+      saveList()
+    }
+    showList()
+  }
+  let edited, previous
+  $('#guideAsk').onclick = () => {
+    prepare(key, request, 'Discuss your project')
+    if (previous === brief) form.elements.details.value = edited
+    $('#returnGuide').hidden = false
+  }
+  $('#returnGuide').onclick = () => {
+    if (form.elements.service.value === key) {
+      previous = brief
+      edited = form.elements.details.value
+    }
+    render()
+  }
+  $('#guideLink').onclick = close
+})()
 
 // The catalogue and the first view are generated from the same price list.
 const pricingRoot = $('.pricing')

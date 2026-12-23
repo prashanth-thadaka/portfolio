@@ -8,7 +8,7 @@ export function domainSearch(){
  return `<section class="domain wrap" id="domains" aria-labelledby="domainTitle">
  <div class="domainRow">
   <div class="domainBrand">[i:Globe]<div>
-   <h2 id="domainTitle">Find your domain</h2><p id="domainLead">Compare names for your website.</p>
+   <h2 id="domainTitle">Find your domain</h2><p id="domainLead">Compare ideas. We confirm availability on request.</p>
    <button type="button" class="link switchDomain" id="ownDomain">[i:Link]<span>I already own a domain</span></button>
   </div></div>
   <form id="domainSearch" role="search" aria-label="Domain search" novalidate>

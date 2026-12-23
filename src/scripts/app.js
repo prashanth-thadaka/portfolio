@@ -35,7 +35,7 @@ const panel=$('#panel'),title=$('#panelTitle'),form=$('#compose form'),draft=$('
 let origin,source=form
 function view(node,heading){
  openList?.close()
- for(const el of [$('#compose'),summary,zoom,$('#basketView'),$('#thanks')])el.hidden=node!==el
+ for(const el of [$('#compose'),summary,zoom,$('#basketView'),$('#thanks'),$('#advisor')].filter(Boolean))el.hidden=node!==el
  title.textContent=heading
  panel.classList.toggle('big',node===zoom)
  if(!panel.open){origin=document.activeElement;panel.showModal()}
@@ -50,6 +50,13 @@ const topicHints = {
   support: ['What went wrong?', 'Include the affected domain, what you saw and when it started.'],
   access: ['Where are you having trouble signing in?', 'Name the service and describe the error. Leave out passwords and codes.'],
   domains: ['Domain details', 'Which name would you like to register, transfer or renew?'],
+  web: ['Website goals', 'What should visitors do on your site? Include any pages or features you need.'],
+  growth: ['Marketing goals', 'Which customers do you want to reach, and what counts as a good enquiry?'],
+  branding: ['Design brief', 'Which brand materials do you need and where will you use them?'],
+  software: ['Software requirements', 'Who will use the software and what should they be able to do?'],
+  ai: ['Workflow details', 'Which task takes time, and who reviews the result?'],
+  email: ['Email requirements', 'How many mailboxes do you need? Mention any mail you want to move.'],
+  vps: ['Server requirements', 'Describe your application, current resource usage and expected traffic.'],
   host: ['Hosting requirements', 'Tell us about your website, traffic and any migration needs.'],
   partners: ['Your introduction', 'How would you like to work with Veehoster?'],
   careers: ['Your experience', 'Include your area of interest and a public portfolio link.'],
@@ -67,6 +74,7 @@ on('.enquiry select[name=service]', 'change', el => guideEnquiry(el.form))
 let planContext
 function prepare(key,note='',planTitle=''){
  source=form
+ $('#returnGuide').hidden=true
  planContext=planTitle?{key,note,planTitle}:null
  $('#planDomain').hidden=!planTitle||key!=='host'
  form.elements.service.value=key
@@ -106,6 +114,10 @@ for(const link of [$('#mail'),$('#chat')])link.addEventListener('click',e=>{
 })
 
 function updateLinks(){
+ const blank=!draft.value.trim()
+ $('#save').disabled=blank
+ $('#copy').disabled=blank
+ $('#finish').hidden=true
  $('#mail').href='mailto:'+data.mail+'?subject='+encodeURIComponent('Veehoster enquiry · '+subject(source))+'&body='+encodeURIComponent(draft.value)
  $('#chat').href='https://wa.me/'+data.wa+'?text='+encodeURIComponent(draft.value)
  $('#copied').textContent=''
@@ -153,8 +165,8 @@ $('#copy').onclick=async e=>{
  const b=e.currentTarget
  b.disabled=true;b.setAttribute('aria-busy','true')
  await copy(draft.value,$('#copied'))
- b.disabled=false;b.removeAttribute('aria-busy')
- if(partnerLabel(source))$('#finish').hidden=false
+ b.disabled=!draft.value.trim();b.removeAttribute('aria-busy')
+ if(draft.value.trim()&&partnerLabel(source))$('#finish').hidden=false
 }
 $('#save').onclick=()=>{
  downloadLocal(draft.value,'Veehoster-enquiry.txt','text/plain')
@@ -194,7 +206,7 @@ on('#compose select[name=service]','change',el=>{
   // Never clear text that the visitor has edited.
   if(!match&&details.value===note)details.value=''
   if(match&&!details.value)details.value=note
-  title.textContent=match?planTitle:'Get a quote'
+  title.textContent=match?planTitle:'Discuss your project'
   $('#planDomain').hidden=!match||key!=='host'
 })
 /*DISCOVER*/
@@ -205,6 +217,7 @@ click('[data-filter]',b=>{
  all('.service').forEach((s,j)=>reveal(s,i?s.dataset.group===b.textContent:j<6))
 })
 /*JOURNEYS*/
+/*ADVISOR*/
 /*PRICING*/
 /*EXPERIENCES*/
 on('.guide select','change',s=>{

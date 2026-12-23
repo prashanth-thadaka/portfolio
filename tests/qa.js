@@ -293,6 +293,55 @@ async function run() {
         }
       }
       if (d.querySelector('.refOverline')) errors.push('retired partner eyebrow')
+      for (const button of many('.footerNav h3 button')) {
+        const group = d.getElementById(button.getAttribute('aria-controls'))
+        if (w <= 680) {
+          if (!button.offsetWidth || group.offsetWidth) errors.push('compact footer')
+          button.click()
+          if (!group.offsetWidth || button.getAttribute('aria-expanded') !== 'true') errors.push('footer links')
+          button.click()
+        } else if (!group.offsetWidth || button.offsetWidth) errors.push('wide footer')
+      }
+      if (!d.querySelector('.footerIntro [data-advisor]')) errors.push('missing project guide')
+      if (d.querySelector('.hero [data-advisor]') && !homeOnly) {
+        const hit = sel => d.querySelector(sel).click()
+        const choose = i => hit('#guideChoices button:nth-child(' + (i+1) + ')')
+        hit('.hero [data-advisor]')
+        const goals = many('#guideChoices button').length
+        if (goals !== 5) errors.push('guide goals')
+        for (let g=0; g<goals; g++) {
+          for (let n=0; n<3; n++) {
+            for (let a=0; a<(g===1?4:3); a++) {
+              choose(g); choose(n); choose(a)
+              const link = new URL(d.querySelector('#guideLink').href)
+              const plan = g===0 || (g===1 && a<3)
+              if (link.searchParams.has('package') !== plan || (plan && link.searchParams.get('level') !== String(g===0?n:a))) errors.push('guide plan')
+              const panel = d.querySelector('#panel')
+              if (panel.scrollWidth>panel.clientWidth+1 || !d.querySelector('#guideResult').offsetWidth || !d.querySelector('#guideName').textContent) errors.push('guide result')
+              hit('#guideAsk')
+              const form = d.querySelector('#compose form')
+              if (!form.elements.details.value.includes(d.querySelector('#guideName').textContent) || form.elements.service.value==='general') errors.push('guide handoff')
+              form.elements.details.value += ' Test edit'
+              hit('#returnGuide'); hit('#guideAsk')
+              if (!form.elements.details.value.endsWith(' Test edit')) errors.push('guide edit')
+              hit('#returnGuide'); hit('#guideBack'); hit('#guideRestart')
+            }
+          }
+        }
+        choose(0); choose(2); choose(1)
+        hit('#guideAsk')
+        const enquiry = d.querySelector('#compose form')
+        enquiry.elements.person.value = 'Example visitor'
+        enquiry.elements.reply.value = 'test@example.com'
+        hit('#compose [type=submit]')
+        const draft = d.querySelector('#summary textarea')
+        if (!draft.offsetWidth || !draft.value.includes('Commerce') || !draft.value.includes('41,988')) errors.push('review message')
+        draft.value = '  '
+        draft.dispatchEvent(new frame.contentWindow.Event('input'))
+        if (!d.querySelector('#copy').disabled || !d.querySelector('#save').disabled) errors.push('empty draft')
+        hit('#edit'); hit('#returnGuide'); hit('#guideRestart')
+        hit('#close')
+      }
       const toggle = d.querySelector('.burger')
       if (toggle.offsetWidth) toggle.click()
       if (many('#navigation .navbtn.active').length > 1) errors.push('ambiguous nav')

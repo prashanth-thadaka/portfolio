@@ -98,8 +98,10 @@ function showList(){
     items.append(li)
   }
   $('#basketDomain').hidden=!saved.includes('host')
-  $('#requestList').disabled=saved.length===0
-  $('#basketInfo').textContent=memoryOnly?'Your list stays on this page only.':'Saved in this tab. Requesting a quote creates no order or payment.'
+  $('#requestList').hidden=saved.length===0
+  const guideButton=$('[data-advisor]',basket)
+  if(guideButton)guideButton.hidden=!!saved.length
+  $('#basketInfo').textContent=memoryOnly?'This list clears when you leave.':'Services stay in this tab. You can review your message before sending.'
   view(basket,'Your shortlist')
 }
 click('[data-cart]',showList)

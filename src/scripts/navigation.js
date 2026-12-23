@@ -152,3 +152,24 @@
     passive: true,
   })
 })()
+
+// Keep all links available without scripting and collapse long lists on phones.
+;(() => {
+  const compact = matchMedia('(max-width: 680px)')
+  const headings = all('.footerNav h3 button')
+  function change(button, expanded) {
+    button.setAttribute('aria-expanded', String(expanded))
+    document.getElementById(button.getAttribute('aria-controls')).hidden = !expanded
+  }
+  function layout() {
+    for (const button of headings) {
+      button.hidden = !compact.matches
+      button.previousElementSibling.hidden = compact.matches
+      const list = document.getElementById(button.getAttribute('aria-controls'))
+      change(button, !compact.matches || list.contains(document.activeElement))
+    }
+  }
+  headings.forEach(button => button.onclick = () => change(button, button.getAttribute('aria-expanded') !== 'true'))
+  compact.addEventListener('change', layout)
+  layout()
+})()

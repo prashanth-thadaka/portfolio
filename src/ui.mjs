@@ -106,12 +106,13 @@ export function quoteForm(id,service,roles){
 
 function footer(k,logo){
  const cols={'Hosting & domains':['pricing','host','cpanel','migrate','email','vps','domains','transfer'],Websites:['web','branding','software','growth','ai'],Industries:groups.Industries,Company:['about','technology','brands','portfolio','cases','careers','contact'],Resources:['faq','blog','account','partners','dashboard']}
- const columns=solo?'':Object.entries(cols).map(([title,arr])=>`<div><h3>${title}</h3>${arr.map(j=>href(j)).join('')}</div>`).join('')
+ const columns=solo?'':Object.entries(cols).map(([title,arr])=>`<div><h3><span>${title}</span><button type="button" hidden aria-controls="foot-${arr[0]}" aria-expanded="false">${title} [i:ChevronDown]</button></h3><div id="foot-${arr[0]}">${arr.map(j=>href(j)).join('')}</div></div>`).join('')
  return `<footer class="dark" id="company"><div class="wrap"><div class="footWrap"><div class="footerIntro">${logo}
  <strong>${solo?'A Veehoster brand':'Build. Host. Grow.'}</strong><p>${solo?routes[k][3]+'.':'Design, hosting and software for growing businesses.'}</p>
+ ${solo?'':'<button data-advisor>[i:Compass] Plan my project</button>'}
  <button data-ask="support">[i:Headset] Contact support</button></div><div class="footerNav">${columns}</div></div>
- <div class="reach"><a href="mailto:${brand.mail}">[i:Mail] ${brand.mail}</a><a href="tel:${phone}">[i:Phone] ${brand.phone}</a>
- <a href="${chat}">[i:MessageCircle] WhatsApp</a>${brand.social.map(([url,t])=>`<a href="${e(url)}">${e(t)}</a>`).join('')}
+ <div class="reach"><a href="mailto:${brand.mail}">[i:Mail]<span><small>Email us</small>${brand.mail}</span></a><a href="tel:${phone}">[i:Phone]<span><small>Call us</small>${brand.phone}</span></a>
+ <a href="${chat}">[i:MessageCircle]<span><small>WhatsApp</small>Start a chat</span></a>${brand.social.map(([url,t])=>`<a href="${e(url)}">${e(t)}</a>`).join('')}
  <a href="#top">Back to top [i:ChevronsUp]</a></div><div class="legal"><span>© 2026 ${brand.name}. All rights reserved.</span>
  ${solo?'':['privacy','cookies','terms','acceptable','refunds'].map(j=>href(j)).join('')}</div></div></footer>`
 }
@@ -122,9 +123,29 @@ function closing(k,target){
  return `<section class="closing"><div class="wrap"><div><p class="eyebrow">Talk to Veehoster</p><h2>${heading}</h2></div>
   <div class="actions">${ask(k==='portfolio'?'web':target,cta,'white',action)}<a href="${chat}" class="btn ghost">[i:MessageCircle] WhatsApp</a></div></div></section>`
 }
-function dialogs(target){
+function projectGuide(guide){
+ if(solo)return ''
+ const destinations=new Set(['pricing',...guide.paths.flatMap(p=>p.choices.map(([,service,,to])=>to||service))])
+ return `<div id="advisor" hidden>
+ <div hidden id="guideIcons">${guide.paths.map(p=>icon(p.icon)).join('')}</div>
+ <div hidden>${[...destinations].map(k=>href(k,'','','data-route="'+k+'"')).join('')}</div>
+ <template id="guideOption"><button type="button"><span></span>[i:ChevronRight]</button></template>
+ <div class="guideStatus"><span id="guideStep"></span><progress id="guideProgress" max="3" aria-label="Project guide progress"></progress></div>
+ <p id="guideHint">Get a recommendation in three questions. No contact details needed.</p>
+ <div id="guideChoices"></div>
+ <div id="guideResult" hidden>
+   <p id="guideAnswers"></p>
+   <div class="guideCard"><h3 id="guideName"></h3><strong id="guideRate"></strong><p id="guideReason"></p></div>
+   <div class="guideTip">[i:Lightbulb]<p id="guideTip"></p></div>
+   <div class="guideActions"><button class="btn primary" id="guideAsk">[i:MessageCircle] Prepare enquiry</button><a class="btn outline" id="guideLink"><span></span>[i:ArrowRight]</a></div>
+   <div class="guideTools"><button id="guideSave">[i:Bookmark]<span>Save service</span></button><button id="guideDownload">[i:Download] Download brief</button></div>
+ </div>
+ <div class="guideControls"><button id="guideBack">[i:ArrowLeft] Back</button><button id="guideRestart">[i:RotateCcw] Start over</button></div>
+ </div>`
+}
+function dialogs(target,guide){
  return `<dialog id="panel" aria-labelledby="panelTitle"><div class="dialogHead"><h2 id="panelTitle" tabindex="-1">Your enquiry</h2><button id="close" aria-label="Close dialog">[i:X]</button></div>
- <div id="panelBody"><div id="compose">${quoteForm('modal',target)}</div>
+ <div id="panelBody">${projectGuide(guide)}<div id="compose">${quoteForm('modal',target)}<button class="link" id="returnGuide" hidden>[i:ArrowLeft] Back to recommendation</button></div>
  <div id="summary" hidden><p id="statusNote"></p><label class="formLabel">Your message<textarea class="draft" maxlength="1600"></textarea></label>
  <div class="actions"><a class="btn primary" id="mail">[i:Mail] Email</a><a target="_blank" rel="noopener noreferrer" class="btn outline" id="chat">[i:MessageCircle] WhatsApp</a>
  <button class="btn outline" id="copy">[i:Copy] Copy</button></div>
@@ -134,14 +155,14 @@ function dialogs(target){
  <p>Look for our reply by email or WhatsApp. We’ll discuss how you’d like to work and agree on any terms before you share client information.</p>
  <p>If you need to follow up, reply in the same conversation or contact ${brand.mail}.</p><button class="btn primary" id="done">[i:Check] Done</button></div>
  <div id="zoom" hidden><div></div><div class="actions"><button class="btn outline" id="prev">[i:ChevronLeft] Previous</button><button class="btn outline" id="next">Next [i:ChevronRight]</button></div></div>
- <div id="basketView" hidden><p>Collect services and request one itemised quote.</p><ul id="basketItems"></ul>
+ <div id="basketView" hidden><p>Save the services you’re considering and discuss them in one enquiry.</p><ul id="basketItems"></ul>
  <div id="basketDomain" hidden><div class="fields">${field('Domain for hosting','I already own a domain|I need a new domain|I need help deciding')}<label class="full"><span id="domainCaption">Existing domain (optional)</span><input type="text" id="shortlistName" inputmode="url" autocapitalize="off" spellcheck="false" maxlength="253" aria-describedby="domainFeedback"><span id="domainFeedback" class="invalid" role="alert"></span></label></div></div>
  <div class="actions margin"><button class="btn primary" id="requestList">[i:FileText] Request a quote</button>
- ${solo?'':btn('home#services','Browse services','outline')}</div><p class="note" id="basketInfo" role="status"></p></div></div></dialog>
+ ${solo?'':btn('home#services','Browse services','outline')+'<button class="link" data-advisor>[i:Compass] Help me choose a service</button>'}</div><p class="note" id="basketInfo" role="status"></p></div></div></dialog>
  <template id="removeIcon">[i:Trash2]</template><div id="toast" role="status"></div>`
 }
-export function shell(k,body){
+export function shell(k,body,guide){
  const logo=dark=>href(solo?mode:'home',solo?icon(routes[k][2])+routes[k][1]:`<img class="brandMark" src="assets/mark.svg" alt="" width="52" height="48"><img class="brandType" alt="Veehoster" width="187" height="48" src="assets/wordmark${dark?'-light':''}.svg">`,'brand')
  const target=enquiries[k]?k:({migrate:'host',cpanel:'support'}[k]||'general')
- return navigation(k,logo(false),target,{solo,href,ask,e})+`<main id="main"><noscript><div class="wrap">Enable JavaScript to use the planners or contact us at ${brand.mail}.</div></noscript>${body}${closing(k,target)}</main>`+footer(k,logo(true))+dialogs(target)
+ return navigation(k,logo(false),target,{solo,href,ask,e})+`<main id="main"><noscript><div class="wrap">Enable JavaScript to use the planners or contact us at ${brand.mail}.</div></noscript>${body}${closing(k,target)}</main>`+footer(k,logo(true))+dialogs(target,guide)
 }

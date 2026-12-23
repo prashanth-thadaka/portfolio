@@ -65,7 +65,7 @@ if(domain){
    own=state
    reset()
    $('#domainTitle').textContent=own?'Use your domain':'Find your domain'
-   $('#domainLead').textContent=own?'Connect, transfer or renew.':'Compare names for your website.'
+   $('#domainLead').textContent=own?'Connect, transfer or renew.':'Compare ideas. We confirm availability on request.'
    $('#ownDomain span').textContent=own?'Find a new name':'I already own a domain'
    domain.placeholder=own?'Your domain, e.g. example.in':'Business name or domain'
    $('.searchbox .btn span').textContent=own?'See options':'Search domains'

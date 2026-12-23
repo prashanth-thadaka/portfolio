@@ -12,15 +12,15 @@ import {intro,btn,href,ask,section,split,head,featuresGrid,checks,steps,guide,bu
 export const offer=()=>`<section id="offer"><div class="wrap offerBox"><div class="offerDrawing">[i:PanelsTopLeft]</div><div>${head('Website development','Start with a focused business website.',promotions.starter.active?promotions.starter.message:'Plan a mobile-friendly starter site alongside your domain and hosting. Ask for the design scope and recurring costs together.')}</div>${ask('web','Discuss a starter site','primary','Please confirm starter website eligibility, design scope and total cost, including renewals.')}</div></section>`
 export function home(){
  return `<section class="hero"><div class="wrap grid heroGrid"><div class="intro"><p class="chapter">Web design · Hosting · Domains</p>
- <h1>Your website.<br><span>Built to grow.</span></h1><p class="lead">Find a domain, design your website and manage hosting with one team, from your first page to your next launch.</p>
- <div class="actions">${href('web','[i:PanelsTopLeft] Build my website','btn primary')}${btn('host','Explore hosting','outline')}</div></div><div class="showcase">${heroArt('home')}</div></div></section>
+ <h1>Your website.<br><span>Built to grow.</span></h1><p class="lead">Get your domain, website and hosting from one team. Answer three questions to find a starting point, or compare plans directly.</p>
+ <div class="actions"><button class="btn primary" data-advisor>[i:Compass] Plan my project</button>${href('pricing','[i:Tags] View pricing','btn outline')}</div></div><div class="showcase">${heroArt('home')}</div></div></section>
  <nav class="paths wrap" aria-label="Start with your goal">${[['web','PanelsTopLeft','Create a website','Explore designs and website types'],['host#hosting','Server','Find your hosting','Compare plans and resources'],['migrate','ArrowRightLeft','Move your website','Plan your transfer in six steps']].map(([key,i,title,detail])=>href(key,`[i:${i}]<span><strong>${title}</strong><small>${detail}</small></span>[i:ArrowUpRight]`)).join('')}</nav>
  ${domain()}
  ${serviceCatalogue()}
  ${pricing('home')}${launchPath()}${offer()}${brands()}
- <section class="portfolio" id="portfolio"><div class="wrap grid"><div>${head('Selected work','See a project up close','Choose a project and request a personal walkthrough with our team.') }${href('portfolio','View our portfolio [i:GalleryHorizontalEnd]','link')}</div>${portfolio()}</div></section>
+ <section class="portfolio" id="portfolio"><div class="wrap grid"><div>${head('Selected work','See a project up close','Pick a project to see how the pages, forms and mobile layout work together. Ask us for a walkthrough.') }${href('portfolio','View our portfolio [i:GalleryHorizontalEnd]','link')}</div>${portfolio()}</div></section>
  <!--REFERRAL-->
- ${split(head('Why Veehoster','Keep one point of contact.','Start with the smallest release that solves your customer’s problem. Keep the same point of contact when you add hosting, software or a new campaign.')+href('about','Get to know us','link'),checks(['Plan design and infrastructure together.','Separate setup costs from recurring fees.','Choose where you need ongoing support.']),'why') }${launchFAQ()}`
+ ${split(head('Why Veehoster','Keep one point of contact.','The team that builds your site can also manage its hosting, troubleshoot email and help customers find you in search.')+href('about','Get to know us','link'),checks(['Plan design and infrastructure together.','Separate setup costs from recurring fees.','Choose where you need ongoing support.']),'why') }${launchFAQ()}`
 }
 export function domains(){
  return intro('domains','Your name. |Your place online.','Compare domain names, connect an address you already own or add a renewal reminder to your calendar.',true,btn('#domains','Search domains')+btn('transfer','Transfer a domain','outline'),'dark depth overlap')+domain()+nameGuide()+

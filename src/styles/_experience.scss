@@ -1,0 +1,97 @@
+// Shared service guide
+.guideEntry, #returnGuide {margin-top: 14px}
+.guideStatus, .guideTools, .guideControls, .guideTip, .guideActions,
+.guideControls button, .guideTools button, #guideChoices button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.guideStatus {
+  color: var(--blue-text);
+  font-weight: 600;
+  font-size: .9rem;
+  progress {
+    flex: 1; width: 0; height: 6px; appearance: none;
+    border: none; background: var(--pale); border-radius: 12px;
+    accent-color: var(--blue); overflow: hidden;
+    &::-webkit-progress-bar {background: var(--pale)}
+    &::-webkit-progress-value {background: linear-gradient(90deg,#24a4eb,var(--blue)); border-radius: 12px}
+  }
+}
+#guideHint, #guideAnswers {font-size: .95rem; margin: 12px 0 0}
+#guideChoices {
+  display: grid; gap: 10px; margin-top: 18px;
+  button {
+    border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 12px 16px; min-height: 58px;
+    color: var(--navy); font-weight: 600; line-height: 1.4;
+    &:is(:hover,:focus-visible) {
+      border-color: #95b5fe; background: #f5f9ff; color: var(--blue-text);
+      box-shadow: var(--small);
+    }
+    .ico:first-child {
+      background: var(--pale); color: var(--blue-text); padding: 8px;
+      width: 38px; height: 38px; border-radius: 11px;
+    }
+    .ico:last-child {margin-left: auto; color: var(--blue)}
+  }
+}
+.guideCard {
+  padding: 20px; margin-top: 16px;
+  background: linear-gradient(118deg,#f7fbff,#eaf1ff);
+  border: 1px solid #d9e6f9; border-radius: var(--radius);
+  #panelBody & h3 {margin: 0; color: var(--navy); font-size: 1.35rem}
+  strong {display: block; color: var(--blue-text); font-size: .94rem; margin-top: 8px}
+  p {margin-top: 10px}
+}
+.guideTip {
+  align-items: flex-start; margin: 16px 0 20px;
+  .ico {color: var(--blue-text); margin-top: 3px}
+}
+.guideTip p, .guideCard p {font-size: .96rem; line-height: 1.55; color: var(--muted)}
+.guideTools, .guideControls {
+  flex-wrap: wrap; font-size: .92rem; font-weight: 600;
+  button {
+    color: var(--blue-text); gap: 6px; min-height: 44px;
+    &:hover {text-decoration: underline; text-underline-offset: 4px}
+  }
+}
+.guideControls:has(button:not([hidden])) {margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--border)}
+#guideRestart {margin-left: auto; color: var(--muted)}
+.guideActions {flex-wrap: wrap; .btn {flex: 1 1 auto}}
+.guideTools {margin-top: 8px; justify-content: center; column-gap: 22px}
+#compose textarea[name="details"] {min-height: 142px}
+#summary .draft {min-height: clamp(180px, 37dvh, 360px); line-height: 1.55}
+#summary .btn:disabled {opacity: .55; cursor: default}
+@media (min-width: 1081px) {
+  .footerNav {grid-template-columns: 1.12fr 1.15fr 1fr 1fr 1.08fr}
+}
+.footerIntro button+button {margin-top: 2px}
+.reach {
+  padding-block: 26px; gap: 16px clamp(20px,5vw,76px);
+  a {display: flex; align-items: center; gap: 8px; font-weight: 550}
+  a:has(span) .ico {
+    width: 44px; height: 44px; padding: 11px; color: #b4dcff;
+    border-radius: 14px; background: #ffffff0e; border: 1px solid #ffffff26;
+  }
+  small {display: block; color: #bed0ee; font-size: .81rem; font-weight: 400}
+}
+@media(max-width: 680px) {
+  .footWrap {gap: 24px; padding-bottom: 20px}
+  .footerNav {
+    grid-template-columns: 1fr; gap: 0;
+    >div {border-top: 1px solid #ffffff26}
+    h3 {margin: 0}
+    h3 button {width: 100%; min-height: 54px; justify-content: space-between; font-size: 1rem; color: #fff}
+    button[aria-expanded=true] .ico {transform: rotate(180deg)}
+    h3+div {padding-bottom: 14px}
+    a {font-size: .95rem; min-height: 44px}
+  }
+  .reach {display: grid; gap: 18px; a:last-child {margin: 0; min-height: 44px}}
+}
+@media(max-width: 540px) {
+  #guideChoices button {padding: 10px; font-size: .96rem}
+  .guideCard {padding: 14px}
+  .guideActions .btn {width: 100%}
+  .guideTools {justify-content: space-between; gap: 4px; font-size: .86rem}
+}

@@ -1,3 +1,4 @@
+import { advisor } from './components/advisor.mjs'
 import {enrich} from './components/next.mjs'
 import {collectSymbols} from './components/hero-art.mjs'
 import * as guides from './pages/guides.mjs'
@@ -29,7 +30,7 @@ for(const k of keys){
  const root=k==='lost'&&web?'/':solo?'':route.split('/').slice(1).map(()=> '../').join('')
  const title=k==='home'?'Web Design, Hosting & Software Development | Veehoster':(k==='partners'?'Referral & Agency Partner Programme':n)+' | '+brand.name
  const symbols=new Set()
- const body=shell(k,enrich(k,expandPage(k,pages[k]())))
+ const body=shell(k,enrich(k,expandPage(k,pages[k]())),advisor)
  .replace(/href="~([a-z]+)([^"]*)"/g,(_,key,fragment)=>{
    if(!keys.includes(key))throw Error(k+' unknowable link '+key)
    return 'href="'+((root+target(key))||'./')+fragment+'"'
@@ -72,7 +73,7 @@ fs.cpSync('src/licenses',output+'/licenses',{recursive:true})
 for(const k of keys)write(target(k)+(web&&k!=='lost'?'index.html':''),sources[k])
 write('assets/site.css',css)
 const servicesMap=Object.fromEntries([...groups.Hosting,...groups.Services,'domains'].map(k=>[k,routes[k][1]]))
-const config={mail:brand.mail,wa:brand.whatsapp,services:servicesMap}
+const config={mail:brand.mail,wa:brand.whatsapp,services:servicesMap,advisor:solo?undefined:advisor}
 const app=read('src/scripts/app.js').replace('/*READERS*/',()=>read('src/scripts/readers.js')) .replace('/*STUDIO*/',()=>read('src/scripts/studio.js')).replace('/*DATA*/',JSON.stringify(config))
   .replace('/*NAVIGATION*/',()=>read('src/scripts/navigation.js'))
   .replace('/*DOMAIN_NAME*/',()=>read('src/scripts/domain-name.mjs').replace('export function','function'))
@@ -82,6 +83,7 @@ const app=read('src/scripts/app.js').replace('/*READERS*/',()=>read('src/scripts
   .replace('/*EXPERIENCES*/',()=>read('src/scripts/experiences.js'))
   .replace('/*PRICING*/',()=>read('src/scripts/pricing.js'))
   .replace('/*JOURNEYS*/',()=>read('src/scripts/journeys.js'))
+  .replace('/*ADVISOR*/',()=>solo?'':read('src/scripts/advisor.js'))
 write('assets/main.js',app)
 write('assets/partner.js',read('src/scripts/partner.js'))
 write('robots.txt',review?'User-agent: *\nDisallow: /\n':'User-agent: *\nAllow: /\nSitemap: '+site+'sitemap.xml\n')

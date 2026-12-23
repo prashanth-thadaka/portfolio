@@ -1,4 +1,12 @@
-# Veehoster Studio v21
+# Veehoster Studio v22
+
+## Project guide and mobile navigation
+
+“Plan my project” asks three questions and recommends a service or a plan. The guide uses the same example annual bills as the pricing page. It links to the matching category and tier, prepares an editable enquiry and offers a downloadable brief. Visitors choose when to send their message. Only service IDs are saved in the shortlist. The guide keeps answers in page memory.
+
+The footer groups collapse on phones. Desktop menus keep the context card on the right with a light blur behind the menu.
+
+To run responsive checks, use `node src/build.mjs qa && node server/package.mjs && npm run dev` and visit `/qa.html` and `/qa.html?navigation`. The first runs all pages at nine widths and checks 48 guide combinations per width. The second checks 28 homepage widths. Run `npm run build` again before release to remove the QA harness.
 
 The header uses task-based menus. Domain lookup, guide search and lead filtering remain specific to their pages. The partner portal uses a Worker and a D1 database. Use the server and schema with the static pages to run the dashboard.
 

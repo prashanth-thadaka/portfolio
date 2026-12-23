@@ -5,7 +5,7 @@ import {routes} from '../config.mjs'
 import {drawing} from '../components/outlines.mjs'
 import {intro,btn,href,ask,section,split,head,featuresGrid,checks,steps,guide,faqs,brands as showBrands,portfolio as work,contacts,quoteForm,gallery,field,e} from '../ui.mjs'
 export function about(){
- return intro('about','One team for the life |of your website.','Veehoster brings web design, software, hosting and digital marketing together for businesses and organisations.',true,btn('#approach','Our approach')+btn('brands','Our brands','outline'))+
+ return intro('about','One team for the life |of your website.','From registering your domain to fixing an email issue after launch, you can work with the same team for design, hosting and support.',true,btn('#approach','Our approach')+btn('brands','Our brands','outline'))+
  split(head('Our vision','Useful technology within reach.','We want organisations of every size to have a professional online presence they understand and can maintain.'),head('Our mission','Simpler decisions at every stage.','Our job is to explain the choices behind a website, connect it to the tools a team uses and provide a clear path to ongoing support.'),'tint')+
  section('How we work','From the first version to the next one',featuresGrid([
  ['PencilRuler','Build with customers','Start with the question a visitor needs answered. Design for small screens, readable content and keyboard navigation.'],
@@ -56,7 +56,7 @@ export function careers(){
  split(head('Expressions of interest','No current vacancies are listed.','A short introduction and a public portfolio link are enough. This is an expression of interest for future opportunities. Please omit sensitive records.'),href('partners','Explore independent sales partnerships','link'))
 }
 export function contact(){
- return `<section class="contact contactPage"><div class="wrap"><div class="grid"><div class="contactIntro"><div class="contactKicker">${vignette("contact","MessagesSquare")}<p class="eyebrow">Contact Veehoster</p></div><h1>How can we <span>help you?</span></h1><p class="lead">Talk to us directly or prepare a message to send by email or WhatsApp.</p>${contacts()}</div><div class="formPanel"><h2>Prepare your enquiry</h2>${contactShortcuts()}${quoteForm('contact','general')}</div></div></div></section>`+
+ return `<section class="contact contactPage"><div class="wrap"><div class="grid"><div class="contactIntro"><div class="contactKicker">${vignette("contact","MessagesSquare")}<p class="eyebrow">Contact Veehoster</p></div><h1>How can we <span>help you?</span></h1><p class="lead">Call or message us directly. If you use the form, you’ll review your enquiry before sending it by email or WhatsApp.</p>${contacts()}</div><div class="formPanel"><h2>Prepare your enquiry</h2>${contactShortcuts()}${quoteForm('contact','general')}</div></div></div></section>`+
  section('Ways to start','What do you need help with?',featuresGrid([
  ['MessageSquare','Project consultation','Tell us who the website or application is for and what they need to do.','web#planner','Plan a website'],
  ['Server','Domains and hosting','Share your current setup, traffic and preferences for migration or renewal.','host','Compare hosting'],

@@ -199,14 +199,14 @@ export function pricing(context) {
     : 'Prices in INR. Ask about taxes and renewal terms before ordering.'
   return `<section class="pricing block" id="${context === 'web' ? 'packages' : 'hosting'}" aria-labelledby="pricingTitle">
   <div class="wrap">
-    <div class="pricingHeading">${context === 'pricing' ? vignette('pricing') : ''}<p class="eyebrow">${examplePricing ? 'Example pricing · INR' : 'Plans &amp; pricing'}</p><${context === 'pricing' ? 'h1' : 'h2'} id="pricingTitle">${heading}</${context === 'pricing' ? 'h1' : 'h2'}></div>
+    <div class="pricingHeading">${context === 'pricing' ? vignette('pricing') : ''}<p class="eyebrow">${examplePricing ? 'Example pricing · INR' : 'Plans &amp; pricing'}</p><${context === 'pricing' ? 'h1' : 'h2'} id="pricingTitle">${heading}</${context === 'pricing' ? 'h1' : 'h2'}>${context === 'pricing' ? '<button class="link guideEntry" data-advisor>[i:Compass] Help me choose a service</button>' : ''}</div>
     <div class="rateControls">${filters}
       <div class="cycle" role="group" aria-label="Billing cycle"><button data-period="0" aria-pressed="false">Monthly</button><button data-period="1" aria-pressed="true">Annual <span class="yearBadge">Save 16.7%</span></button></div>
     </div>
     <div class="priceIntro"><p id="rateGuide">${initial.intro}</p></div>
     ${context === 'web' ? '' : '<div id="domainCarry" tabindex="-1" hidden>[i:Globe] <span></span><strong></strong><button id="dropDomain" class="link">[i:X] Remove</button></div>'}
     <div id="plans" role="group" aria-label="Select a plan">${initial.names.map((n, i) => tier(initial, i)).join('')}</div>
-    <div class="planSummary"><div><strong id="choiceHeading"></strong><p id="choiceGuide"></p></div><button type="button" class="link" data-fit-open aria-expanded="false" aria-controls="fitPanel">[i:Compass] Help me choose</button><button class="link sharePlan" type="button">[i:Link] Copy plan link</button></div><div id="shareFeedback" role="status"></div>
+    <div class="planSummary"><div><strong id="choiceHeading"></strong><p id="choiceGuide"></p></div><button type="button" class="link" data-fit-open aria-expanded="false" aria-controls="fitPanel">[i:Compass] Help me choose a plan</button><button class="link sharePlan" type="button">[i:Link] Copy plan link</button></div><div id="shareFeedback" role="status"></div>
     <div id="fitPanel" hidden>
       <p class="eyebrow">Find your starting point</p>
       ${[0, 1, 2].map((i) => `<div class="fitLine"><strong></strong><div role="group">${[0, 1, 2].map((j) => `<button type="button" data-fit-answer="${j}" aria-pressed="false"></button>`).join('')}</div></div>`).join('')}
