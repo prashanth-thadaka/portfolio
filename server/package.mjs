@@ -42,6 +42,8 @@ fs.writeFileSync(
     '\n' +
     fs.readFileSync('src/scripts/hub-model.mjs','utf8').replace(/^export /gm,'') + '\n' +
     fs.readFileSync('src/scripts/crm-model.mjs','utf8').replace(/^export /gm,'') + '\n' +
+    fs.readFileSync('src/scripts/messages-model.mjs','utf8').replace(/^export /gm,'') + '\n' +
+    source('messages') + '\n' +
     source('crm') + '\n' +
     source('inquiries') + '\n' +
     source('api').replace('export async function handle', 'async function handle') +

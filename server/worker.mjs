@@ -1,8 +1,13 @@
 const redirects = /*ALIASES*/ {}
 export default {
+  async scheduled(event,env) {
+    await processMessages(env,Date.now())
+  },
   async fetch(request, env) {
     try {
       let path = new URL(request.url).pathname
+      if (path.startsWith('/follow-up/unsubscribe/')) return await emailStop(request,env)
+      if (path==='/api/whatsapp/events') return await whatsappEvents(request,env)
       if (path.startsWith('/api/partner/')) return await handle(request, env)
       if (Object.hasOwn(redirects, path)) {
         const [dest, section] = redirects[path].split('#')

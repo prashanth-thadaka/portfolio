@@ -277,7 +277,7 @@ const policies = {
     ],
     [
       'Partner records',
-      'The owner CRM stores contact details, sales stages, deal values, reminders and private notes. The partner dashboard stores account information, referrals, status changes and payment references on the server. Use fictional records during private review. Never submit passwords or payment credentials in a project description.',
+      'The owner CRM stores contact details, sales stages, deal values, reminders, communication history, channel permissions and private notes. Automated follow-ups require separate permission. You can unsubscribe from email or reply STOP on WhatsApp. We retain a fingerprint of blocked destinations to prevent further automated messages. The partner dashboard stores account information, referrals, status changes and payment references on the server. Use fictional records during private review. Never submit passwords or payment credentials in a project description.',
     ],
     [
       'Questions about your data',

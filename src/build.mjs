@@ -93,7 +93,8 @@ const app=read('src/scripts/app.js').replace('/*READERS*/',()=>read('src/scripts
   .replace('/*ADVISOR*/',()=>solo?'':read('src/scripts/advisor.js'))
 write('assets/main.js',app)
 write('assets/partner.js',read('src/scripts/partner.js').replace('/*CRM*/',()=>
-  read('src/scripts/crm-model.mjs').replace(/^export /gm,'')+'\n'+read('src/scripts/crm.js')))
+  read('src/scripts/crm-model.mjs').replace(/^export /gm,'')+'\n'+read('src/scripts/messages-model.mjs').replace(/^export /gm,'')+'\n'+
+  read('src/scripts/crm.js').replace('/*MESSAGES*/',()=>read('src/scripts/messages.js'))))
 write('robots.txt',review?'User-agent: *\nDisallow: /\n':'User-agent: *\nAllow: /\nSitemap: '+site+'sitemap.xml\n')
 write('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+keys.filter(k=>k!=='lost'&&k!=='dashboard').map(k=>'<url><loc>'+site+(solo?'':routes[k][0])+'</loc></url>').join('')+'</urlset>')
 if(mode==='production')write('.htaccess','DirectoryIndex index.html\nErrorDocument 404 /404.html\nRewriteEngine On\n'+Object.entries(webRedirects).map(([from,id])=>'RewriteRule ^'+from+'(?:/index[.]html|/)?$ /'+routes.web[0]+'#'+id+' [R=301,NE,L]').join('\n')+'\n')

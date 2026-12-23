@@ -33,7 +33,9 @@ async function salesRows(q, id) {
 }
 async function salesApi(op, data, q, now, env, hosted) {
   const live = env.HUB_LIVE==='true' && !hosted
-  if (op==='crm') return reply({rows:await salesRows(q),services,hosted,live})
+  if (op==='crm') return reply({rows:await salesRows(q),services,hosted,live,messages:await messageOverview(q,env,now)})
+  if (['crm-template','crm-messages','crm-schedule','crm-cancel','crm-stop'].includes(op))
+    return messageApi(op,data,q,now,env)
   if (op==='crm-create' || op==='crm-contact') {
     const name=text(data.name,90,2), addr=live ? text(data.email,140,5).toLowerCase() : email(data.email), brief=text(data.brief,800,3)
     if (!name || !/^[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(addr) || !brief || !services.includes(data.service) ||
@@ -45,6 +47,7 @@ async function salesApi(op, data, q, now, env, hosted) {
       const result=await q(`UPDATE OR IGNORE crm_manual SET name=?,email=?,brief=?,service=?,
         profile_version=profile_version+1,edited=? WHERE id=? AND profile_version=?`,
         name,addr,brief,data.service,now,id,data.profileVersion).run()
+      if (result.meta.changes) await cancelChanged(q,id,now)
       return result.meta.changes ? reply({id}) : fail('Duplicate contact or newer edit. Refresh and review.',409)
     }
     const id='M-'+key(6).toUpperCase()
@@ -97,5 +100,6 @@ async function salesApi(op, data, q, now, env, hosted) {
     VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(lead,revision) DO NOTHING`,
     id,before.revision+1,...salesSources.map(source=>before.source===source?id:null),stage,value,priority,
     due,task.trim(),action.join(' · ') || 'Note added',note.trim(),reason,closed,now).run()
+  if (result.meta.changes) await cancelChanged(q,id,now)
   return result.meta.changes ? reply({id}) : fail('Lead changed. Refresh before saving.',409)
 }

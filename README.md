@@ -1,12 +1,42 @@
-# Veehoster Studio v26
+# Veehoster Studio v27
+
+## CRM communications
+
+Open **Sign in → Admin sign in → Messages**. The queue and history respect the CRM lead filters. Select a lead or choose **Messages & schedules** in a lead’s details. Templates cover enquiry follow-up, proposal review and requested reminders. The lead's follow-up date pre-fills the proposed time if still in the future. Internal notes and tasks are never copied into a message.
+
+1. Confirm separate, explicit permission for the chosen channel. General enquiry permission alone is insufficient. Enter the source and date of the permission. The owner is responsible for checking the evidence.
+2. Review the recipient, personalised copy and time. Email uses the recorded address. For WhatsApp, verify the number with the customer and include the country code. The private preview accepts fictional numbers from +12025550100 through +12025550199.
+3. Schedule one message. The default preview sends nothing. Refreshing the CRM simulates up to five due records per refresh. A preview job cannot be promoted to live. No provider accounts or recurring cloud tasks are connected in this preview.
+4. To reschedule, cancel the pending item, then review and approve a new one. Saving a lead edit or closing it cancels pending messages. Template edits apply to new schedules. Use **Record opt-out** for withdrawal requests received outside the system. This blocks that destination across leads on the same channel.
+5. **History** shows outgoing content, channel, scheduled time, permission record, status and provider reference when available. Accepted means the provider acknowledged the request. Signed WhatsApp updates can mark it delivered or failed. Email delivery confirmation and general inbound conversations are outside this version. A timeout is marked Unknown and requires operator review. No automatic retries are attempted.
+
+### Sending safeguards
+
+Scheduling is restricted to open leads, 09:00 through 17:59 India time and a 30-day horizon. Only one pending follow-up per lead or destination is allowed. New schedules must respect a 24-hour gap after the last attempted message and a workspace limit of 25 non-cancelled schedules created in a rolling day. There is no list upload, campaign or automatic enrolment. Stop requests suppress future follow-ups and cancel pending ones. A request already handed to a provider cannot be recalled.
+
+Communication history is private to the CRM owner. Lead deletion cascades to associated message records. A separate destination fingerprint remains on the suppression list after deletion. Do not enter passwords, payment information or sensitive client documents in permission records or templates.
+
+### Standalone delivery setup
+
+The private site remains in preview mode. For live operation, use a dedicated Worker deployment with the existing CRM database, production owner authentication and a public HTTPS origin for the two provider callbacks. Never commit credentials or include them in browser code.
+
+- Apply migrations in order through `drizzle/0003_communications.sql`. Build with `npm run build`. Use `wrangler.example.toml` as a configuration example with the correct D1 database binding. Preserve any existing deployment configuration. Configure the Worker scheduled handler every minute. No public endpoint can invoke delivery. It checks at most five jobs per tick, revalidates the lead and claims each job before the provider request. Live jobs more than 30 minutes late or outside the contact window are cancelled.
+- Email uses Resend. Configure `RESEND_API_KEY`, `FOLLOWUP_FROM` with a verified sender address, and `FOLLOWUP_ORIGIN` with the public Worker HTTPS origin and no trailing slash. Keep `/follow-up/unsubscribe/<token>` reachable. Opening a link displays a confirmation page. POST applies the opt-out. The email includes a one-click unsubscribe header.
+- WhatsApp uses Meta Cloud API. Set `WA_ACCESS_TOKEN`, `WA_PHONE_ID`, `WA_GRAPH_VERSION` (a supported version in vN.N format), `WA_APP_SECRET` and `WA_VERIFY_TOKEN`. Configure the webhook at `/api/whatsapp/events` and subscribe to messages and delivery status updates. Verify signed STOP handling and template approval before setting `WA_TEMPLATES_APPROVED=true`. Other inbound message contents are discarded.
+- Submit English (US) templates named `veehoster_enquiry_v1`, `veehoster_proposal_v1` and `veehoster_reminder_v1` to Meta. Copy the exact WhatsApp text from `src/scripts/messages-model.mjs`, substituting positional parameters `{{1}}` for `{name}` and `{{2}}` for `{service}`. Keep the approved wording in sync.
+- The owner account must match `OWNER_PARTNER_ID`. Enable `HUB_LIVE=true` and `MESSAGING_MODE=live` only after testing the schedule, subscriber permissions, credentials, callback routing and opt-outs with controlled accounts. Missing channel configuration pauses that channel. Switching back to preview disables live dispatch. Cancel outstanding live items before re-enabling. Never use the review authentication system for real clients.
+
+Run `npm run build && npm test` to verify CRM access, scheduling, overlap handling, signed callbacks, opt-outs, timeouts and rendering with an isolated database, test clock and mocked providers.
+
+Provider references include [Resend email](https://resend.com/docs/api-reference/emails/send-email), [Meta WhatsApp](https://developers.facebook.com/documentation/business-messaging/whatsapp/) and [Worker Cron Triggers](https://developers.cloudflare.com/workers/configuration/cron-triggers/).
 
 ## Lead management CRM
 
 Choose **Sign in → Admin sign in**, or open `/partners/dashboard/#crm`. The owner can also reach the CRM from the partner workspace. This is a server-backed dashboard. The static GitHub preview alone cannot open private records.
 
-1. Open **Overview** for leads, open pipeline value, reminders due through today and won value. Use **Refresh** to load new submissions. Search by name, email, service, referrer or ID. Source, service and creation-date filters apply across all four views. The mobile filter panel collapses to keep totals in view.
+1. Open **Overview** for leads, open pipeline value, reminders due through today and won value. Use **Refresh** to load new submissions. Search by name, email, service, referrer or ID. Source, service and creation-date filters apply across all five views. The mobile filter panel collapses to keep totals in view.
 2. **Pipeline** offers a board and list. Open a card to change stage, priority and INR value or record an owner-only note. Stages are New, Contacted, Qualified, Proposal, Won and Lost. A win requires a positive value. A loss needs a reason. Choosing any open stage reopens a deal. Every change is recorded in the activity history. A stale save is rejected if another session changed that lead.
-3. **Follow-ups** lists overdue, today, upcoming and unscheduled work. Set one next action and date per lead. Check Complete to finish an action, then optionally schedule another. Closing a lead clears its reminder. Calendar days use Asia/Kolkata. A saved reminder can be downloaded as an all-day ICS event containing the lead ID. Calendar imports are one-time copies. Update them after rescheduling. No email, WhatsApp or background notifications are sent.
+3. **Follow-ups** lists overdue, today, upcoming and unscheduled work. Set one next action and date per lead. Check Complete to finish an action, then optionally schedule another. Closing a lead clears its reminder. Calendar days use Asia/Kolkata. A saved reminder can be downloaded as an all-day ICS event containing the lead ID. Calendar imports are one-time copies. Update them after rescheduling. Internal tasks alone do not send messages. Schedule a separate, consented follow-up in Messages.
 4. **Analytics** counts current wins divided by all filtered leads for conversion, or by wins plus losses for win rate. Won value is the sum of won deals. Open value excludes both won and lost leads. Time to win uses elapsed time from receipt to the current won date. Source, service and monthly breakdowns use lead creation dates. Reopening a deal changes those totals. CSV export includes aggregated counts and INR values by stage and source without personal details. Amounts are stored in paise. Sales totals do not represent payments received.
 5. Use **Add lead** with contact permission for a manually sourced opportunity. Correct manual details via **Edit contact & brief**. The same manual email and service combination cannot be entered twice. Deleting a manual or Toolkit lead also deletes its original record and CRM history. Partner referrals stay in the partner system.
 

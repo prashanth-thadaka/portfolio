@@ -1,8 +1,8 @@
 // Included only on the dashboard. The Worker authorises every read and write.
 function salesDesk(snapshot, request, current) {
-  let {rows,services,hosted,live} = snapshot
+  let {rows,services,hosted,live,messages} = snapshot
   let tab = 'Overview', board = true, stage = '', focusDay = salesDay()
-  const tabs = {Overview:'LayoutDashboard',Pipeline:'Columns3','Follow-ups':'CalendarClock',Analytics:'ChartColumn'}
+  const tabs = {Overview:'LayoutDashboard',Pipeline:'Columns3','Follow-ups':'CalendarClock',Messages:'MessageCircle',Analytics:'ChartColumn'}
   const filters = {query:'',days:0,service:'',source:''}
   const pick = (title,name,list,selected,any) => `<label>${title}<select data-enhance name="${name}">
     ${any?`<option value="">${any}</option>`:''}
@@ -134,6 +134,7 @@ function salesDesk(snapshot, request, current) {
     a.click()
     setTimeout(()=>URL.revokeObjectURL(a.href),1000)
   }
+  /*MESSAGES*/
   function frame() {
     root.innerHTML=`<div id="salesDesk">
       <div class="salesLine salesHead"><div><p class="eyebrow">${ico('ShieldCheck')} Owner dashboard</p>
@@ -184,6 +185,7 @@ function salesDesk(snapshot, request, current) {
       if (d.tab) { tab=d.tab;stage='';paint();$('#salesDesk').scrollIntoView() }
       if (d.mode) { board=d.mode==='board';paint() }
       if ('stage' in d) { stage=d.stage;paint() }
+      if(d.conversation) conversation(rows.find(r=>r.id===d.conversation))
       if (d.lead) editor(rows.find(r=>r.id===d.lead))
     }
     paint()
@@ -201,7 +203,8 @@ function salesDesk(snapshot, request, current) {
         if (count) b.insertAdjacentHTML('beforeend',`<b>${count}</b>`)
       }
     })
-    $('#salesMain').innerHTML=({Overview:overview,Pipeline:pipeline,'Follow-ups':reminders,Analytics:analytics})[tab](list,salesMetrics(list))
+    $('#salesMain').innerHTML=({Overview:overview,Pipeline:pipeline,'Follow-ups':reminders,Messages:communications,Analytics:analytics})[tab](list,salesMetrics(list))
+    if ($('#manageCopy')) $('#manageCopy').onclick=templatesEditor
     if ($('#salesExport')) $('#salesExport').onclick=()=>exportMetrics(list)
   }
   async function reload(message,openId) {
@@ -209,6 +212,7 @@ function salesDesk(snapshot, request, current) {
       const updated=await request('crm')
       if (current!==version) return
       rows=updated.rows
+      messages=updated.messages
       if (openId) {
         Object.assign(filters,{query:'',source:'',service:'',days:0})
         stage=''
@@ -225,6 +229,8 @@ function salesDesk(snapshot, request, current) {
     return `<div class="salesDetail"><div class="salesLine">${pill(r)} <small>${source(r)} · ${r.id}</small></div>
       <p>${esc(r.service)} · <a class="link" href="mailto:${encodeURIComponent(r.email)}">${esc(r.email)}</a></p>
       ${r.source==='Manual'?'<button type="button" id="salesEdit" class="link">Edit contact &amp; brief</button>':''}
+      <div><button class="link" type="button" id="openMessages">${ico('MessageCircle')} Messages &amp; schedules</button></div>
+      ${messages.entries.some(m=>m.lead===r.id&&pendingMessage(m))?'<small class="late">Saving lead changes will cancel the pending follow-up for review.</small>':''}
       <details><summary>Project brief · ${esc(r.original)}</summary><p>${esc(r.brief)}</p></details>
       ${r.source==='Referral'?'<small>CRM updates are private. Manage partner quotes and payments in Referral review.</small>':''}</div>
       <div class="fields">
@@ -280,6 +286,9 @@ function salesDesk(snapshot, request, current) {
       historyFor(r)
       let dirty=false
       form.oninput=form.onchange=()=>{dirty=true}
+      $('#openMessages').onclick=()=>{
+        if (!dirty || confirm('Discard unsaved lead changes and open messages?')) conversation(r)
+      }
       if ($('#salesEdit')) $('#salesEdit').onclick=()=>{
         if (dirty && !confirm('Discard the unsaved sales changes and edit the contact?')) return
         modal.close()

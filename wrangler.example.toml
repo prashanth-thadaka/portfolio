@@ -1,0 +1,18 @@
+# Standalone Worker deployment example. Runtime credentials stay in the host's secret store.
+name = "veehoster-crm"
+main = "dist/server/index.js"
+compatibility_date = "2026-01-01"
+
+[triggers]
+crons = ["* * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "veehoster-crm"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+migrations_dir = "drizzle"
+
+[vars]
+MESSAGING_MODE = "preview"
+HUB_LIVE = "false"
+WA_TEMPLATES_APPROVED = "false"

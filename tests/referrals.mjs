@@ -335,3 +335,133 @@ test('contact corrections keep sales, prevent stale edits and cannot rewrite sou
   const source=await owner.call('submit',lead,201)
   await owner.call('crm-contact',{...correction,id:source.id},409)
 })
+
+import {messageCopy, messageTime} from '../src/scripts/messages-model.mjs'
+import {createHmac} from 'node:crypto'
+
+async function messagingTest(t, live=false, channel='Email') {
+  const {profile,env}=harness(),owner=profile('communications')
+  const start=messageTime('2027-01-07T10:00')
+  let now=start
+  t.mock.method(Date,'now',()=>now)
+  const requests=[]
+  t.mock.method(globalThis,'fetch',async(url,options)=>{
+    requests.push({url,...options,payload:JSON.parse(options.body)})
+    return Response.json(channel==='Email'?{id:'email-1'}:{messages:[{id:'wa-1'}]})
+  })
+  env.OWNER_PARTNER_ID=(await owner.join()).id
+  if(live) Object.assign(env,{HUB_LIVE:'true',MESSAGING_MODE:'live',RESEND_API_KEY:'test-only',
+    FOLLOWUP_FROM:'studio@example.com',FOLLOWUP_ORIGIN:'https://studio.test',WA_PHONE_ID:'12345',
+    WA_GRAPH_VERSION:'v23.0',WA_ACCESS_TOKEN:'mock',WA_APP_SECRET:'fixture',WA_VERIFY_TOKEN:'fixture',
+    WA_TEMPLATES_APPROVED:'true'})
+  const contact={...manual,email:live?'alex@example.com':'alex@example.test'}
+  const {id}=await owner.call('crm-create',contact,201)
+  const lead=(await owner.call('crm')).rows[0]
+  const phone=live?'+442079460123':'+12025550101'
+  const data={id,channel,template:'enquiry',when:'2027-01-07T10:15',mode:live?'Live':'Preview',
+    permission:'Requested on the enquiry form',approved:true,consent:true,phone,
+    destination:channel==='Email'?contact.email:phone,revision:0,profileVersion:0,...messageCopy(lead,channel,'enquiry')}
+  const schedule=(changes={},status=201)=>owner.call('crm-schedule',{...data,...changes},status)
+  const tick=async(minutes=15)=>{now=start+minutes*60000;await worker.scheduled({},env)}
+  const history=async()=> (await owner.call('crm-messages',{id})).results
+  return {env,profile,owner,id,data,lead,schedule,tick,history,requests}
+}
+
+test('messages require the owner, exact copy, specific permission, valid hours and a single pending schedule',async t=>{
+  const {profile,owner,data,id,schedule,history,tick,requests}=await messagingTest(t)
+  const member=profile('ordinary'), visitor=profile('anonymous')
+  await member.join()
+  for(const op of ['crm-schedule','crm-stop','crm-cancel','crm-messages','crm-template']){
+    await member.call(op,data,403)
+    await visitor.call(op,data,401)
+  }
+  for(const bad of [{consent:false},{approved:false},{permission:''},{destination:'other@example.test'},
+    {when:'2027-01-07T18:00'},{when:'2027-01-07T08:59'},{when:'2027-02-31T10:30'},
+    {when:'oops'},{when:'2027-01-07T09:30'},{when:'2027-02-11T11:00'}]) await schedule(bad,400)
+  await schedule({body:'Replacement text'},409)
+  await schedule({mode:'Live'},409)
+  const job=await schedule()
+  await schedule({},409)
+  await owner.call('crm-cancel',{id,message:job.id})
+  assert.equal((await history())[0].state,'Cancelled')
+  await schedule()
+  await tick(14)
+  assert.equal((await history()).filter(r=>r.state==='Scheduled').length,1)
+  await tick()
+  assert((await history()).some(r=>r.state==='Simulated'))
+  assert.equal(requests.length,0)
+  await schedule({when:'2027-01-07T12:00'},409)
+})
+
+test('saved email templates are plain text and frozen on approval. CRM changes cancel future work',async t=>{
+  const {owner,id,schedule,history,data,lead,tick,requests}=await messagingTest(t)
+  const custom={template:'enquiry',subject:'A note about {service}',body:'Hello {name}, how can we help with {service}?'}
+  for(const bad of [{body:'<b>{name}</b> {service}'},{body:'{name} {service} https://example.test'},{subject:'Subject\nBcc: other'}])
+    await owner.call('crm-template',{...custom,...bad},400)
+  await owner.call('crm-template',custom)
+  await schedule({},409)
+  const copy=messageCopy(lead,'Email','enquiry',custom)
+  await schedule(copy)
+  await owner.call('crm-template',{...custom,subject:'New copy'})
+  assert.equal((await history())[0].subject,copy.subject)
+  await owner.call('crm-save',{...edit,id,stage:'Lost',reason:'Timing',due:'',task:''})
+  assert.equal((await history())[0].state,'Cancelled')
+  await schedule({...data,revision:1},409)
+  await tick()
+  assert.equal(requests.length,0)
+})
+test('email uses a single idempotent provider request, opt-out GET is inert and POST suppresses future jobs',async t=>{
+  const {env,schedule,tick,requests,history,id,owner}=await messagingTest(t,true)
+  const job=await schedule()
+  await Promise.all([tick(),tick()])
+  assert.equal(requests.length,1)
+  assert.equal(requests[0].url,'https://api.resend.com/emails')
+  assert.equal(requests[0].headers['Idempotency-Key'],'veehoster-'+job.id)
+  assert.equal((await history())[0].state,'Accepted')
+  const url=requests[0].payload.text.split('\n').at(-1)
+  assert.equal((await worker.fetch(new Request(url),env)).status,200)
+  assert.equal((await owner.call('crm-messages',{id})).emailBlocked,false)
+  await schedule({when:'2027-01-09T11:00'})
+  for(let i=0;i<2;i++) assert.equal((await worker.fetch(new Request(url,{method:'POST'}),env)).status,200)
+  assert.equal((await history())[0].state,'Cancelled')
+  await schedule({when:'2027-01-10T10:30'},409)
+})
+test('WhatsApp sends the named template only and requires authenticated status and STOP events',async t=>{
+  const {env,schedule,tick,requests,history,data}=await messagingTest(t,true,'WhatsApp')
+  await schedule()
+  await tick()
+  assert.equal(requests.length,1)
+  assert.equal(requests[0].payload.template.name,'veehoster_enquiry_v1')
+  assert.equal(requests[0].payload.template.components[0].parameters.length,2)
+  const event=async (payload,secret='fixture')=>{
+    const body=JSON.stringify({entry:[{changes:[{value:{metadata:{phone_number_id:'12345'},...payload}}]}]})
+    return worker.fetch(new Request('https://studio.test/api/whatsapp/events',{method:'POST',body,headers:{
+      'X-Hub-Signature-256':'sha256='+createHmac('sha256',secret).update(body).digest('hex')}}),env)
+  }
+  assert.equal((await event({statuses:[{id:'wa-1',status:'delivered'}]})).status,200)
+  assert.equal((await history())[0].state,'Delivered')
+  const stop={messages:[{from:data.phone.slice(1),text:{body:'STOP'}}]}
+  assert.equal((await event(stop,'invalid')).status,403)
+  await schedule({when:'2027-01-09T10:30'})
+  await event(stop)
+  assert.equal((await history())[0].state,'Cancelled')
+  await schedule({when:'2027-01-10T10:30'},409)
+})
+test('preview never becomes live. Expired sends and ambiguous failures cannot trigger automatic retries',async t=>{
+  const {env,owner,schedule,tick,history,requests}=await messagingTest(t,true)
+  await schedule()
+  await tick(46)
+  assert.equal((await history())[0].state,'Cancelled')
+  await schedule({when:'2027-01-07T11:00'})
+  globalThis.fetch.mock.mockImplementation(async ()=>{throw Error('timeout')})
+  await tick(60);await tick(61)
+  assert.equal(globalThis.fetch.mock.callCount(),1)
+  assert.equal((await history())[0].state,'Unknown')
+  env.MESSAGING_MODE='preview'
+  await schedule({mode:'Preview',when:'2027-01-09T10:00'})
+  env.MESSAGING_MODE='live'
+  await tick(2880)
+  await owner.call('login',owner.details)
+  assert.equal((await history())[0].state,'Cancelled')
+  assert.equal(requests.length,0)
+})
