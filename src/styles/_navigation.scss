@@ -2,7 +2,7 @@
 .bar {
   --nav-height: 80px;
   --nav-font: clamp(0.9375rem, 1.12vw, 1rem);
-  --nav-padding: clamp(11px, 3vw - 26px, 17px);
+  --nav-padding: clamp(11px, 1.08vw, 17px);
   --nav-surface: #f3f6fc;
   --nav-line: #e2e9f5;
   --nav-ink: #172a48;
@@ -72,7 +72,7 @@
     box-shadow: none;
     gap: 8px;
     white-space: nowrap;
-    font-size: var(--type-ui);
+    font-size: 0.94rem;
     font-weight: 600;
     .ico {
       width: 17px;
@@ -230,11 +230,11 @@
   padding: 11px 10px;
   border-radius: 11px;
   color: var(--nav-ink);
-  font: 600 1rem/1.35 var(--body);
+  font: 600 1rem/1.32 var(--body);
   letter-spacing: -0.018em;
   small {
     display: block;
-    font: 400 var(--type-small)/1.48 var(--body);
+    font: 400 0.875rem/1.4 var(--body);
     color: #546580;
     margin-top: 2px;
     letter-spacing: 0;
@@ -274,12 +274,12 @@
   padding: 18px 19px;
   color: var(--nav-ink);
   strong {
-    font: 680 1.125rem/1.32 var(--heading);
+    font: 680 1.105rem/1.23 var(--heading);
     letter-spacing: -0.032em;
   }
   small {
     color: #405674;
-    font-size: var(--type-ui);
+    font-size: 0.9rem;
     line-height: 1.48;
   }
   span {
@@ -289,7 +289,7 @@
     margin-top: 7px;
     color: var(--accent);
     font-weight: 600;
-    font-size: var(--type-ui);
+    font-size: 0.9rem;
     line-height: 1.35;
   }
   &:is(:hover, :focus-visible) {

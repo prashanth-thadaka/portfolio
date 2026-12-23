@@ -2,27 +2,27 @@
   .salesNav button[data-tab] {padding-inline:10px}
   .messageModes,.messageModes span {display:flex;flex-wrap:wrap;align-items:center;gap:10px}
   .messageModes {margin:15px 0}
-  .messageModes span,.messageStatus {background:var(--pale);color:var(--blue-text);border-radius:20px;font-size:var(--type-small);font-weight:550;padding:7px 13px}
-  .messageStatus {font-size:var(--type-small);padding:5px 10px}
+  .messageModes span,.messageStatus {background:var(--pale);color:var(--blue-text);border-radius:20px;font-size:.9rem;font-weight:550;padding:7px 13px}
+  .messageStatus {font-size:.83rem;padding:5px 10px}
   .messageStatus:is(.Cancelled,.Simulated) {background:#eef2f8;color:var(--muted)}
   .messageStatus:is(.Failed,.Unknown) {background:#fff0e3;color:#8d390a}
   .messageStatus:is(.Delivered,.Accepted) {background:#e2f8ed;color:#136444}
-  .messageRow {display:grid;grid-template-columns:22px minmax(0,1fr) auto minmax(96px,120px) 18px;align-items:center;gap:12px;border-top:1px solid var(--border);padding:15px 0;width:100%;font-size:var(--type-ui)}
+  .messageRow {display:grid;grid-template-columns:22px minmax(0,1fr) auto minmax(96px,120px) 18px;align-items:center;gap:12px;border-top:1px solid var(--border);padding:15px 0;width:100%;font-size:.94rem}
   .messageRow:hover {color:var(--blue-text);background:#f4f8ff}
-  .messageRow small,.messageEvent small {display:block;margin:3px 0;font-size:var(--type-small)}
+  .messageRow small,.messageEvent small {display:block;margin:3px 0;font-size:.83rem}
   .messageRow .ico {color:var(--blue-text)}
   .contactChoice {grid-template-columns:1fr auto 18px}
   .salesBox+.salesBox {margin-top:var(--gap)}
   #messageBody {padding:var(--gap)}
   #messageBody h3 {margin:18px 0 12px}
-  #messageBody p {font-size:var(--type-ui)}
+  #messageBody p {font-size:.94rem}
   #messageBody .fields,#messageBody .formLabel {margin:14px 0}
-  .messageText {background:linear-gradient(110deg,#edf4ff,#f3f9ff);border-radius:14px;white-space:pre-wrap;padding:18px;margin:16px 0;line-height:1.55;border:1px solid #d5e4fa;font-size:var(--type-ui)}
+  .messageText {background:linear-gradient(110deg,#edf4ff,#f3f9ff);border-radius:14px;white-space:pre-wrap;padding:18px;margin:16px 0;line-height:1.55;border:1px solid #d5e4fa;font-size:.96rem}
   .conversationLog {margin-top:24px}
   .messageEvent {padding:18px 0;border-top:1px solid var(--border)}
   .messageEvent summary {color:var(--blue-text);margin:10px 0;cursor:pointer}
   .messageEvent .actions {margin-top:14px}
-  .messageEvent .salesLine {font-size:var(--type-ui)}
+  .messageEvent .salesLine {font-size:.94rem}
   #openMessages {margin:8px 0}
   @media(max-width:1160px) {
     .messageRow:not(.contactChoice) {grid-template-columns:minmax(0,1fr) auto}
