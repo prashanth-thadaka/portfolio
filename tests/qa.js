@@ -226,6 +226,59 @@ async function run() {
           errors.push('cost')
         if (b.getAttribute('aria-pressed') !== 'true') errors.push('billing')
       }
+      if (d.querySelector('#websitePlanner')) {
+        const wp = selector => d.querySelector(selector)
+        const go = step => wp('[data-wp-view]:not([hidden]) [data-wp-step="'+step+'"]').click()
+        const select = (id,index) => {
+          const input = wp(id)
+          input.selectedIndex = index
+          input.dispatchEvent(new frame.contentWindow.Event('change',{bubbles:true}))
+        }
+        const widthCheck = stage => {
+          if (d.documentElement.scrollWidth > w || many('#websitePlanner .wpCard:not([hidden]),#websitePlanner .wpOption > span,#websitePlanner .btn').some(n=>n.offsetWidth && n.scrollWidth>n.clientWidth+2)) errors.push('planner width '+stage)
+        }
+        const org = wp('#wpName')
+        org.value = 'Green Valley School'
+        const advice = new Set()
+        for (let i=0;i<wp('#wpSector').options.length;i++) {
+          select('#wpSector',i)
+          advice.add(wp('#wpAdvice').textContent)
+          if (many('.wpEmblem > .ico:not([hidden])').length !== 1) errors.push('sector icon')
+          widthCheck(i)
+        }
+        if (advice.size !== 14) errors.push('industry coverage')
+        select('#wpSector',4)
+        go(1)
+        if (!wp('#wpSeparate').textContent.includes('checkout') || wp('#wpAmount').textContent!=='₹41,988') errors.push('retail package')
+        select('#wpSector',0)
+        wp('#wpSingle').click()
+        wp('[name=purpose][value="0"]').click()
+        if (wp('#wpAmount').textContent!=='₹11,988') errors.push('single page')
+        wp('#wpRestore').click()
+        const custom = wp('#wpCustomNames')
+        for (const [names,blocked] of [['News, Careers',false],['A,B,C,D,E,F,G',true],['',false]]) {
+          custom.value = names
+          custom.dispatchEvent(new frame.contentWindow.Event('input'))
+          if (wp('.wpBill .btn').disabled !== blocked || (names && !blocked && wp('#wpAmount').textContent!=='₹41,988')) errors.push('custom website pages')
+        }
+        select('#wpHost',1); select('#wpDomain',1)
+        wp('#wpExtra').click()
+        if (wp('#wpAmount').textContent!=='₹25,978') errors.push('annual package')
+        wp('[name=billing][value="1"]').click()
+        if (wp('#wpAmount').textContent!=='₹2,698') errors.push('monthly package')
+        widthCheck('package')
+        go(2)
+        const review = wp('.wpReview').innerText
+        for(const token of ['Green Valley School','Admissions portal','₹32,376','Business','Shared Launch','Domain registration']) if(!review.includes(token)) errors.push('summary '+token)
+        widthCheck('summary')
+        wp('#wpEnquire').click()
+        const details = wp('#compose textarea').value
+        if (!details.includes('Admissions portal') || !details.includes('₹32,376') || details.length > 1100) errors.push('planner enquiry')
+        wp('#close').click()
+        go(1)
+        if (!wp('#wpExtra').checked || wp('#wpHost').selectedIndex!==1) errors.push('package editing')
+        go(0)
+      }
       if (d.querySelector('#domainSearch')) {
         const field = d.querySelector('#domain')
         field.value = 'blue oak'

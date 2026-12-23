@@ -105,7 +105,7 @@ export function quoteForm(id,service,roles){
 }
 
 function footer(k,logo){
- const cols={'Hosting & domains':['pricing','host','cpanel','migrate','email','vps','domains','transfer'],Websites:['web','branding','software','growth','ai'],Industries:groups.Industries,Company:['about','technology','brands','portfolio','cases','careers','contact'],Resources:['faq','blog','account','partners','dashboard']}
+ const cols={'Hosting & domains':['pricing','host','cpanel','migrate','email','vps','domains','transfer'],Websites:['web','websiteplanner','branding','software','growth','ai'],Industries:groups.Industries,Company:['about','technology','brands','portfolio','cases','careers','contact'],Resources:['faq','blog','account','partners','dashboard']}
  const columns=solo?'':Object.entries(cols).map(([title,arr])=>`<div><h3><span>${title}</span><button type="button" hidden aria-controls="foot-${arr[0]}" aria-expanded="false">${title} [i:ChevronDown]</button></h3><div id="foot-${arr[0]}">${arr.map(j=>href(j)).join('')}</div></div>`).join('')
  return `<footer class="dark" id="company"><div class="wrap"><div class="footWrap"><div class="footerIntro">${logo}
  <strong>${solo?'A Veehoster brand':'Build. Host. Grow.'}</strong><p>${solo?routes[k][3]+'.':'Design, hosting and software for growing businesses.'}</p>
@@ -138,7 +138,7 @@ function projectGuide(guide){
    <div class="guideCard"><h3 id="guideName"></h3><strong id="guideRate"></strong><p id="guideReason"></p></div>
    <div class="guideTip">[i:Lightbulb]<p id="guideTip"></p></div>
    <div class="guideActions"><button class="btn primary" id="guideAsk">[i:MessageCircle] Prepare enquiry</button><a class="btn outline" id="guideLink"><span></span>[i:ArrowRight]</a></div>
-   <div class="guideTools"><button id="guideSave">[i:Bookmark]<span>Save service</span></button><button id="guideDownload">[i:Download] Download brief</button></div>
+   <div class="guideTools">${href('websiteplanner','[i:PanelsTopLeft] Customise website','', 'id="guidePlanner" hidden')}<button id="guideSave">[i:Bookmark]<span>Save service</span></button><button id="guideDownload">[i:Download] Download brief</button></div>
  </div>
  <div class="guideControls"><button id="guideBack">[i:ArrowLeft] Back</button><button id="guideRestart">[i:RotateCcw] Start over</button></div>
  </div>`

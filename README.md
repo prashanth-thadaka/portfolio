@@ -1,4 +1,12 @@
-# Veehoster Studio v22
+# Veehoster Studio v23
+
+## Website Planner
+
+Open `/website-planner/` or choose Website Planner from the Websites menu. Thirteen sector profiles and a general option recommend a goal, starting pages and launch advice. The package step accepts up to six additional page names, uses the catalogue's design plans and optional Launch hosting, and separates custom work from example INR totals. Changing industry replaces page suggestions and the industry-specific extra.
+
+The summary supports text download, browser printing and an editable enquiry. Project choices stay in page memory. No account, database change or third-party service is required. Payment integration, domain prices and additional services require separate confirmation.
+
+Edit the industry content in `src/components/website-planner.mjs`, the interface in `src/pages/website-planner.mjs` and `src/scripts/website-planner.js`, and the estimate logic in `src/scripts/planner-model.mjs`. Run `npm test` for package and billing checks. The responsive checks also exercise page selection, custom page limits, hosting, billing, editing and the enquiry handoff.
 
 ## Project guide and mobile navigation
 
@@ -12,7 +20,7 @@ The header uses task-based menus. Domain lookup, guide search and lead filtering
 
 ## Repository layout
 
-The root contains a static preview of the 41 pages. For the partner portal and its API, run the local server below. The static files alone cannot handle sign-in, referral records or payments. The old single-page assets remain available for reference. Edit the source in `src/`, then rebuild. The build writes to `dist/`. Use `npm run refresh:static` to regenerate the root preview after editing source.
+The root contains a static preview of the 42 pages. For the partner portal and its API, run the local server below. The static files alone cannot handle sign-in, referral records or payments. The old single-page assets remain available for reference. Edit the source in `src/`, then rebuild. The build writes to `dist/`. Use `npm run refresh:static` to regenerate the root preview after editing source.
 
 This repository excludes hosted project identifiers, secrets and databases. To deploy the Worker independently, configure a D1 binding named `DB`, apply the schema in `drizzle/` and deploy the generated `dist/server/index.js` with your hosting provider.
 

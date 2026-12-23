@@ -448,7 +448,7 @@ function stages() {
 }
 
 export function enrich(key, body) {
-  if (solo || key === 'cpanel') return body
+  if (solo || key === 'websiteplanner' || key === 'cpanel') return body
   if (key === 'home') return body.replace('<!--REFERRAL-->', referrals())
   if (key === 'host') return body.replace('<!--SELECT-HOST-->', hostChoice())
   if (key === 'partners') return body.replace('<!--LEAD-STAGES-->', stages())

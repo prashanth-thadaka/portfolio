@@ -20,6 +20,7 @@ export const sectors=[
  ['Professional services','Connect visitors with the right advisor.','Practice areas and consultation forms','Lead assignment','Expert articles']
 ]
 export const routes={
+ websiteplanner:['website-planner/','Website Planner','PanelsTopLeft','Plan your website by industry, configure design and hosting, and download a personalised project brief'],
  pricing:['pricing/','Pricing','Tags','Compare monthly and yearly plans, resources and extras'],
  technology:['company/technologies/','Technologies','Layers','How we choose your website tools'],
  transfer:['domains/transfer/','Transfer a Domain','ArrowRightLeft','Keep your website and email connected'],

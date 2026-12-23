@@ -1,7 +1,7 @@
 import {sectorFocus,communityTool} from '../components/tools.mjs'
 import {industryNav,community} from '../components/experiences.mjs'
 import {sectors,work,routes} from '../config.mjs'
-import {intro,btn,ask,section,split,head,featuresGrid,guide,builder,common,brands} from '../ui.mjs'
+import {solo,href,intro,btn,ask,section,split,head,featuresGrid,guide,builder,common,brands} from '../ui.mjs'
 export function industries(){
  return intro('industries','Start with your industry. |Plan around your customers.','A café needs an easy way to share its menu. A manufacturer needs the right specifications in each enquiry. Start with your sector.',true,btn('#industryList','Find your industry')+btn('#brands','Specialist brands','outline'))+industryNav()+brands()+
  guide('general','Explore solutions for your sector.','Select an industry',sectors.map(([n,h,w,s,m])=>[n,h,'An approach for '+n.toLowerCase()+'.',['Website · '+w,'Software · '+s,'Marketing · '+m]]),'Discuss my industry')+
@@ -27,7 +27,7 @@ function specialty(id){
  ['Social welfare group','Share local initiatives','Outline projects, schedules and the skills needed from volunteers.'],
  ['Community organisation','Bring people together','Make local events, volunteer roles and contact routes easy to find.']
  ]
- return intro(id,edu?'Help families find |the right place to learn.':'Turn interest in your cause |into action.',edu?'Make it easier for families to explore your institution, understand admissions and connect with the right person.':'Tell your story, explain the work you do and give people a clear way to volunteer or support your cause.',true,btn('#planner',edu?'Plan an education website':'Plan a nonprofit website')+btn('#guide','Explore solutions','outline'),edu?'learning':'mint','',name+' · A Veehoster brand')+
+ return intro(id,edu?'Help families find |the right place to learn.':'Turn interest in your cause |into action.',edu?'Make it easier for families to explore your institution, understand admissions and connect with the right person.':'Tell your story, explain the work you do and give people a clear way to volunteer or support your cause.',true,(solo?btn('#planner',edu?'Plan an education website':'Plan a nonprofit website'):href('websiteplanner?industry='+ (edu?'education':'nonprofit'),'[i:Compass] Plan your website','btn primary'))+btn('#guide','Explore solutions','outline'),edu?'learning':'mint','',name+' · A Veehoster brand')+
  guide(id,edu?'Who are your learners?':'Who do you serve?',edu?'Institution type':'Organisation type',choices,'Discuss this approach','plain')+
  section(edu?'Education services':'Social impact','What belongs on your website?',featuresGrid(edu?[
  ['BookOpen','Admissions and academics','Publish programmes, entry requirements and a simple enquiry path for prospective families.'],

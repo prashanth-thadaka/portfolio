@@ -14,7 +14,7 @@ export function home(){
  return `<section class="hero"><div class="wrap grid heroGrid"><div class="intro"><p class="chapter">Web design · Hosting · Domains</p>
  <h1>Your website.<br><span>Built to grow.</span></h1><p class="lead">Get your domain, website and hosting from one team. Answer three questions to find a starting point, or compare plans directly.</p>
  <div class="actions"><button class="btn primary" data-advisor>[i:Compass] Plan my project</button>${href('pricing','[i:Tags] View pricing','btn outline')}</div></div><div class="showcase">${heroArt('home')}</div></div></section>
- <nav class="paths wrap" aria-label="Start with your goal">${[['web','PanelsTopLeft','Create a website','Explore designs and website types'],['host#hosting','Server','Find your hosting','Compare plans and resources'],['migrate','ArrowRightLeft','Move your website','Plan your transfer in six steps']].map(([key,i,title,detail])=>href(key,`[i:${i}]<span><strong>${title}</strong><small>${detail}</small></span>[i:ArrowUpRight]`)).join('')}</nav>
+ <nav class="paths wrap" aria-label="Start with your goal">${[['websiteplanner','PanelsTopLeft','Website Planner','Build a personalised package'],['host#hosting','Server','Find your hosting','Compare plans and resources'],['migrate','ArrowRightLeft','Move your website','Plan your transfer in six steps']].map(([key,i,title,detail])=>href(key,`[i:${i}]<span><strong>${title}</strong><small>${detail}</small></span>[i:ArrowUpRight]`)).join('')}</nav>
  ${domain()}
  ${serviceCatalogue()}
  ${pricing('home')}${launchPath()}${offer()}${brands()}

@@ -36,6 +36,13 @@
       }
       $('#guideLink').href = url.href
       $('#guideLink span').textContent = plan ? 'Compare plans' : 'Explore service'
+      const planner = $('#guidePlanner')
+      planner.hidden = key !== 'web'
+      if (!planner.hidden) {
+        const next = new URL(planner.href)
+        next.search = new URLSearchParams({design: need, site: detail})
+        planner.href = next.href
+      }
       $('#guideName').textContent = name
       $('#guideRate').hidden = !plan
       $('#guideRate').textContent = plan ? plan.cost + ' · ' + plan.scope : ''

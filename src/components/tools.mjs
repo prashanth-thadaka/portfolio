@@ -67,7 +67,7 @@ export const oversight=()=>split(head('Review rules','Where should a person step
  toggleSet('Approval points',[['Send','Sending replies'],['BadgeIndianRupee','Changing prices'],['UserRound','Updating records'],['Flag','Unclear requests']],1),
  `<div class="reviewLane"><span>[i:Inbox] Incoming task</span><span>[i:Fingerprint] Human review</span><p role="status"></p>${ask('ai','Share these rules','white')}</div>`,'','humanCheck')
 export const sectorFocus=()=>split(head('Project priorities','Build around a single customer goal.','Choose a sector above. Select what you want to plan first and send us the relevant part of the brief.')+
- `<div class="prioritySector"></div>${choices('Priority',['Website','Workflow','Marketing'])}`,
+ `<div class="prioritySector"></div>${href('websiteplanner','Open Website Planner','link','id="sectorPlanner"')}${choices('Priority',['Website','Workflow','Marketing'])}`,
  `<article class="toolPanel"><p class="eyebrow"></p><h3></h3><p></p>${ask('general','Discuss this priority')}</article>`,'mist','priority')
 export function partnerChoice(){
  return `<section class="block partnerFit" id="roleMatch"><div class="wrap split"><div>

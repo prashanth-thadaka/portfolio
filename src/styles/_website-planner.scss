@@ -1,0 +1,193 @@
+#websitePlanner {
+  background: radial-gradient(ellipse at 92% 3%,#dae8ff,transparent 46%), linear-gradient(#f3f8ff,#fafcff);
+  padding: clamp(32px,4vw,64px) 0 clamp(60px,7vw,96px);
+  .wrap {max-width: 1200px}
+  h1 {font-size: clamp(2.25rem,3.8vw,3.3rem); letter-spacing: -.055em}
+  h1 span {color: var(--blue)}
+  h2 {font-size: clamp(1.4rem,2.1vw,1.75rem); outline: none; text-wrap: pretty}
+  h3 {font-size: 1.32rem; text-wrap: pretty}
+  .lead {font-size: 1.05rem; max-width: 620px; margin: 12px 0 0}
+  fieldset {margin: 24px 0 0; min-width: 0}
+  legend {float: none; font-weight: 600; font-size: 1rem; margin: 0 0 10px}
+  legend + p, #wpCare {font-size: .94rem; margin: 0 0 12px}
+  #wpCare {margin: 12px 0 0}
+  dl {margin: 0; display: grid; grid-template-columns: 38% 1fr; gap: 12px; font-size: .94rem}
+  dt {color: var(--muted); font-weight: 450}
+  dd {color: var(--navy); margin: 0; font-weight: 600; overflow-wrap: anywhere}
+  .link {min-height: 44px; font-size: .94rem}
+}
+.wpIntro, .wpIntro nav, .wpIntro button, .wpFoot, .wpFiles, .wpReviewTitle, .wpLabel,
+.wpPageTools, .wpSuggestions, #wpSuggestions, .wpTick, .wpGoals .wpOption>span, .wpSegment {display: flex; align-items: center; gap: 12px}
+.wpIntro {
+  justify-content: space-between; margin-bottom: 32px;
+  nav {gap: 0}
+  button {
+    color: var(--blue-text); min-height: 44px; font-weight: 600; font-size: .94rem; gap: 8px;
+    span {display: grid; place-items: center; width: 32px; height: 32px; background: white; border: 1px solid #c3d4ec; border-radius: 50%}
+    &[aria-current] span {background: var(--blue); color: white; border-color: var(--blue); box-shadow: 0 4px 10px #1858be27}
+    &.wpDone span {color: #067957; background: #e2fbef; border-color: #9ae0ca}
+    &:disabled {color: #526581; cursor: default}
+    &:not(:first-child)::before {content: ''; width: clamp(16px,2.6vw,40px); height: 1px; background: #abc0df; margin-inline: 12px 5px}
+  }
+}
+.wpGrid, .wpReviewGrid {display: grid; grid-template-columns: minmax(0,1.55fr) minmax(0,1fr); align-items: start; gap: clamp(20px,2.2vw,32px)}
+.wpCard, .wpVisual {background: white; border-radius: 22px; box-shadow: 0 12px 38px #2247780b; border: 1px solid #dce6f4; min-width: 0}
+.wpCard, .wpAdvice {padding: clamp(24px,2.6vw,40px)}
+.wpGrid .wpProfile {margin-top: 24px; gap: 20px; small {font-size: .85rem; color: var(--muted); font-weight: 400}}
+.wpGoals, .wpTicks, .wpTiers {display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px}
+.wpOption {
+  cursor: pointer; position: relative; min-width: 0;
+  input {position: absolute; width: 1px; height: 1px; opacity: 0}
+  >span {display: block; height: 100%; padding: 14px; border: 1px solid #cdd9e9; border-radius: 13px; font-weight: 550; color: var(--navy); transition: var(--action) background}
+  &:hover >span {border-color: #7fa7ed}
+  input:checked+span {background: #f1f6ff; border-color: var(--blue); box-shadow: inset 0 0 0 .5px var(--blue); color: var(--blue-text)}
+  input:focus-visible+span {outline: 3px solid var(--focus); outline-offset: 3px}
+  input:disabled+span {background: var(--tint); color: #5b697f; border-color: var(--border); cursor: default}
+}
+.wpGoals .wpOption {
+  >span {min-height: 70px; font-size: .98rem}
+  .ico:first-child {width: 24px; height: 24px; color: var(--blue)}
+  .ico:last-child {margin-left: auto; visibility: hidden}
+  input:checked+span .ico:last-child {visibility: visible; color: var(--blue)}
+}
+.wpFoot, .wpReviewTitle, .wpPageTools {justify-content: space-between; flex-wrap: wrap}
+.wpFoot {
+  margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--border);
+  >span {font-size: .88rem; color: var(--muted); display: flex; align-items: center; gap: 6px}
+}
+.wpVisual {overflow: hidden}
+.wpCanvas {
+  padding: 32px 10% 26px;
+  background: radial-gradient(circle at 86% 0,#bacbff,transparent 58%), linear-gradient(125deg,#e4faff,#e6edff 63%,#d6dfff);
+}
+.wpWindow {border-radius: 12px; background: white; padding: 0 12px 14px; box-shadow: 0 12px 24px #295bb02b,0 0 0 1px #ffffff86; transform: rotate(-3deg)}
+.wpBrowser, .wpDemoNav {
+  display: flex; padding: 11px 3px; align-items: center; gap: 5px;
+  i {width: 5px; height: 5px; background: #7b9ae7; border-radius: 100%; &:nth-child(2){background:#9adad4} &:nth-child(3){background:#bfd3f7}}
+  span {height: 5px; border-radius: 10px; background: #e8eef8; width: 48%; margin-left: 10%}
+}
+.wpDemoNav {padding: 12px 0 0; gap: 10px; span {margin: 0; height: 7px}}
+.wpScene {
+  border-radius: 7px; display: grid; grid-template-columns: 58% 42%; padding: 20px 14px; align-items: center;
+  background: radial-gradient(ellipse at 90% 6%,#517ef0,transparent 78%),linear-gradient(125deg,#0d296f,#164dcc);
+  color: white;
+  small, strong {display: block; overflow: hidden}
+  small {font-size: .66rem; white-space: nowrap; text-overflow: ellipsis; color: #d0f0ff}
+  strong {font: 650 clamp(.95rem,1.35vw,1.22rem)/1.2 var(--heading); margin: 6px 0 12px; letter-spacing: -.03em}
+  span {display: inline-block; background: white; font-size: .62rem; padding: 5px 9px; border-radius: 20px; color: #12398f; font-weight: 600}
+}
+.wpEmblem {
+  position: relative; width: 73%; aspect-ratio: 1; margin: auto; border-radius: 25%; display: grid; place-items: center;
+  background: linear-gradient(130deg,#fff,#bed9ff); color: #1348bd; box-shadow: 0 6px 16px #0018554a,0 0 0 9px #ffffff15,0 0 0 19px #ffffff0f;
+  transform: rotate(9deg);
+  >.ico {width: 66%; height: 66%; stroke-width: 1.45}
+  b {position: absolute; bottom: -8%; right: -10%; border-radius: 50%; width: 38%; aspect-ratio: 1; display: grid; place-items: center; background: #67f7d0; color: #095e57; border: 2px solid white; .ico {width: 70%; height: 70%; stroke-width: 3}}
+}
+.wpLabel {font-size: .92rem; color: var(--blue-text); font-weight: 600; gap: 7px; margin-bottom: 12px}
+.wpAdvice {
+  padding-block: 26px;
+  p {margin-top: 10px; font-size: .97rem}
+  ul {flex-wrap: wrap; margin: 18px 0 0; gap: 8px}
+  li {font-size: .81rem; font-weight: 550; background: var(--pale); color: var(--secondary); border-radius: 7px; padding: 5px 9px}
+}
+.wpTick {cursor: pointer; min-height: 44px; font-size: .95rem; line-height: 1.35; input {width: 19px; height: 19px; flex-shrink: 0; accent-color: var(--blue)}}
+.wpTicks {gap: 0 16px}
+.wpPageTools {gap: 0 14px}
+.wpTiers {
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  .wpOption>span {padding: 14px 12px}
+  strong,b,em,small {display: block}
+  small {font-weight: 450; font-size: .86rem; margin-top: 4px}
+  b {font-size: .91rem; font-weight: 600; margin-top: 12px}
+  em {font-style: normal; font-size: .79rem; margin-top: 6px}
+}
+.wpBill {
+  position: sticky; top: 100px; padding: clamp(20px,2vw,28px);
+  .wpSegment {background: #eef3fa; padding: 4px; border-radius: 12px; gap: 4px}
+  .wpOption {width: 50%; text-align: center}
+  .wpOption>span {border: none; border-radius: 9px; padding: 10px}
+  input:checked+span {background: white; box-shadow: var(--small)}
+  #wpBillLines {margin-block: 24px; grid-template-columns: 1fr auto}
+  dd {text-align: right}
+  .btn {width: 100%; margin-top: 20px}
+}
+.wpTotal {
+  border-radius: 16px; padding: 20px; background: var(--night); color: #d2e5ff; font-size: .93rem;
+  strong {display: block; color: white; font: 650 2.1rem/1.3 var(--heading); letter-spacing: -.04em}
+  p {font-size: .88rem; color: #d7f6ff; margin-top: 6px}
+}
+#wpSeparate {font-size: .94rem; margin-top: 16px; font-weight: 550}
+.wpNote, #wpDisclaimer {font-size: .88rem; margin-top: 14px}
+.wpReviewTitle {margin-bottom: 28px; h2 {overflow-wrap: anywhere; max-width: 100%}; >div {min-width: 0}}
+.wpReviewGrid {grid-template-columns: 1fr 1fr; gap: 32px; > div {min-width: 0}; h3 {margin-bottom: 20px}; dl+h3 {margin: 28px 0 10px}}
+.wpQuote {padding: 24px; border-radius: 16px; background: var(--tint)}
+.wpFiles {flex-wrap: wrap; gap: 4px 22px}
+#guidePlanner {display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--blue-text)}
+@media (max-width: 1080px) {
+  .wpGrid {grid-template-columns: minmax(0,1.4fr) minmax(0,1fr)}
+  .wpIntro {flex-wrap: wrap}
+  .wpGoals .wpOption>span {gap: 8px; padding: 10px}
+  .wpTiers {gap: 6px}
+}
+@media (max-width: 920px) {
+  #websitePlanner .wrap {max-width: 700px}
+  .wpGrid,.wpReviewGrid {grid-template-columns: minmax(0,1fr)}
+  .wpBill {position: static; .btn {margin-top: 20px}}
+  .wpGrid:has(.wpBill) .wpFoot .btn {display: none}
+  .wpWindow {max-width: 355px; margin: auto}
+  .wpIntro {margin-bottom: 20px}
+}
+@media (max-width: 580px) {
+  #websitePlanner {padding-top: 24px; .lead {font-size: .98rem}; .link {font-size: .88rem}}
+  .wpCard,.wpAdvice {padding: 20px 16px}
+  .wpGrid .wpProfile {grid-template-columns: minmax(0,1fr); gap: 16px}
+  .wpIntro nav {width: 100%; justify-content: space-between; gap: 4px}
+  .wpIntro button {flex-direction: column; font-size: .84rem; gap: 4px; width: 33%; &:not(:first-child)::before {display: none}}
+  .wpGoals {gap: 8px}
+  .wpGoals .wpOption>span {align-items: flex-start; flex-direction: column; line-height: 1.35; font-size: .9rem; .ico:last-child {position: absolute; top: 12px; right: 10px}}
+  .wpTiers,.wpTicks {grid-template-columns: 1fr}
+  .wpTiers .wpOption>span {display: grid; grid-template-columns: 1fr auto; gap: 4px; align-items: center}
+  .wpTiers b,.wpTiers small,.wpTiers em {margin: 0; font-size: .8rem}
+  .wpTiers b {grid-column: 2; grid-row: 1}
+  .wpTiers em {text-align: right}
+  .wpFoot .btn {width: 100%}
+  .wpFiles {justify-content: space-between}
+  .wpQuote {padding: 18px 12px}
+  #websitePlanner dl {font-size: .88rem; gap: 10px}
+  .wpScene {padding: 14px 10px}
+  .wpCanvas {padding-inline: 6%}
+}
+@media print {
+  .page-websiteplanner:has(.wpReview:not([hidden])) {
+    > :not(main), main > :not(#websitePlanner), .wpIntro, .wpFoot, button, .wpNote {display: none!important}
+    #websitePlanner, .wpReview, .wpQuote {background: white; padding: 0; border: none; box-shadow: none}
+    #websitePlanner .wrap {width: 100%}
+    .wpReviewGrid {grid-template-columns: 1fr 1fr; gap: 24px}
+    #websitePlanner dl {font-size: 10pt}
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wpWindow .wpEmblem {animation: plannerFloat 5s ease-in-out infinite}
+}
+@keyframes plannerFloat {50% {transform: translateY(-4px) rotate(5deg)}}
+.wpCustom {
+  margin-top: 6px;
+  summary {display: flex; gap: 8px; align-items: center; min-height: 44px; color: var(--blue-text); font-size: .94rem; font-weight: 600}
+  &[open] summary .ico {transform: rotate(45deg)}
+  small {display: block; color: var(--muted); margin-top: 8px}
+  summary + div {margin-top: 6px}
+  #wpCustomError {color: var(--error); font-size: .94rem}
+}
+#websitePlanner .wpGrandTotal {font-size: 1.14rem; line-height: 1.35; color: var(--blue-text)}
+#websitePlanner button:disabled.btn {opacity: .5; cursor: default}
+@media (max-width: 920px) {
+  .wpGrid:has(.wpVisual) .wpCard {display: contents}
+  .wpGrid:has(.wpVisual) {
+    padding: 22px 16px; background: white; border: 1px solid #dce6f4; border-radius: 20px;
+    .wpProfile, fieldset, .wpFoot {margin: 0}
+    .wpFoot {order: 2; padding-top: 12px}
+    .wpVisual {order: 1; border-radius: 14px}
+    .wpCanvas {padding-block: 18px}
+    .wpAdvice {padding: 16px; background: #f5f9ff}
+  }
+}

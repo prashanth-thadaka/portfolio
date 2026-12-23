@@ -4,7 +4,7 @@
   "scripts": {
     "build": "node src/build.mjs && node server/package.mjs",
     "dev": "node server/local.mjs",
-    "test": "node --test tests/referrals.mjs && node tests/prices.mjs && node tests/domain.mjs",
+    "test": "node --test tests/referrals.mjs && node tests/prices.mjs && node tests/domain.mjs && node tests/planner.mjs",
     "refresh:static": "npm run build && node server/static-preview.mjs"
   },
   "devDependencies": {

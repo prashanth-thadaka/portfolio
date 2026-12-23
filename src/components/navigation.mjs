@@ -9,10 +9,10 @@ const sections = {
       ['Solutions', 'ai', 'industries', 'portfolio', 'technology'],
     ],
     feature: [
-      'Which website fits?',
-      'Compare a static site, a dynamic website and an online store.',
-      'web#types',
-      'Compare site types',
+      'Website Planner',
+      'Choose your industry, tailor a package and see your estimate.',
+      'websiteplanner',
+      'Plan my website',
       'PanelsTopLeft',
     ],
   },
@@ -71,6 +71,7 @@ const sections = {
   },
 }
 const owner = {
+  websiteplanner: 'Websites',
   portfolio: 'Resources',
   technology: 'Company',
   industries: 'Websites',

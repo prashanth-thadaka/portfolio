@@ -1,3 +1,4 @@
+import { websiteplanner } from './pages/website-planner.mjs'
 import { advisor } from './components/advisor.mjs'
 import {enrich} from './components/next.mjs'
 import {collectSymbols} from './components/hero-art.mjs'
@@ -18,7 +19,7 @@ if(!['review','qa','production','offline','edu','impact'].includes(mode))throw E
 const output=['review','qa'].includes(mode)?'dist':'build/'+mode
 const site=solo?'https://'+mode+'webs.veehoster.com/':brand.url
 import {extraPages} from './pages/directory.mjs'
-const pages={dashboard,...extraPages,...guides,...products,...sectors,...services,...company},web=mode!=='offline'
+const pages={websiteplanner,dashboard,...extraPages,...guides,...products,...sectors,...services,...company},web=mode!=='offline'
 const keys=solo?[mode]:Object.keys(routes)
 const read=file=>fs.readFileSync(file,'utf8'),write=(p,data)=>{p=path.join(output,p);fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,data)}
 const target=k=>(solo?'':routes[k][0])+(web||k==='lost'?'':'index.html')
@@ -83,6 +84,7 @@ const app=read('src/scripts/app.js').replace('/*READERS*/',()=>read('src/scripts
   .replace('/*EXPERIENCES*/',()=>read('src/scripts/experiences.js'))
   .replace('/*PRICING*/',()=>read('src/scripts/pricing.js'))
   .replace('/*JOURNEYS*/',()=>read('src/scripts/journeys.js'))
+  .replace('/*WEBSITE_PLANNER*/',()=>solo?'':read('src/scripts/planner-model.mjs').replace('export function','function')+'\n'+read('src/scripts/website-planner.js'))
   .replace('/*ADVISOR*/',()=>solo?'':read('src/scripts/advisor.js'))
 write('assets/main.js',app)
 write('assets/partner.js',read('src/scripts/partner.js'))

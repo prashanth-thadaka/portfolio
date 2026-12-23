@@ -175,6 +175,11 @@ const priority=switcher('#priority',(box,index)=>{
  const outline=all('.guide article:not([hidden]) .benefits li span')[index].textContent
  const [area,focus]=outline.split(' · ')
  $('.prioritySector',box).textContent=sector
+ const planner=$('#sectorPlanner')
+ const link=new URL(planner.href)
+ link.search=new URLSearchParams({sector})
+ planner.href=link.href
+ planner.hidden=index!==0
  $('article .eyebrow',box).textContent=area
  $('article h3',box).textContent=focus
  $('article h3+p',box).textContent=['What information should a visitor see before they get in touch?','Who should receive the request and what would count as a completed task?','Which customer action should the campaign encourage?'][index]

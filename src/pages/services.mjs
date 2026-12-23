@@ -4,7 +4,7 @@ import {pricing} from '../pricing.mjs'
 import {photo,intro,btn,href,ask,section,split,head,featuresGrid,checks,steps,guide,builder,common,picks,gallery} from '../ui.mjs'
 import {webFormats,storeWalkthrough,designQuestions} from '../components/web-design.mjs'
 export function web(){
- return intro('web','Web design for |the way you work.','Compare static websites, editable pages, online stores and custom development. Choose how visitors get in touch, book or buy.',true,btn('#types','[i:LayoutGrid] Compare site types')+btn('#packages','View design plans','outline'),'creative')+
+ return intro('web','Web design for |the way you work.','Compare static websites, editable pages, online stores and custom development. Choose how visitors get in touch, book or buy.',true,btn('#types','[i:LayoutGrid] Compare site types')+btn('websiteplanner','[i:Compass] Website Planner','outline'),'creative')+
  webFormats()+storeWalkthrough()+pricing('web')+
  steps('From a sketch to a working site',[
  ['Discover','Map audiences, page goals and the information visitors need.'],
