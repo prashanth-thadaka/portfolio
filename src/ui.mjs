@@ -14,7 +14,7 @@ export const icon=k=>'[i:'+k+']'
 // Explicit artwork belongs to the action. Use direction only when the next step is navigation.
 const actionIcons = {
   account: 'UserRound', 'dashboard#login':'LogIn', 'dashboard#join':'UserPlus',
-  'dashboard#manage':'ShieldCheck', 'dashboard#new':'UserPlus', 'dashboard#recover':'KeyRound',
+  'dashboard#crm':'ShieldCheck', 'dashboard#manage':'ShieldCheck', 'dashboard#new':'UserPlus', 'dashboard#recover':'KeyRound',
   dashboard:'LayoutDashboard', contact:'Mail', 'contact?service=access':'Headset',
   'host#hosting':'Columns3', 'web#packages':'Tags', migrate:'ArrowRightLeft',
   '#checklist':'ListChecks', '#search':'Search', '#planner':'SlidersHorizontal',

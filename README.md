@@ -1,4 +1,24 @@
-# Veehoster Studio v25
+# Veehoster Studio v26
+
+## Lead management CRM
+
+Choose **Sign in → Admin sign in**, or open `/partners/dashboard/#crm`. The owner can also reach the CRM from the partner workspace. This is a server-backed dashboard. The static GitHub preview alone cannot open private records.
+
+1. Open **Overview** for leads, open pipeline value, reminders due through today and won value. Use **Refresh** to load new submissions. Search by name, email, service, referrer or ID. Source, service and creation-date filters apply across all four views. The mobile filter panel collapses to keep totals in view.
+2. **Pipeline** offers a board and list. Open a card to change stage, priority and INR value or record an owner-only note. Stages are New, Contacted, Qualified, Proposal, Won and Lost. A win requires a positive value. A loss needs a reason. Choosing any open stage reopens a deal. Every change is recorded in the activity history. A stale save is rejected if another session changed that lead.
+3. **Follow-ups** lists overdue, today, upcoming and unscheduled work. Set one next action and date per lead. Check Complete to finish an action, then optionally schedule another. Closing a lead clears its reminder. Calendar days use Asia/Kolkata. A saved reminder can be downloaded as an all-day ICS event containing the lead ID. Calendar imports are one-time copies. Update them after rescheduling. No email, WhatsApp or background notifications are sent.
+4. **Analytics** counts current wins divided by all filtered leads for conversion, or by wins plus losses for win rate. Won value is the sum of won deals. Open value excludes both won and lost leads. Time to win uses elapsed time from receipt to the current won date. Source, service and monthly breakdowns use lead creation dates. Reopening a deal changes those totals. CSV export includes aggregated counts and INR values by stage and source without personal details. Amounts are stored in paise. Sales totals do not represent payments received.
+5. Use **Add lead** with contact permission for a manually sourced opportunity. Correct manual details via **Edit contact & brief**. The same manual email and service combination cannot be entered twice. Deleting a manual or Toolkit lead also deletes its original record and CRM history. Partner referrals stay in the partner system.
+
+### Source records and access
+
+Toolkit requests and partner referrals appear automatically, including existing records. CRM updates do not change commissions, partner-visible notes, invoices or payments. Previously closed records begin in Lost. Existing quotations, approvals and paid commissions start in Proposal until the owner explicitly records a sale. The first CRM activity sets an independent sales stage and value. Partner changes remain visible under the original brief. Use `/partners/dashboard/#manage` for referral and commission administration.
+
+Apply all migrations in order, including `drizzle/0002_crm.sql`. The local server applies migrations automatically. Use a confirmed owner ID via `OWNER_PARTNER_ID` as described below. Every operation requires server-side authorisation. Ordinary partners and anonymous requests cannot open the CRM. A private hosted build may use a platform-verified owner identity for CRM access only. The standalone build trusts no identity headers.
+
+Keep fictional .test contacts in the private preview. Live manual contact capture follows the Toolkit setting and requires the configured owner. Before live use, complete the production authentication, privacy and retention work below. No sample leads are seeded in the release.
+
+The CRM UI lives in `src/scripts/crm.js` and `src/styles/_crm.scss`. Rules and metrics are in `src/scripts/crm-model.mjs`, with owner operations in `server/crm.mjs`. Run `npm run build && npm test` for isolated database, permission, stage, queue, contact edit and analytics tests.
 
 ## Client Acquisition Hub
 
@@ -11,7 +31,7 @@ The customer-facing name is **Website Toolkit**. Find it under Resources or visi
 
 ### Direct requests
 
-Apply `drizzle/0001_inquiries.sql` after the original migration. Local SQLite applies both automatically. Direct requests use the existing Worker and DB. Keep preview mode on for review. It accepts fictional .test email addresses only. Use the assigned owner account under **Owner review** to read, update or permanently delete direct requests. Partners cannot access them. There is no automatic email, WhatsApp delivery or partner commission.
+Apply `drizzle/0001_inquiries.sql` after the original migration. Local SQLite applies both automatically. Direct requests use the existing Worker and DB. Keep preview mode on for review. It accepts fictional .test email addresses only. Open **Lead management** as the owner to review, update or permanently delete direct requests. Partners cannot access them. There is no automatic email, WhatsApp delivery or partner commission.
 
 The Worker recomputes the brief with `src/scripts/hub-model.mjs`. Hosting takes priority for moves, then website work for missing checks, then domains. A one-week timeline or hosting expiry within seven days raises urgency. Identical email, brief and mode combinations return the existing reference while retained. The service limits direct saves to eight per ten-minute window per network address on Cloudflare. No automatic deletion schedule is enabled.
 

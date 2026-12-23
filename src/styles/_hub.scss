@@ -94,9 +94,5 @@
   }
   @media(max-width:380px) {.kitSwitch .ico {display:none}}
 }
-.hubInbox {overflow-wrap:anywhere;margin:18px 0}
-.hubInbox details {padding:14px 0;border-top:1px solid var(--border)}
-.hubInbox summary {font-weight:600;cursor:pointer}
-.hubInbox p {white-space:pre-line;margin:12px 0}
 #kitAddress {display:block;margin-top:18px}
 #kitSiteError:empty {display:none}

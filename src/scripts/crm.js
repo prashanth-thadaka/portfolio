@@ -1,0 +1,344 @@
+// Included only on the dashboard. The Worker authorises every read and write.
+function salesDesk(snapshot, request, current) {
+  let {rows,services,hosted,live} = snapshot
+  let tab = 'Overview', board = true, stage = '', focusDay = salesDay()
+  const tabs = {Overview:'LayoutDashboard',Pipeline:'Columns3','Follow-ups':'CalendarClock',Analytics:'ChartColumn'}
+  const filters = {query:'',days:0,service:'',source:''}
+  const pick = (title,name,list,selected,any) => `<label>${title}<select data-enhance name="${name}">
+    ${any?`<option value="">${any}</option>`:''}
+    ${list.map(s=>`<option value="${esc(s)}" ${s===selected?'selected':''}>${esc(s)}</option>`).join('')}</select></label>`
+  const cash = paise=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',
+    minimumFractionDigits:paise%100?2:0,maximumFractionDigits:2}).format(paise/100)
+  const day = input => new Date(typeof input==='string'?input+'T00:00:00Z':input)
+    .toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',year:'numeric'})
+  const localTime = ms => day(ms)+' · '+new Date(ms).toLocaleTimeString('en-IN',
+    {timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit'})
+  const step = r=>salesStages.indexOf(r.stage)
+  const pill = r=>`<span class="salesBadge tone${step(r)}">${esc(r.stage)}</span>`
+  const source = r=>esc(r.source)+(r.referrer?' · '+esc(r.referrer):'')
+  const blank = text=>`<p class="salesEmpty">${text}</p>`
+  const jump = (title,label)=>`<button class="link" data-tab="${title}">${label} ${ico('ArrowRight')}</button>`
+  const metric = (title,value,icon,hint)=>`<article><span>${ico(icon)} ${title}</span><strong>${value}</strong><small>${hint}</small></article>`
+  const dueText = r=>r.due?`<span class="salesWhen ${r.due<focusDay?'late':''}">${ico('CalendarClock')} ${r.due===focusDay?'Today':day(r.due)}</span>`:''
+  const leadRow = (r,reminder=false)=>`<button class="salesRow" data-lead="${r.id}">
+    <span class="salesAvatar" aria-hidden="true">${esc(r.name[0].toUpperCase())}</span>
+    <span><b>${esc(r.name)}</b><small>${reminder?esc(r.task||r.service):esc(r.service)+' · '+source(r)}</small></span>
+    <span>${reminder?dueText(r)||'Schedule':pill(r)}</span>
+    <b>${cash(r.value)}</b>${ico('ChevronRight')}</button>`
+  const bar = (label,n,total,detail,tone=0)=>`<div class="salesBar tone${tone}">
+    <div><span>${esc(label)}</span><b>${detail}</b></div>
+    <div aria-hidden="true"><i style="width:${total?Math.min(100,n*100/total):0}%"></i></div></div>`
+  const stageBars = list=>salesStages.map((label,i)=>{
+    const group=list.filter(r=>r.stage===label)
+    return bar(label,group.length,list.length,group.length+' · '+cash(group.reduce((a,r)=>a+r.value,0)),i)
+  }).join('')
+  function overview(list,m) {
+    const tasks=salesTasks(list,focusDay)
+    const due=[...tasks.Overdue,...tasks.Today]
+    return `<div class="salesMetrics">
+      ${metric('Open leads',m.open,'UserRound',m.count+' total leads')}
+      ${metric('Pipeline value',cash(m.pipeline),'IndianRupee','Open opportunities')}
+      ${metric('Due by today',due.length,'CalendarClock',tasks.Overdue.length+' overdue')}
+      ${metric('Won value',cash(m.bookings),'CircleCheck',m.won+' won · '+m.conversion+' conversion')}
+      </div>
+      <div class="salesColumns">
+        <section class="salesBox"><div class="salesLine"><h2>Follow-up queue</h2>${jump('Follow-ups','View all')}</div>
+          ${due.length?due.slice(0,5).map(r=>leadRow(r,true)).join(''):blank('You’re caught up for today.')}
+          ${tasks.Upcoming.length?`<h3>Coming up</h3>${tasks.Upcoming.slice(0,2).map(r=>leadRow(r,true)).join('')}`:''}
+          ${tasks.Unscheduled.length?jump('Follow-ups',tasks.Unscheduled.length+' without a reminder'):''}
+        </section>
+        <section class="salesBox"><div class="salesLine"><h2>Pipeline snapshot</h2>${jump('Pipeline','Open board')}</div>
+          ${stageBars(list)}</section>
+      </div>
+      <section class="salesBox"><div class="salesLine"><h2>Latest leads</h2>${jump('Pipeline','All leads')}</div>
+        ${list.slice(0,5).map(r=>leadRow(r)).join('')||blank('Add a lead or receive your first enquiry from the Website Toolkit.')}</section>`
+  }
+  function pipeline(list) {
+    const options=['All stages',...salesStages]
+    const visible=stage?list.filter(r=>r.stage===stage):list
+    return `<div class="salesLine"><h2>Sales pipeline</h2><div class="salesSwitch">
+      <button data-mode="board" aria-pressed="${board}">${ico('Columns3')} Board</button>
+      <button data-mode="list" aria-pressed="${!board}">${ico('ListChecks')} List</button></div></div>
+      <div class="salesStages">${options.map((name,i)=>`<button data-stage="${i?name:''}" aria-pressed="${i?stage===name:!stage}">${name} · ${i?list.filter(r=>r.stage===name).length:list.length}</button>`).join('')}</div>
+      ${board?`<div class="salesBoard">${salesStages.map((name,i)=>{
+        if (stage && name!==stage) return ''
+        const group=visible.filter(r=>r.stage===name)
+        return `<section class="tone${i}"><h3>${name} <span>${group.length}</span></h3>
+          <small>${cash(group.reduce((sum,r)=>sum+r.value,0))}</small>
+          ${group.map(r=>`<button class="salesTile" data-lead="${r.id}">
+            <small>${source(r)}${r.priority==='High'?' · High priority':''}</small>
+            <b>${esc(r.name)}</b><span>${esc(r.service)}</span><strong>${cash(r.value)}</strong>
+            ${dueText(r)||(!salesOpen(r)?esc(r.reason||'Converted'):'')}</button>`).join('')||blank('No leads')}</section>`
+      }).join('')}</div>`:`<section class="salesBox">${visible.map(r=>leadRow(r)).join('')||blank('No leads in this selection.')}</section>`}`
+  }
+  function reminders(list) {
+    const tasks=salesTasks(list,focusDay)
+    return `<h2>Follow-ups</h2><p>Open a lead to complete or reschedule a task. Dates use India time. Reminders appear here when you visit.</p>
+      <div class="salesTasks">${Object.entries(tasks).map(([label,group])=>`<section class="salesBox">
+        <h3 class="${label==='Overdue'?'late':''}">${label} · ${group.length}</h3>
+        ${group.map(r=>leadRow(r,true)).join('')||blank('No leads in this group.')}</section>`).join('')}</div>`
+  }
+  function analytics(list,m) {
+    const breakdown=(label,field,values)=>`<section class="salesBox"><h2>${label}</h2>
+      <p>Wins / leads · Conversion · Won value</p>
+      ${values.map(value=>{
+        const a=salesMetrics(list.filter(r=>r[field]===value))
+        return bar(value,a.won,a.count,a.won+'/'+a.count+' · '+a.conversion+' · '+cash(a.bookings),4)
+      }).join('')}</section>`
+    return `<div class="salesLine"><h2>Conversion analytics</h2>
+      <button class="btn outline" id="salesExport" ${list.length?'':'disabled'}>${ico('FileDown')} Export metrics</button></div>
+      <p>Leads are grouped by creation date. Won value reflects current deals, independent of invoices and commissions.</p>
+      <div class="salesMetrics">
+        ${metric('Lead conversion',m.conversion,'ChartColumn',m.won+' won / '+m.count+' leads')}
+        ${metric('Win rate',m.winRate,'CircleCheck',m.won+' won / '+(m.won+m.lost)+' closed')}
+        ${metric('Average win',m.won?cash(Math.round(m.bookings/m.won)):'—','IndianRupee',cash(m.bookings)+' won')}
+        ${metric('Time to win',m.days===null?'—':m.days+' days','Clock','Mean time from creation')}
+      </div>
+      <div class="salesTasks">
+        ${breakdown('By source','source',salesSources)}
+        ${breakdown('By service','service',[...new Set(list.map(r=>r.service))])}
+        <section class="salesBox"><h2>Lost opportunities</h2>
+          ${[...new Set(list.filter(r=>r.stage==='Lost').map(r=>r.reason))].map(reason=>{
+            const n=list.filter(r=>r.stage==='Lost'&&r.reason===reason).length
+            return bar(reason,n,m.lost,n+' of '+m.lost,5)
+          }).join('')||blank('No losses recorded.')}</section>
+        <section class="salesBox"><h2>Lead cohorts</h2><p>Created each month · Wins / leads · Won value</p>
+          ${[...new Set(list.map(r=>salesDay(r.created).slice(0,7)))].map(month=>{
+            const a=salesMetrics(list.filter(r=>salesDay(r.created).startsWith(month)))
+            return bar(month,a.won,a.count,a.won+'/'+a.count+' · '+cash(a.bookings),1)
+          }).join('')||blank('No lead history yet.')}</section>
+      </div>`
+  }
+  function calendar(r) {
+    // Keep contact names, email addresses and notes out of shared calendars.
+    const stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+Z/,'Z')
+    const data=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Veehoster//CRM//EN','BEGIN:VEVENT',
+      'UID:'+r.id+'@veehoster.com','SEQUENCE:'+r.revision,'DTSTAMP:'+stamp,
+      'DTSTART;VALUE=DATE:'+r.due.replaceAll('-',''),'SUMMARY:Veehoster follow-up '+r.id,
+      'END:VEVENT','END:VCALENDAR',''].join('\r\n')
+    const a=document.createElement('a')
+    a.href=URL.createObjectURL(new Blob([data],{type:'text/calendar;charset=utf-8'}))
+    a.download='Veehoster-'+r.id+'.ics'
+    a.click()
+    setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+  }
+  function exportMetrics(list) {
+    const csv=['Source,Stage,Leads,Value INR']
+    for (const source of salesSources) for (const stage of salesStages) {
+      const group=list.filter(r=>r.source===source && r.stage===stage)
+      csv.push([source,stage,group.length,(group.reduce((sum,r)=>sum+r.value,0)/100).toFixed(2)].join(','))
+    }
+    const a=document.createElement('a')
+    a.href=URL.createObjectURL(new Blob([csv.join('\r\n')],{type:'text/csv'}))
+    a.download='Veehoster-sales-'+focusDay+'.csv'
+    a.click()
+    setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+  }
+  function frame() {
+    root.innerHTML=`<div id="salesDesk">
+      <div class="salesLine salesHead"><div><p class="eyebrow">${ico('ShieldCheck')} Owner dashboard</p>
+        <h1>Lead management</h1><p>${day(focusDay)} · India time${live?'':' · Private preview'}</p></div>
+        <div class="actions"><button class="btn outline" id="salesRefresh">${ico('RefreshCw')} Refresh</button>
+        <button class="btn primary" id="salesAdd">${ico('Plus')} Add lead</button></div></div>
+      <div class="salesLine salesNav"><nav aria-label="Lead management">${Object.entries(tabs).map(([key,glyph])=>
+        `<button data-tab="${key}">${ico(glyph)} ${key}</button>`).join('')}</nav>
+        ${hosted?'<a class="link" href="../../sign-in/">Account access</a>':'<a class="link" href="#manage">Referral review</a><button class="link" id="salesLogout">Sign out</button>'}</div>
+      <button id="salesFilterToggle" aria-controls="salesFilters" aria-expanded="false">${ico('Search')} Search &amp; filters <span></span>${ico('ChevronDown')}</button>
+      <div class="fields" id="salesFilters">
+        <label>Find a lead<input type="search" name="query" placeholder="Name, email or lead ID" value="${esc(filters.query)}"></label>
+        ${pick('Source','source',salesSources,filters.source,'All sources')}
+        ${pick('Service','service',services,filters.service,'All services')}
+        <label>Created<select data-enhance name="days">${[0,7,30,90].map(n=>`<option value="${n}" ${filters.days===n?'selected':''}>${n?'Last '+n+' days':'All time'}</option>`).join('')}</select></label>
+        <button id="salesClear" class="link">Clear</button>
+      </div>
+      <div id="salesNotice" role="status"></div><div id="salesMain"></div>
+      <dialog id="salesDialog" aria-labelledby="salesTitle"></dialog></div>`
+    enhance()
+    $('#salesAdd').onclick=()=>editor()
+    $('#salesRefresh').onclick=()=>reload('CRM refreshed.')
+    if ($('#salesLogout')) $('#salesLogout').onclick=async()=>{
+      try { await request('logout');goto('login') } catch { render() }
+    }
+    $('#salesClear').onclick=()=>{
+      Object.assign(filters,{query:'',source:'',service:'',days:0})
+      stage=''
+      frame()
+    }
+    const controls=$('#salesFilters')
+    const filterToggle=$('#salesFilterToggle')
+    filterToggle.onclick=()=>filterToggle.setAttribute('aria-expanded',String(filterToggle.getAttribute('aria-expanded')!=='true'))
+    controls.oninput=e=>{
+      if (e.target.name==='query') { filters.query=e.target.value; paint() }
+    }
+    controls.onchange=e=>{
+      const name=e.target.name
+      if (['source','service','days'].includes(name)) {
+        filters[name]=name==='days'?Number(e.target.value):e.target.value
+        paint()
+      }
+    }
+    $('#salesDesk').onclick=e=>{
+      const btn=e.target.closest('button')
+      if (!btn) return
+      const d=btn.dataset
+      if (d.tab) { tab=d.tab;stage='';paint();$('#salesDesk').scrollIntoView() }
+      if (d.mode) { board=d.mode==='board';paint() }
+      if ('stage' in d) { stage=d.stage;paint() }
+      if (d.lead) editor(rows.find(r=>r.id===d.lead))
+    }
+    paint()
+  }
+  function paint() {
+    focusDay=salesDay()
+    const list=salesFilter(rows,filters,focusDay)
+    $('#salesFilterToggle span').textContent=Object.values(filters).some(Boolean)?list.length+' of '+rows.length:''
+    const count=list.filter(r=>salesOpen(r)&&r.due&&r.due<=focusDay).length
+    const nav=$('.salesNav nav')
+    nav.querySelectorAll('button').forEach(b=>{
+      b.setAttribute('aria-pressed',b.dataset.tab===tab)
+      if (b.dataset.tab==='Follow-ups') {
+        b.querySelector('b')?.remove()
+        if (count) b.insertAdjacentHTML('beforeend',`<b>${count}</b>`)
+      }
+    })
+    $('#salesMain').innerHTML=({Overview:overview,Pipeline:pipeline,'Follow-ups':reminders,Analytics:analytics})[tab](list,salesMetrics(list))
+    if ($('#salesExport')) $('#salesExport').onclick=()=>exportMetrics(list)
+  }
+  async function reload(message,openId) {
+    try {
+      const updated=await request('crm')
+      if (current!==version) return
+      rows=updated.rows
+      if (openId) {
+        Object.assign(filters,{query:'',source:'',service:'',days:0})
+        stage=''
+        frame()
+        const fresh=rows.find(r=>r.id===openId)
+        if (fresh) editor(fresh)
+      } else paint()
+      $('#salesNotice').textContent=message
+    } catch (error) {
+      if (current===version) render()
+    }
+  }
+  function editFields(r) {
+    return `<div class="salesDetail"><div class="salesLine">${pill(r)} <small>${source(r)} · ${r.id}</small></div>
+      <p>${esc(r.service)} · <a class="link" href="mailto:${encodeURIComponent(r.email)}">${esc(r.email)}</a></p>
+      ${r.source==='Manual'?'<button type="button" id="salesEdit" class="link">Edit contact &amp; brief</button>':''}
+      <details><summary>Project brief · ${esc(r.original)}</summary><p>${esc(r.brief)}</p></details>
+      ${r.source==='Referral'?'<small>CRM updates are private. Manage partner quotes and payments in Referral review.</small>':''}</div>
+      <div class="fields">
+        ${pick('Sales stage','stage',salesStages,r.stage)}
+        ${pick('Priority','priority',salesPriorities,r.priority)}
+        <label>Deal value (₹)<input type="number" name="amount" min="0" max="100000000" step="0.01" required value="${r.value/100}"></label>
+        <div id="salesReason">${pick('Loss reason','reason',salesReasons,r.reason,'Choose reason')}</div>
+      </div>
+      ${r.closed?`<p>Closed on ${day(r.closed)}. Choose an open stage to reopen.</p>`:''}
+      ${r.due?`<button type="button" class="link" id="salesCalendar">${ico('CalendarClock')} Add saved follow-up to calendar</button><label class="salesCheck"><input type="checkbox" name="complete">Complete “${esc(r.task)}” · ${day(r.due)}</label>`:''}
+      <div id="salesNext"><div class="fields">
+        <label>Next follow-up<input type="date" name="due" min="2000-01-01" max="2099-12-31" value="${r.due}"></label>
+        <label>Next action<input name="task" maxlength="160" value="${esc(r.task)}" placeholder="Call about hosting"></label>
+      </div><div class="salesStages">${['Today','Tomorrow','In 7 days','Clear'].map((label,i)=>`<button type="button" data-offset="${[0,1,7,-1][i]}">${label}</button>`).join('')}</div></div>
+      <label class="formLabel">Private activity note<textarea class="draft" name="note" maxlength="800" rows="2" placeholder="What did you agree on?"></textarea></label>`
+  }
+  function newFields(contact) {
+    return `<p>${live?'Enter only the details needed for follow-up.':'Use a fictional name and .test email during private review.'}</p>
+      <div class="fields">${input('Name','name','maxlength="90" minlength="2"')}
+        ${input('Email','email','type="email" maxlength="140" placeholder="alex@example.test"')}
+        ${pick('Service','service',services,contact?.service||services[0])}
+        ${contact?'':pick('Priority','priority',salesPriorities,'Normal')}
+        <label class="full">Project brief<textarea required name="brief" rows="3" minlength="3" maxlength="800"></textarea></label>
+      </div><label class="salesCheck"><input required type="checkbox" name="consent">I have permission to store this lead and contact them.</label>`
+  }
+  async function historyFor(r) {
+    const box=$('#salesHistory')
+    try {
+      const {results}=await request('crm-history',{id:r.id})
+      if (!box.isConnected) return
+      box.innerHTML=(r.edited?`<li><small>${localTime(r.edited)}</small>Latest contact edit</li>`:'')+results.map(item=>`<li><small>${localTime(item.created)} · ${esc(item.stage)} · ${cash(item.value)}</small>
+        <b>${esc(item.action)}</b>${item.due?' · '+day(item.due):''}
+        ${item.reason?' · '+esc(item.reason):''}<p>${esc(item.note)}</p></li>`).join('')+
+        `<li><small>${localTime(r.created)}</small><b>Lead received · ${source(r)}</b></li>`
+    } catch { box.textContent='History unavailable. Refresh and try again.' }
+  }
+  function editor(r,contact) {
+    const modal=$('#salesDialog')
+    modal.innerHTML=`<div class="dialogHead"><h2 id="salesTitle">${r?esc(r.name):contact?'Edit contact':'Add lead'}</h2>
+      <button aria-label="Close lead" id="salesClose">${ico('X')}</button></div>
+      <form id="salesForm">${r?editFields(r):newFields(contact)}
+        <div role="alert" class="portalError"></div>
+        <div class="actions"><button type="submit" class="btn primary">${ico(r?'CircleCheck':'Plus')} ${r?'Save changes':contact?'Update contact':'Add and review'}</button>
+        ${r && r.source!=='Referral'?'<button type="button" class="link late" id="salesDelete">Delete lead</button>':''}</div>
+      </form>${r?'<section class="salesHistory"><h3>Activity history</h3><ol id="salesHistory">Loading…</ol></section>':''}`
+    enhance()
+    const form=$('#salesForm'), f=form.elements
+    $('#salesClose').onclick=()=>modal.close()
+    if (contact) {
+      for(const key of ['name','email','brief']) f.namedItem(key).value=contact[key]
+    }
+    if (r) {
+      historyFor(r)
+      let dirty=false
+      form.oninput=form.onchange=()=>{dirty=true}
+      if ($('#salesEdit')) $('#salesEdit').onclick=()=>{
+        if (dirty && !confirm('Discard the unsaved sales changes and edit the contact?')) return
+        modal.close()
+        editor(null,r)
+      }
+      if (r.due) $('#salesCalendar').onclick=()=>calendar(r)
+      const stageChanged=()=>{
+        $('#salesReason').hidden=f.stage.value!=='Lost'
+        $('#salesNext').hidden=['Won','Lost'].includes(f.stage.value)
+        f.amount.min=f.stage.value==='Won'?'0.01':'0'
+      }
+      f.stage.onchange=stageChanged
+      stageChanged()
+      if (f.complete) f.complete.onchange=()=>{
+        f.due.value=f.complete.checked?'':r.due
+        f.task.value=f.complete.checked?'':r.task
+      }
+      form.querySelectorAll('[data-offset]').forEach(btn=>btn.onclick=()=>{
+        const offset=Number(btn.dataset.offset)
+        f.due.value=offset<0?'':salesDay(Date.now()+offset*86400000)
+        if (offset<0) f.task.value=''
+        else f.task.focus()
+      })
+      if ($('#salesDelete')) $('#salesDelete').onclick=()=>{
+        if (confirm('Permanently delete this lead, original request and CRM history?')) save('crm-delete',{id:r.id,revision:r.revision,profileVersion:r.profileVersion,confirm:r.id})
+      }
+    }
+    let saving=false
+    async function save(op,body) {
+      if (saving) return
+      saving=true
+      const submit=form.querySelector('[type=submit]')
+      submit.disabled=true
+      try {
+        const answer=await request(op,body)
+        if (current!==version) return
+        if (form.isConnected) modal.close()
+        await reload(op==='crm-delete'?'Lead deleted.':r?'Lead updated.':contact?'Contact updated.':'Lead added.',r?null:answer.id)
+      } catch (err) {
+        form.querySelector('[role=alert]').textContent=err.message
+        if ([401,403].includes(err.status) && current===version) render()
+      } finally { saving=false;submit.disabled=false }
+    }
+    form.onsubmit=e=>{
+      e.preventDefault()
+      const data=Object.fromEntries(new FormData(form))
+      if (contact) return save('crm-contact',{...data,consent:f.consent.checked,id:contact.id,priority:contact.priority,profileVersion:contact.profileVersion})
+      if (!r) return save('crm-create',{...data,consent:f.consent.checked})
+      const open=salesOpen(data)
+      save('crm-save',{id:r.id,revision:r.revision,stage:data.stage,priority:data.priority,
+        value:Math.round(Number(data.amount)*100),reason:data.stage==='Lost'?data.reason:'',
+        due:open?data.due:'',task:open?data.task:'',note:data.note,complete:!!f.complete?.checked})
+    }
+    modal.showModal()
+    modal.scrollTop=0
+  }
+  frame()
+  const timer=setInterval(()=>{
+    if (current!==version) clearInterval(timer)
+    else if (salesDay()!==focusDay) paint()
+  },60000)
+}

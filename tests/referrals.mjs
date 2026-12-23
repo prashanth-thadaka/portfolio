@@ -141,7 +141,7 @@ test('all routes, navigation destinations and linked assets', async () => {
       u.pathname === '/' + routes.dashboard[0] &&
       !pages.get(u.pathname).includes('id="' + u.hash.slice(1) + '"')
     ) {
-      assert(['#join', '#login', '#recover', '#new', '#manage'].includes(u.hash), u.href)
+      assert(['#join', '#login', '#recover', '#new', '#manage', '#crm'].includes(u.hash), u.href)
       continue
     }
     if (u.hash) assert(pages.get(u.pathname).includes('id="' + u.hash.slice(1) + '"'), u.href)
@@ -239,4 +239,99 @@ test('recommended service, report and timing reflect only validated choices', as
   assert.equal(hubPlan(choices).readiness,'Plan with a specialist')
   choices.time=2
   assert.equal(hubPlan(choices).urgency,'High')
+})
+
+const manual={name:'Lead One',email:'one@example.test',brief:'School admissions',priority:'High',service:'Website design',consent:true}
+const edit={stage:'Qualified',priority:'Normal',due:'2027-02-10',task:'Call back',note:'Private note',reason:'',complete:false,value:1500050,revision:0}
+test('CRM authorises every operation and keeps sales activity separate from partner events',async()=>{
+  const {env,profile}=harness(), owner=profile('manager'), regular=profile('introducer'), visitor=profile('visitor')
+  env.OWNER_PARTNER_ID=(await owner.join()).id
+  await regular.join()
+  for (const op of ['crm','crm-create','crm-save','crm-delete','crm-history']) {
+    await visitor.call(op,{},401)
+    await regular.call(op,{},403)
+  }
+  const {id}=await regular.call('submit',lead,201)
+  await owner.call('update',{id,stage:'Quoted',quote:100000,revision:0,note:'Shared quotation'})
+  const intake=await visitor.call('inquiry',{name:'Test',email:'example@example.test',consent:true,choices:{time:2,domains:['example.in']}})
+  const rows=(await owner.call('crm')).rows
+  assert.equal(rows.length,2)
+  assert.equal(rows.find(r=>r.id===id).stage,'Proposal')
+  assert.equal(rows.find(r=>r.id===intake.id).priority,'High')
+  await owner.call('crm-save',{id,...edit})
+  await owner.call('crm-save',{id,...edit},409)
+  await owner.call('crm-delete',{id,revision:1,confirm:id},400)
+  const partnerView=await regular.call('dashboard')
+  assert.equal(partnerView.leads[0].quote,100000)
+  assert.equal(partnerView.leads[0].stage,'Quoted')
+  assert(!JSON.stringify(partnerView).includes(edit.note))
+  await owner.call('crm-save',{id:intake.id,...edit})
+  await owner.call('crm-delete',{id:intake.id,revision:1,confirm:intake.id})
+  assert.equal((await owner.call('inbox')).results.length,0)
+  assert.equal((await env.DB.prepare('SELECT COUNT(*) n FROM crm_sales').bind().first()).n,1)
+})
+test('CRM validates lead capture, reminders, won value, lost reasons, reopening and deletion',async()=>{
+  const {env,profile}=harness(),owner=profile('admin')
+  env.OWNER_PARTNER_ID=(await owner.join()).id
+  await owner.call('crm-create',{...manual,consent:false},400)
+  await owner.call('crm-create',{...manual,email:'test@example.com'},400)
+  const {id}=await owner.call('crm-create',manual,201)
+  await owner.call('crm-create',manual,409)
+  const save=(data,status=200)=>owner.call('crm-save',{id,...edit,...data},status)
+  for (const bad of [{stage:'Paid'},{value:-1},{value:1.1},{due:'2027-02-29'},{task:''},{complete:true},
+      {stage:'Won',task:'',due:'',value:0},{stage:'Lost',due:'',task:''},{stage:'Won'}]) await save(bad,400)
+  await save({})
+  await save({revision:1,complete:true,task:'Share estimate',due:'2027-02-15'})
+  await save({revision:2,complete:true,task:'',due:'',stage:'Won'})
+  const read=async()=> (await owner.call('crm')).rows[0]
+  const won=await read()
+  assert.equal(won.value,1500050)
+  assert(won.closed && !won.due)
+  await save({revision:3,task:'',due:'',stage:'Won',note:'Updated note'})
+  assert.equal((await read()).closed,won.closed)
+  await save({revision:4,task:'',due:'',stage:'Lost',reason:'Budget'})
+  assert.equal((await read()).reason,'Budget')
+  await save({revision:5})
+  assert.equal((await read()).closed,null)
+  const events=(await owner.call('crm-history',{id})).results
+  assert.equal(events.length,6)
+  assert.match(events[4].action,/Completed Call back/)
+  await owner.call('crm-delete',{id,revision:6,confirm:id})
+  assert.equal((await owner.call('crm')).rows.length,0)
+  await owner.call('crm-history',{id},404)
+  env.HUB_LIVE='true'
+  await owner.call('crm-create',{...manual,email:'example@example.com'},201)
+})
+test('CRM IST calendar, cohort filters, queue, conversion, win rate and pipeline totals',async()=>{
+  const {salesDay,salesTasks,salesFilter,salesMetrics}=await import('../src/scripts/crm-model.mjs')
+  const t=Date.parse('2026-12-23T18:30:00Z'), today=salesDay(t)
+  assert.equal(today,'2026-12-24')
+  assert.equal(salesDay(t-1),'2026-12-23')
+  const rows=['Won','Lost','New','Qualified','Proposal','Contacted'].map((stage,i)=>({
+    name:'Alex',service:'Hosting',stage,source:i?'Toolkit':'Manual',created:t-i*86400000,closed:t+2*86400000,
+    due:['','','2026-12-23',today,'2026-12-25',''][i],value:(i+1)*1000}))
+  const filters={days:3,source:'',service:'Hosting',query:'alex'}
+  assert.equal(salesFilter(rows,filters,today).length,3)
+  assert.equal(salesFilter(rows,{...filters,source:'Manual'},today).length,1)
+  assert.deepEqual(Object.values(salesTasks(rows,today)).map(a=>a.length),[1,1,1,1])
+  assert.deepEqual(salesMetrics(rows),{count:6,open:4,pipeline:18000,won:1,lost:1,bookings:1000,conversion:'16.7%',winRate:'50%',days:2})
+  assert.equal(salesMetrics([]).conversion,'—')
+})
+test('contact corrections keep sales, prevent stale edits and cannot rewrite source records',async()=>{
+  const {env,profile}=harness(),owner=profile('manager')
+  env.OWNER_PARTNER_ID=(await owner.join()).id
+  const {id}=await owner.call('crm-create',manual,201)
+  await owner.call('crm-save',{...edit,id})
+  const correction={...manual,name:'Corrected',profileVersion:0,id}
+  await owner.call('crm-contact',{...correction,consent:false},400)
+  await owner.call('crm-contact',correction)
+  await owner.call('crm-contact',correction,409)
+  const [row]=(await owner.call('crm')).rows
+  assert.equal(row.name,'Corrected')
+  assert.equal(row.value,edit.value)
+  assert.equal(row.profileVersion,1)
+  await owner.call('crm-delete',{id,revision:1,confirm:id},400)
+  await owner.call('crm-delete',{id,revision:1,profileVersion:1,confirm:id})
+  const source=await owner.call('submit',lead,201)
+  await owner.call('crm-contact',{...correction,id:source.id},409)
 })

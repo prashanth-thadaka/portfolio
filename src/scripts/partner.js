@@ -51,7 +51,7 @@
       body: JSON.stringify(body),
     })
     const data = await response.json()
-    if (!response.ok) throw Error(data.error || 'Try again.')
+    if (!response.ok) throw Object.assign(Error(data.error || 'Try again.'),{status:response.status})
     return data
   }
   function goto(view) {
@@ -61,7 +61,7 @@
   function auth(view) {
     const join = view === 'join',
       reset = view === 'recover'
-    const admin = view === 'manage'
+    const admin = view === 'manage' || view === 'crm'
     const [title, subtitle, action] = admin
       ? ['Admin sign in', 'Use your authorised owner account.', 'Admin sign in']
       : join
@@ -79,8 +79,8 @@
     root.innerHTML = `<div class="pAuth"><aside class="passPane">
       ${admin ? '<div class="passBrand">' + ico('ShieldCheck') + ' Veehoster Admin</div>' : ''}
       ${document.querySelector('#portalWelcome').innerHTML}
-      <h2>${admin ? 'Referral management' : 'One ID for every referral.'}</h2>
-      <p>${admin ? 'Review introductions, approve commissions and record payments from your owner account.' : 'Track each introduction from the first quotation to your commission payment.'}</p>
+      <h2>${admin ? 'Lead management' : 'One ID for every referral.'}</h2>
+      <p>${admin ? 'Manage your sales pipeline, follow-ups, conversions and referral commissions.' : 'Track each introduction from the first quotation to your commission payment.'}</p>
       ${admin ? '' : '<a href="/partners/">Explore Refer &amp; Earn</a>'}
     </aside>
     <form id="authPortal">
@@ -110,7 +110,7 @@
           join ? 'register' : reset ? 'recover' : 'login',
           admin ? { ...data, admin: true } : data,
         )
-        if (!result.recovery) return goto(admin ? 'manage' : destination)
+        if (!result.recovery) return goto(admin ? view : destination)
         root.innerHTML = `<div class="pCard keyBox"><h1>${join ? 'Partner ID created' : 'Password updated'}</h1><p>Partner ID</p><strong>${esc(result.id)}</strong><p>Save this recovery key in a safe place. It is shown only once. You need it to reset your test password.</p><code>${esc(result.recovery)}</code><button type="button" class="btn primary">${ico('CircleCheck')} I saved my key</button></div>`
         $('.keyBox button').onclick = () => goto(destination)
       })
@@ -275,36 +275,7 @@
       .querySelectorAll('select[data-enhance]:not([hidden])')
       .forEach((s) => s.dispatchEvent(new Event('studio-picker', { bubbles: true })))
   }
-  async function showInquiries() {
-    const box = $('.hubInbox')
-    if (!box) return
-    const services = {web:'Website audit',host:'Hosting migration',domains:'Domain services'}
-    try {
-      const {results} = await api('inbox')
-      if (!box.isConnected) return
-      box.innerHTML = `<h2>Website Toolkit requests · ${results.length}</h2>
-        <p>New requests appear first, ordered by urgency. Direct enquiries earn no referral commission.</p>
-        ${results.map(row=>`<details><summary>${esc(row.status)} · ${esc(row.priority)} · ${esc(services[row.service])} · ${esc(row.name)}${row.mode==='test'?' (test)':''}</summary>
-          <p>${esc(row.id)} · Contact permission received ${date(row.consent_at)}<br><a class="link" href="mailto:${encodeURIComponent(row.email)}">${esc(row.email)}</a></p>
-          <p>${esc(row.brief)}</p>
-          <div class="actions">${['New','Contacted','Closed','Delete'].filter(status=>status!==row.status).map(status=>
-            `<button class="btn outline" data-inquiry="${esc(row.id)}" value="${status}">${status==='Delete'?'Delete request':'Mark '+status}</button>`).join('')}</div>
-        </details>`).join('')}`
-      for (const button of box.querySelectorAll('[data-inquiry]')) button.onclick = async () => {
-        if (button.value==='Delete' && !confirm('Permanently delete this request and its contact details?')) return
-        button.disabled = true
-        try {
-          await api('triage',{id:button.dataset.inquiry,status:button.value})
-          if (box.isConnected) await showInquiries()
-        } catch (err) {
-          button.disabled = false
-          if (box.isConnected) $('.pStatus').textContent = err.message
-        }
-      }
-    } catch (err) {
-      box.textContent = 'Unable to load direct enquiries. '+err.message
-    }
-  }
+  /*CRM*/
   function dashboard(view) {
     const { user } = state
     root.innerHTML = `<div class="pLine userInfo"><div><small>${esc(user.name)} · ${esc(user.email)}</small><h1>Partner dashboard</h1></div>
@@ -316,7 +287,7 @@
    )
    .join('')}</nav>
  <div class="pLine hint"><small>${preview}</small><button id="refresh">${ico('RefreshCw')} Refresh</button></div><div role="status" class="pStatus">${esc(notice)}</div>
- ${state.management ? '<div class="pCard hubInbox">Loading direct enquiries…</div>' : ''}
+ ${user.owner ? '<a class="btn primary" href="#crm">Lead management CRM</a>' : ''}
  ${view === 'new' ? newLead() : stats() + '<div class="pCard ledger"></div>'}`
     notice = ''
     $('#refresh').onclick = render
@@ -337,7 +308,6 @@
         $('.pStatus').textContent = 'Your partner ID is ' + user.id
       }
     }
-    if (state.management) showInquiries()
     if (view !== 'new') ledger(view)
     else {
       enhance()
@@ -354,6 +324,19 @@
     const current = ++version
     let view = location.hash.slice(1)
     try {
+      if (view==='crm') {
+        root.innerHTML='<h1>Lead management</h1><p role="status">Opening the owner dashboard…</p>'
+        try {
+          const snapshot=await api('crm')
+          if (current===version) { salesDesk(snapshot,api,current);window.scrollTo(0,0) }
+          return
+        } catch (error) {
+          if (current!==version) return
+          if (error.status===401) return auth('crm')
+          if (error.status!==403) throw error
+          view='manage'
+        }
+      }
       const result = await api('dashboard', { manage: location.hash === '#manage' })
       if (current !== version) return
       state = result
@@ -374,6 +357,7 @@
         dashboard(Object.hasOwn(routes, view) && (view !== 'manage' || state.management) ? view : 'overview')
       window.scrollTo(0, 0)
     } catch (err) {
+      if (current!==version) return
       root.innerHTML = `<h1>Partner dashboard</h1><p>${esc(err.message)}</p><button class="btn outline">Try again</button>`
       $('button').onclick = render
     }

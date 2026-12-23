@@ -147,6 +147,12 @@ export async function handle(request, env) {
     await q('DELETE FROM sessions WHERE token=?', token).run()
     return reply({}, 200, cookie(''))
   }
+  if (op==='crm' || op.startsWith('crm-')) {
+    const hosted = !viewer && !env.OWNER_PARTNER_ID && await hostedSalesOwner(request)
+    if (!hosted && (!viewer || viewer.id!==env.OWNER_PARTNER_ID))
+      return fail('Owner access required.',viewer?403:401)
+    return salesApi(op,data,q,now,env,hosted)
+  }
   if (!viewer)
     return op === 'dashboard' ? reply({ user: null }) : fail('Your session ended. Sign in again.', 401)
   const owner = viewer.id === env.OWNER_PARTNER_ID

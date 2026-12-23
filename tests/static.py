@@ -49,7 +49,7 @@ def check(folder):
    target=(root/r.path.lstrip('/') if r.path.startswith('/') else (p.parent/r.path if r.path else p)).resolve()
    if target.is_dir():target=target/'index.html'
    count+=1
-   if target in pages and 'class="page-dashboard ' in pages[target].src and r.fragment in ('join','recover','login','new','manage'):
+   if target in pages and 'class="page-dashboard ' in pages[target].src and r.fragment in ('join','recover','login','new','manage','crm'):
     # These entry points are rendered by the partner router.
     assert ('#'+r.fragment) in (root/'assets/partner.js').read_text()
     continue

@@ -149,7 +149,7 @@ const transfer = () =>
 const account = () => {
   const options = [
     ['Handshake','Partner','Refer clients, review their quotations and track your commission.','dashboard#login','Partner sign in'],
-    ['ShieldCheck','Admin','Review referrals, approve commissions and record payments as the account owner.','dashboard#manage','Admin sign in'],
+    ['ShieldCheck','Admin','Manage leads, review follow-ups and track sales conversions as the owner.','dashboard#crm','Admin sign in'],
     ['CircleUserRound','Hosting customer','Find the sign-in instructions for cPanel and your business email.','#user-access','Hosting & email access'],
   ]
   return `<section class="accessHub"><div class="wrap">
@@ -277,7 +277,7 @@ const policies = {
     ],
     [
       'Partner records',
-      'The partner dashboard stores account information, referrals, status changes and payment references on the server. Use fictional records during private review. Never submit passwords or payment credentials in a project description.',
+      'The owner CRM stores contact details, sales stages, deal values, reminders and private notes. The partner dashboard stores account information, referrals, status changes and payment references on the server. Use fictional records during private review. Never submit passwords or payment credentials in a project description.',
     ],
     [
       'Questions about your data',
