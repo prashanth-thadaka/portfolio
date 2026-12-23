@@ -1,0 +1,19 @@
+import { createServer } from 'node:http'
+import { database } from './db.mjs'
+import app from '../dist/server/index.js'
+const env = { DB: database('test.sqlite'), OWNER_PARTNER_ID: process.env.OWNER_PARTNER_ID }
+const port = process.argv.indexOf('--port')
+createServer(async (req, res) => {
+  try {
+    const request = new Request('http://' + req.headers.host + req.url, {
+      method: req.method,
+      headers: req.headers,
+      ...(req.method === 'POST' ? { body: req, duplex: 'half' } : {}),
+    })
+    const result = await app.fetch(request, env)
+    res.writeHead(result.status, Object.fromEntries(result.headers))
+    res.end(Buffer.from(await result.arrayBuffer()))
+  } catch {
+    res.writeHead(500).end()
+  }
+}).listen(port >= 0 ? Number(process.argv[port + 1]) : 4173, '127.0.0.1')

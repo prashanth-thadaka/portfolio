@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 48" role="img" aria-label="Veehoster">
+  <defs>
+    <linearGradient id="sky" x2=".95" y2=".4"><stop stop-color="#17c9ed"/><stop offset="1" stop-color="#1481fc"/></linearGradient>
+    <linearGradient id="wing" x1=".94" x2=".25" y2="1"><stop stop-color="#317aff"/><stop offset=".65" stop-color="#144dee"/><stop offset="1" stop-color="#103cbd"/></linearGradient>
+  </defs>
+  <path d="M2 8Q1 6 3.4 6H14Q16.8 6 18 8.5L26 24L19 39Z" fill="url(#sky)"/>
+  <path d="M3 6H14Q16.8 6 18 8.5L26 24L22.6 31.3L17 21Z" fill="#55d7ff" opacity=".46"/>
+  <path d="M18 37.1Q19.7 38 21.1 35.2L34.7 8.6Q36 6 39 6H49Q51.2 6 50 8.3L33.4 40Q31.9 43 28.4 43H24.8Q20.9 43 19.5 40Z" fill="url(#wing)"/>
+  <path d="M22.4 13.4L26 6.8Q27.2 4.5 30 4.5H33L26 19Z" fill="#1852e6"/>
+</svg>

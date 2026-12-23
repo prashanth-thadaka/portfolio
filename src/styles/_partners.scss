@@ -1,0 +1,56 @@
+// The Partners page combines a role comparison, a fee estimate and the introduction.
+.roleGrid{display:grid;grid-template-columns:minmax(0, .8fr) minmax(0,1.38fr);gap:clamp(24px,3.1vw,52px);align-items:stretch}
+.roleList{display:grid;gap:12px}
+.roleList button{
+ width:100%;padding:18px 20px;border:1px solid #d5dfef;border-radius:var(--radius);
+ gap:16px;justify-content:start;transition:box-shadow var(--action),background var(--action),border-color var(--action)
+}
+.roleList .ico:first-child{width:28px;height:28px;color:var(--blue-text)}
+.roleList .ico:last-child{margin-left:auto;opacity:0;color:var(--blue-text)}
+.roleList b{display:block;color:var(--navy);font:600 1.12rem var(--heading);letter-spacing:-.02em}
+.roleList small{color:var(--muted);font-size:.89rem;display:block;margin-top:4px;line-height:1.45}
+.roleList button:hover{border-color:#8ab3ff;}
+.roleList [aria-pressed=true]{background:var(--pale);border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
+.roleList [aria-pressed=true] .ico:last-child{opacity:1}
+#roles{border-radius:24px;padding:clamp(28px,3.6vw,56px);background:radial-gradient(60% 110% at 110% 30%,#cbf9f4,transparent),linear-gradient(128deg,#eff5ff,#f1f9ff);display:grid;align-content:center}
+.role h3{font-size:clamp(1.6rem,2.42vw,2.25rem)}
+.role h4{font:600 1.08rem var(--heading);color:var(--secondary);letter-spacing:-.01em}
+.responsibilities{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-block:24px 32px;border-top:1px solid #c7d9f2;padding-top:20px}
+.responsibilities .benefits{margin-top:12px;gap:10px}
+.responsibilities li{font-size:.95rem;line-height:1.55;font-weight:460}
+.pathway{background:#0b1b45 radial-gradient(50% 100% at 0% 90%,#143f91,transparent);color:white}
+.pathway :is(h2,h3){color:white}
+.pathway p{color:#d1dff8}
+.pathway .eyebrow{color:#75deff}
+.pathway ol{margin:0;padding:0;list-style:none;display:grid;gap:28px}
+.pathway li,.finePrint,.followUp{display:flex;align-items:flex-start;gap:18px}
+.pathway h3,.followUp h3{font-size:1.22rem}
+.pathway li p,.followUp p{margin-top:8px}
+.pathway .tile{position:relative;flex-shrink:0;background:#183d7d99;border-color:#99d5ff44;color:#97e2ff;box-shadow:inset 0 1px 2px #7dc4fc37}
+.pathway li:not(:last-child) .tile:after{content:'';position:absolute;top:100%;height:24px;width:1px;background:linear-gradient(#a6e7ff80,transparent)}
+.finePrint,.followUp{padding:20px;margin-top:24px;background:var(--tint);border-radius:16px;gap:12px}
+.finePrint p{font-size:.93rem}
+.finePrint .ico,.followUp .ico{margin-top:2px;color:var(--blue-text);width:22px;height:22px}
+.followUp{background:#ffffffc7}
+.apply{background:radial-gradient(50% 120% at 8% 90%,#d3f2ff,transparent),linear-gradient(110deg,#f3f8ff,#dceaff)}
+#roleTip{font-weight:420;line-height:1.5}
+@media(max-width:940px){
+ .roleGrid,.apply .split{grid-template-columns:1fr}
+ .roleList{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .roleList button{padding:16px;gap:12px}
+ .roleList .ico:last-child{display:none}
+}
+@media(max-width:620px){
+ .roleList{gap:10px}
+ .roleList button{align-items:flex-start;flex-direction:column;gap:8px;padding:14px}
+ .roleList small{font-size:.86rem}
+ .roleList b{font-size:1rem}
+ .roleList .ico:first-child{width:24px;height:24px}
+ #roles{padding:22px}
+ .responsibilities{grid-template-columns:1fr;gap:16px}
+ .role .btn{width:100%;padding-inline:10px}
+ .pathway li{gap:12px}
+ .pathway .tile{width:42px;height:42px}
+ .pathway p,.role p,.followUp p{font-size:.96rem}
+}
+

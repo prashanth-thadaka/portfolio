@@ -1,0 +1,338 @@
+const paths = Object.values(/*ROUTES*/)
+const log = document.getElementById('log')
+const frame = document.querySelector('iframe')
+async function run() {
+  const homeOnly = review.has('services') || review.has('navigation')
+  const widths = homeOnly
+    ? [320, 360, 375, 390, 399, 411, 430, 510, 511, 620, 650, 651, 680, 681, 768, 820, 1024, 1080, 1081, 1110, 1150, 1180, 1240, 1241, 1280, 1348, 1440, 1600]
+    : [320, 360, 375, 390, 768, 820, 1110, 1280, 1440]
+  for (const w of widths) {
+    for (const path of homeOnly ? ['./'] : paths) {
+      frame.width = w
+      await new Promise((resolve) => {
+        frame.onload = () => resolve(true)
+        frame.src = path || '/'
+      })
+      let d = frame.contentDocument
+      await d.fonts.ready
+      let errors = []
+      const signIn = d.querySelector('header .quote')
+      if (
+        !signIn?.offsetWidth ||
+        signIn.textContent.trim() !== 'Sign in' ||
+        !signIn.href.endsWith('/sign-in/')
+      )
+        errors.push('header login')
+      if (
+        d.querySelector('[aria-label="Breadcrumb"]') ||
+        d.querySelector('header').textContent.includes('Partner login')
+      )
+        errors.push('old navigation')
+      if (d.querySelector('#userAccess')) {
+        const toggle = d.querySelector('#userAccess')
+        toggle.click()
+        if (d.querySelector('#user-access').hidden || d.querySelectorAll('.accessGrid article').length !== 3)
+          errors.push('account choices')
+        toggle.click()
+      }
+      for (const card of d.querySelectorAll('.service[data-group]')) {
+        if (!card.querySelector('.startingPrice strong')?.textContent.includes('₹'))
+          errors.push('starting price')
+      }
+      for (const glyph of d.querySelectorAll('.railGlyph .ico')) {
+        const bounds = glyph.parentElement.getBoundingClientRect(),
+          svg = glyph.getBoundingClientRect()
+        if (Math.abs(bounds.left + bounds.width / 2 - svg.left - svg.width / 2) > 2) errors.push('guide icon')
+      }
+      for (const el of d.querySelectorAll('.briefDrawer')) {
+        if (el.open) errors.push('brief open')
+        el.open = true
+      }
+      const many = (s) => Array.from(d.querySelectorAll(s))
+      if (d.querySelector('[data-find-site],#finder,.openSearch')) errors.push('retired site search')
+      if (d.querySelector('#estimate')) {
+        const form = d.querySelector('#estimate'),
+          result = form.querySelector('output')
+        form.querySelector('[data-amount="25000"]').click()
+        form.querySelector('[data-adjust="1"]').click()
+        if (!result.textContent.includes('15,000') || !result.textContent.includes('7,500'))
+          errors.push('estimate total')
+        form.elements.fee.value = '0'
+        form.elements.fee.dispatchEvent(new frame.contentWindow.Event('input', { bubbles: true }))
+        if (!form.querySelector('#attachEstimate').disabled || !result.classList.contains('calcError'))
+          errors.push('estimate validation')
+        form.querySelector('[data-amount="100000"]').click()
+        if (!result.textContent.includes('60,000') || form.querySelector('#attachEstimate').disabled)
+          errors.push('estimate recovery')
+        for (const el of many('.partnerExtras details')) el.open = true
+        for (const role of many('[data-path]')) {
+          role.click()
+          if (many('.role:not([hidden])').length !== 1) errors.push('partner roles')
+        }
+      }
+      if (d.body.innerText.includes('undefined')) errors.push('undefined')
+      if (many('select:not([hidden])').length) errors.push('picker failed')
+      if (d.querySelector('.chapter') && d.querySelector('.chapter').getBoundingClientRect().height > 38)
+        errors.push('kicker')
+      if (d.querySelector('.bar').scrollWidth > w) errors.push('bar')
+      if (many('[id]').length !== new Set(many('[id]').map((x) => x.id)).size) errors.push('duplicate id')
+      if (!d.fonts.check('600 24px "DM Sans"')) errors.push('font')
+      const serviceTitle = d.querySelector('#serviceTitle')
+      if (serviceTitle && w <= 680) {
+        const heading = serviceTitle.getBoundingClientRect()
+        const filters = d.querySelector('#services .picks').getBoundingClientRect()
+        if (filters.top - heading.bottom < 14) errors.push('service filter spacing')
+      }
+      for (const tab of many('[data-filter]')) {
+        if (tab.offsetHeight < 44) errors.push('filter touch target')
+        tab.click()
+        const items = many('.service:not([hidden])')
+        if (items.length !== [6, 3, 4, 2][+tab.dataset.filter]) errors.push('service count')
+        const baselines = new Map()
+        for (const item of items) {
+          const lead = item.classList.contains('serviceLead')
+          const art = item.querySelector(lead ? '.serviceArt img[src]' : '.serviceArt svg[fill="none"]')
+          if (!art || !item.querySelector('.serviceAction[href]')) {
+            errors.push('service layout')
+            continue
+          }
+          if (art.complete && !art.naturalWidth) errors.push('service artwork failed')
+          const card = item.getBoundingClientRect()
+          const image = art.getBoundingClientRect()
+          if (image.right > card.right + 1 || image.bottom > card.bottom + 1) errors.push('cropped service image')
+          if (lead) {
+            const action = item.querySelector('a').getBoundingClientRect()
+            if (image.left < action.right && image.bottom > action.top) errors.push('service button overlap')
+          }
+          const row = Math.round(card.top)
+          const price = item.querySelector('.startingPrice strong').getBoundingClientRect().top
+          if (baselines.has(row) && Math.abs(baselines.get(row) - price) > 1)
+            errors.push('service price alignment')
+          baselines.set(row, price)
+          if (item.scrollWidth > item.clientWidth + 2) errors.push('overflow in service')
+        }
+      }
+      if (many('[data-format]').length) {
+        for (const button of many('[data-format]')) {
+          button.click()
+          const panel = d.getElementById(button.getAttribute('aria-controls'))
+          if (panel.hidden || many('.formatPanel:not([hidden])').length !== 1) errors.push('format selection')
+          if (panel.scrollWidth > panel.offsetWidth + 2 || button.scrollWidth > button.clientWidth + 2)
+            errors.push('format width ' + button.id)
+          if (d.querySelector('[name="Website type"]').selectedIndex !== +button.dataset.format)
+            errors.push('brief type')
+          const plan = panel.querySelector('[data-match]')
+          if (plan) {
+            plan.click()
+            if (!many('.tier input')[+plan.dataset.option].checked) errors.push('format plan')
+          }
+        }
+        d.querySelector('#storeGuide summary').click()
+        if (!d.querySelector('#order').offsetWidth || !d.querySelector('#ready').offsetWidth)
+          errors.push('store guide')
+      }
+      if (many('#cpDirectory').length) {
+        const allTools = d.querySelector('[data-expand]')
+        allTools.click()
+        if (many('.cpGroup[open]').length !== 10) errors.push('tool groups')
+        const pageSet = new Set()
+        for (const button of many('[data-guide]')) {
+          button.click()
+          const current = d.getElementById(button.getAttribute('aria-controls'))
+          if (current.hidden || !current.offsetWidth || current.querySelectorAll('li').length !== 3)
+            errors.push('guide selection')
+          if (current.scrollWidth > current.clientWidth + 1) errors.push('guide width ' + current.id)
+          pageSet.add(current.id)
+          d.querySelector('#cpTasks [data-tools]').click()
+        }
+        if (pageSet.size !== 56) errors.push('guide coverage')
+        if (many('.cpTool').some((t) => t.scrollWidth > t.clientWidth + 1)) errors.push('tool overflow')
+        const input = d.querySelector('.cpLookup input')
+        input.value = 'dns'
+        input.dispatchEvent(new frame.contentWindow.Event('input'))
+        d.querySelector('[data-result]:not([hidden])')?.click()
+        if (d.querySelector('#cp-dns').hidden) errors.push('cpanel search')
+        if (many('.cpPaging,.cpProgress,[data-complete],.cpTour progress').length)
+          errors.push('retired guide controls')
+        d.querySelector('[data-related] button').click()
+        if (d.querySelector('#cp-domain').hidden) errors.push('related guide')
+        d.querySelector('#cpTasks [data-tools]').click()
+      }
+      if (many('[data-cp]').length) {
+        if (many('[data-cp]').length !== 8) errors.push('hosting tool count')
+        for (const tab of many('[data-cp]')) {
+          tab.click()
+          if (
+            many('[data-cp-copy]')[+tab.dataset.cp].hidden ||
+            !d.querySelector('#cpanel figure .cp' + tab.dataset.cp)
+          )
+            errors.push('hosting tool')
+        }
+      }
+      for (const reader of many('[data-read]')) {
+        reader.click()
+        if (d.getElementById(reader.getAttribute('aria-controls')).hidden) errors.push('guide selection')
+      }
+      if (!many('.accordion details').length) errors.push('missing questions')
+      if (d.querySelector('#jumpButton,#jumpList,.pageIndex')) errors.push('retired section menu')
+      if (many('.essentials').length) {
+        const row = d.querySelector('.essentials input')
+        row.click()
+        if (d.querySelector('.essentials progress').value !== 1) errors.push('next steps')
+        row.click()
+      }
+      if (many('.tipButton').length) {
+        const tip = d.querySelector('.tipButton')
+        tip.click()
+        if (d.querySelector('#studioHint')?.hidden) errors.push('tooltip')
+        tip.click()
+      }
+      for (const [selector, area] of [
+        ['[data-needs]', '.fitResult'],
+        ['[data-milestone]', '.stagePanels'],
+      ]) {
+        const panel = d.querySelector(area)
+        if (!panel) continue
+        const height = panel.offsetHeight
+        const controls = many(selector)
+        for (const button of controls) {
+          button.click()
+          if (panel.offsetHeight !== height) errors.push('unstable ' + area)
+          if (panel.querySelectorAll('article:not([hidden])').length !== 1) errors.push('answer ' + area)
+        }
+        if (area === '.fitResult') for (const button of controls.reverse()) button.click()
+      }
+      const art = d.querySelector('.vx-scene')
+      if (
+        art &&
+        d.defaultView.matchMedia('(prefers-reduced-motion:no-preference)').matches &&
+        !art.getAnimations({ subtree: true }).some((a) => a.effect.getTiming().iterations === Infinity)
+      )
+        errors.push('no loop')
+      if (d.querySelector('.refHero, .accessHub') && !d.querySelector('.vx-scene.currents g path'))
+        errors.push('background illustration')
+      if (many('.motion').length) errors.push('animation controls')
+      if (!many('.vx-scene').length && !d.querySelector('#portalWelcome')) errors.push('art')
+      for (const el of many('.vx-scene use'))
+        if (!d.getElementById(el.getAttribute('href').slice(1))) errors.push('symbol')
+      for (const b of many('[data-period],[data-category]')) {
+        b.click()
+        if (
+          w > 740 &&
+          new Set(many('.tierBody').map((c) => Math.round(c.getBoundingClientRect().top))).size > 1
+        )
+          errors.push('alignment-' + b.innerText)
+        if (many('.tier').some((c) => !c.querySelector('.cost strong').innerText.includes('₹')))
+          errors.push('cost')
+        if (b.getAttribute('aria-pressed') !== 'true') errors.push('billing')
+      }
+      if (d.querySelector('#domainSearch')) {
+        const field = d.querySelector('#domain')
+        field.value = 'blue oak'
+        d.querySelector('#domainSearch button[type=submit]').click()
+        const other = many('#alternatives button')[1]
+        const style = d.defaultView.getComputedStyle(other)
+        if (style.color === style.backgroundColor) errors.push('unreadable domain')
+        other.click()
+        const options = many('#pickedNames input')
+        options[1].click()
+        if (d.querySelector('#primaryName').textContent !== options[1].nextElementSibling.textContent)
+          errors.push('preference')
+        d.querySelector('#requestNames').click()
+        if (
+          !d
+            .querySelector('dialog[open] textarea')
+            ?.value.includes(d.querySelector('#primaryName').textContent)
+        )
+          errors.push('draft')
+        d.querySelector('dialog[open]')?.close()
+        if (d.querySelector('#domainCarry')) {
+          d.querySelector('#withHosting').click()
+          if (
+            d.querySelector('#domainCarry strong').textContent !== d.querySelector('#primaryName').textContent
+          )
+            errors.push('hosting domain')
+        }
+      }
+      if (many('.allFeatures').length) {
+        for (const b of many('.allFeatures')) {
+          b.click()
+          if (!b.closest('.chosen') || many('.allFeatures[aria-expanded=true]').length !== 1)
+            errors.push('plan toggle')
+        }
+      }
+      if (d.querySelector('#fitPanel')) {
+        d.querySelector('[data-fit-open]').click()
+        for (const [idx, el] of many('.fitLine').entries()) el.querySelectorAll('button')[idx].click()
+        if (d.querySelector('#useFit').disabled) errors.push('adviser')
+        d.querySelector('#useFit').click()
+        if (!many('.tier input')[2].checked) errors.push('suggestion')
+        d.querySelector('#compareBtn').click()
+        d.querySelector('.diffOnly').click()
+      }
+      if (d.querySelector('.prep')) {
+        const row = d.querySelector('.prep input')
+        row.click()
+        if (+d.querySelector('.prep progress').value !== many('.prep input:checked').length)
+          errors.push('checklist')
+        row.click()
+      }
+      if (
+        d.querySelector('#introService') &&
+        !d.querySelector('#introText').textContent.includes('a new website')
+      )
+        errors.push('referral copy')
+      const contact = d.querySelector('.contactPage form')
+      if (contact) {
+        const message = contact.elements.details
+        message.value = 'Keep my draft'
+        for (const topic of ['support', 'host', 'partners', 'web']) {
+          d.querySelector('[data-topic="' + topic + '"]').click()
+          if (contact.elements.service.value !== topic || message.value !== 'Keep my draft' || !message.placeholder)
+            errors.push('enquiry topic ' + topic)
+        }
+      }
+      if (d.querySelector('.refOverline')) errors.push('retired partner eyebrow')
+      const toggle = d.querySelector('.burger')
+      if (toggle.offsetWidth) toggle.click()
+      if (many('#navigation .navbtn.active').length > 1) errors.push('ambiguous nav')
+      const referralLinks = many('.bar .navCommission')
+      if (referralLinks.length && referralLinks.filter((badge) => badge.offsetWidth).length !== 1)
+        errors.push('referral badge count')
+      const nav = d.querySelector('#navigation')
+      if (!toggle.offsetWidth && nav.getBoundingClientRect().right > d.querySelector('.navActions').getBoundingClientRect().left)
+        errors.push('header overlap')
+      for (const b of many('.navbtn[aria-controls]')) {
+        b.click()
+        const menu = b.nextElementSibling
+        if (!menu.offsetWidth || menu.scrollWidth > menu.clientWidth + 1 || !menu.querySelector('.navItem'))
+          errors.push('nav ' + b.textContent)
+        const rect = menu.getBoundingClientRect()
+        const feature = menu.querySelector('.navFeature')
+        const column = menu.querySelector('.navColumn:last-of-type')
+        if (!toggle.offsetWidth && (!feature || feature.getBoundingClientRect().left < column.getBoundingClientRect().right))
+          errors.push('feature card position ' + b.textContent)
+        if (!d.defaultView.getComputedStyle(d.querySelector('.bar'), '::before').backdropFilter.includes('blur'))
+          errors.push('missing menu blur')
+        if (rect.left < -1 || rect.right > w + 1) errors.push('menu outside screen')
+        if (many('.navbtn[aria-expanded="true"]').length !== 1) errors.push('open menu count')
+        b.click()
+        if (!menu.hidden || b.getAttribute('aria-expanded') !== 'false') errors.push('menu did not close')
+      }
+      if (toggle.offsetWidth) toggle.click()
+      if (d.documentElement.scrollWidth > w) errors.push('overflow ' + d.documentElement.scrollWidth)
+      if (d.querySelectorAll('h1').length !== 1) errors.push('h1')
+      if ([...d.images].some((x) => x.complete && !x.naturalWidth)) errors.push('image')
+      for (let node of d.querySelectorAll('.btn,h1,h2:not(.visually),h3,.navrow,.pAuth'))
+        if (node.clientWidth > 0 && node.scrollWidth > node.clientWidth + 3)
+          errors.push(node.className + ' overflow ' + node.textContent.slice(0, 20))
+      if (errors.length) log.innerText += w + path + errors.join(' ') + '\n'
+    }
+    log.innerText += w + ' done\n'
+  }
+}
+const review = new URLSearchParams(location.search)
+if (paths.includes(review.get('page'))) {
+  frame.width = Math.max(320, Math.min(1920, Number(review.get('w')) || 390))
+  frame.src = review.get('page')
+} else run().catch((e) => (log.innerText += e.message + e.stack))

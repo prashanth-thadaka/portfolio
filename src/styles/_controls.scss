@@ -1,0 +1,72 @@
+// Shared navigation, actions, feedback and form controls.
+.navActions,.mobileLinks a,.roleList button,
+#basketItems li,.helpActions {display:flex;align-items:center;gap:10px}
+.navActions{margin-left:0;flex-shrink:0}
+.basket,.danger{display:grid;place-items:center;width:44px;height:44px;border-radius:var(--control);position:relative}
+.basket .ico{width:22px;height:22px}
+.basket:hover,.burger:hover,#close:hover{background:var(--pale);color:var(--blue-text)}
+.basket span{position:absolute;right:0;top:0;min-width:18px;background:var(--blue);color:white;font-size:.76rem;border-radius:99px;font-weight:600}
+#basketItems{margin-block:20px}
+#basketItems li{justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);font-weight:570}
+:is(.btn,.link,.picks button,.roleList button,.danger,.basket):disabled{cursor:not-allowed;box-shadow:none;transform:none}
+.link:disabled{color:#5b6981;text-decoration:none}
+.btn[aria-busy=true]{cursor:progress}
+.btn[aria-busy=true] .ico{display:none}
+.btn[aria-busy=true]:before{content:'';width:18px;height:18px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .65s linear infinite}
+:is(button,a):focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+
+#toast:not(:empty){
+ position:fixed;z-index:40;bottom:22px;left:50%;translate:-50% 0;padding:14px 22px;
+ color:white;background:var(--navy);border-radius:14px;font-weight:570;box-shadow:var(--shadow);
+ width:max-content;max-width:90%;animation:open var(--action);pointer-events:none
+}
+.dialogHead{z-index:5}
+.dialogHead h2{line-height:1.2}
+.invalid:empty{display:none}
+.fields [aria-invalid=true]{box-shadow:0 0 0 2px #fee2e2}
+#panelBody .enquiry{margin-top:0}
+#thanks .btn{margin-top:24px}
+#copied:not(:empty){margin-top:16px;color:var(--blue-text)}
+.picker{min-width:0;position:relative;align-self:start}
+.picker.choosing{z-index:4}
+.pickFace{position:relative}
+.pickFace .ico{position:absolute;right:14px;top:calc(50% + 4px);translate:0 -50%;pointer-events:none;width:18px;height:18px;color:var(--secondary);transition:rotate var(--action)}
+.picker.choosing .ico{rotate:180deg}
+.fields .pickFace input{
+ cursor:pointer;padding-right:42px;border-color:#b1c3db;font-size:1rem;text-overflow:ellipsis;
+ background:white;box-shadow:0 2px 5px #15285b08
+}
+.fields .pickFace input:focus,.picker.choosing input{border-color:var(--blue);outline:3px solid #2769de2e}
+.fields .pickFace input:hover{border-color:var(--blue)}
+.fields .pickFace input:not([readonly]){cursor:text}
+.pickPop{
+ position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:4;background:white;
+ border-radius:14px;padding:5px;box-shadow:var(--high);border:1px solid #c4d4eb;animation:open var(--action)
+}
+.pickPop.above{top:auto;bottom:calc(100% - var(--pick-offset,20px))}
+.pickPop ul{overflow:auto;position:relative;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#b3c3da transparent}
+.pickPop li,.noChoices{position:relative;border-radius:9px;padding:12px 37px 12px 13px;font-size:.94rem;font-weight:500;line-height:1.4;min-height:44px}
+.pickPop li{cursor:pointer}
+.pickPop li.marked,.pickPop li:hover{background:var(--pale);color:var(--blue-text)}
+.pickPop li.marked{box-shadow:inset 0 0 0 1px #adc6f9}
+.pickPop li[aria-selected=true]{font-weight:600;color:var(--blue-text)}
+.pickPop li[aria-selected=true]:after{content:'';position:absolute;right:14px;top:50%;width:18px;height:18px;translate:0 -50%;background:var(--blue);border-radius:50%;color:white;content:"✓";font-size:.78rem;font-weight:600;text-align:center;line-height:18px}
+.fields .picker+.picker,.fields .picker{max-width:100%}
+.saveItem{margin-top:12px;font-size:.91rem;min-height:42px}
+.saveItem.saved{color:#057562}.dark .saveItem{color:#c5e9ff}
+.helpActions{flex-wrap:wrap}
+.legal{font-size:.875rem}
+@media(max-width:650px){
+ .utility .wrap>div:last-child a:first-child{display:flex}
+ .utility .wrap>div:first-child a:nth-child(2){display:none}
+ .utility .wrap>div{gap:4px}
+ .utility .wrap a{gap:5px;font-size:.79rem}
+ .picker input{scroll-margin-block:100px}
+ .fields input,.fields textarea{font-size:1rem}
+ .helpActions .btn{width:100%}
+}
+@media(max-width:359px){
+ .utility .wrap a{font-size:.756rem}
+}
+
+

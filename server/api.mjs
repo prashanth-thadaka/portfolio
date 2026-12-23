@@ -1,0 +1,218 @@
+// All money is stored in paise. Only an owner can post a quotation or record an external payout.
+const enc = (s) => new TextEncoder().encode(s)
+const hex = (buf) => Array.from(new Uint8Array(buf), (x) => x.toString(16).padStart(2, '0')).join('')
+const key = (n = 32) => hex(crypto.getRandomValues(new Uint8Array(n)))
+const digest = async (s) => hex(await crypto.subtle.digest('SHA-256', enc(s)))
+async function passwordHash(text, salt) {
+  const secret = await crypto.subtle.importKey('raw', enc(text), 'PBKDF2', false, ['deriveBits'])
+  return hex(
+    await crypto.subtle.deriveBits(
+      { name: 'PBKDF2', hash: 'SHA-256', salt: enc(salt), iterations: 100000 },
+      secret,
+      256,
+    ),
+  )
+}
+const commission = (paise) => Math.floor((paise * 30 + 50) / 100)
+const stages = {
+  Submitted: ['Contacted', 'Quoted', 'Closed'],
+  Contacted: ['Quoted', 'Closed'],
+  Quoted: ['Quoted', 'Approved', 'Closed'],
+  Approved: ['Paid'],
+  Paid: [],
+  Closed: [],
+}
+const services = [
+  'Website design',
+  'Hosting',
+  'Domain services',
+  'Software development',
+  'SEO & marketing',
+  'Branding',
+  'AI & automation',
+  'Email & security',
+  'Other',
+]
+const reply = (payload, status = 200, cookie) =>
+  Response.json(payload, {
+    status,
+    headers: { 'Cache-Control': 'no-store', ...(cookie ? { 'Set-Cookie': cookie } : {}) },
+  })
+const fail = (error, status = 400) => reply({ error }, status)
+const text = (v, max, min = 1) =>
+  typeof v === 'string' && v.trim().length >= min && v.trim().length <= max ? v.trim() : ''
+const email = (v) => {
+  const addr = text(v, 140).toLowerCase()
+  return /^[a-z0-9._+-]+@[a-z0-9-]+\.test$/.test(addr) ? addr : ''
+}
+function decorate(row) {
+  const trail = JSON.parse(row.history).sort((a, b) => b.revision - a.revision)
+  const current = trail[0] || { stage: 'Submitted', revision: 0, quote: 0, created: row.submitted }
+  delete row.history
+  return { ...row, ...current, commission: commission(current.quote), trail }
+}
+export async function handle(request, env) {
+  const url = new URL(request.url),
+    op = url.pathname.split('/').at(-1)
+  if (
+    request.method !== 'POST' ||
+    !request.headers.get('content-type')?.startsWith('application/json') ||
+    (request.headers.get('origin') && request.headers.get('origin') !== url.origin) ||
+    request.headers.get('sec-fetch-site') === 'cross-site'
+  )
+    return fail('Invalid request.', 403)
+  if (+request.headers.get('content-length') > 6000) return fail('Shorten the message.')
+  const data = await request.json().catch(() => null)
+  if (!data || typeof data !== 'object') return fail('Check the form.')
+  const db = env.DB,
+    q = (sql, ...args) => db.prepare(sql).bind(...args),
+    now = Date.now()
+  const token = await digest(
+    request.headers.get('cookie')?.match(/(?:^|;\s*)vhPartner=([a-f0-9]{64})\b/)?.[1] || '',
+  )
+  const cookie = (v) =>
+    `vhPartner=${v}; Path=/; Max-Age=${v ? 43200 : 0}; SameSite=Lax; HttpOnly${url.protocol === 'https:' ? '; Secure' : ''}`
+  const viewer = await q(
+    'SELECT id,name,email,created FROM partners JOIN sessions ON id=partner WHERE expires>? AND token=?',
+    now,
+    token,
+  ).first()
+  if (['register', 'login', 'recover'].includes(op)) {
+    const loginId =
+      op === 'login' && /^VH-[A-Fa-f0-9]{12}$/i.test(data.email) ? data.email.toUpperCase() : null
+    const addr = loginId || email(data.email)
+    if (!addr) return fail('Use a fictional address such as alex@example.test.')
+    if (typeof data.password !== 'string' || data.password.length < 12 || data.password.length > 128)
+      return fail('Use a test password of 12 to 128 characters.')
+    const slot = Math.floor(now / 600000)
+    const bucket = await digest([request.headers.get('cf-connecting-ip') || 'local', addr, slot].join('|'))
+    const rate = await q(
+      'INSERT INTO attempts VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET counter=counter+1 RETURNING counter',
+      bucket,
+      now + 600000,
+    ).first()
+    if (rate.counter > 12) return fail('Too many attempts. Try again in ten minutes.', 429)
+    const member = await q(
+      loginId ? 'SELECT * FROM partners WHERE id=?' : 'SELECT * FROM partners WHERE email=?',
+      addr,
+    ).first()
+    const id = member?.id || 'VH-' + key(6).toUpperCase()
+    const pw = await passwordHash(data.password, id)
+    let recovery
+    if (op === 'login') {
+      if (data.admin === true && (!member || member.id !== env.OWNER_PARTNER_ID || member.password_hash !== pw))
+        return fail('Check your owner ID and password. Admin access is restricted to the site owner.', 403)
+      if (!member || member.password_hash !== pw) return fail('Check your email and password.', 401)
+    } else {
+      recovery = key(16)
+      const proof = await digest(recovery)
+      if (op === 'register') {
+        if (!text(data.name, 64, 2)) return fail('Enter your name.')
+        if (member) return fail('This address is registered. Please sign in.', 409)
+        const result = await q(
+          'INSERT OR IGNORE INTO partners VALUES(?,?,?,?,?,?)',
+          id,
+          data.name.trim(),
+          addr,
+          pw,
+          proof,
+          now,
+        ).run()
+        if (!result.meta.changes) return fail('That account could not be created. Try signing in.', 409)
+      } else {
+        const old = await digest(text(data.recovery, 32, 32))
+        if (!member || old !== member.recovery_hash) return fail('Check the email and recovery key.')
+        const updated = await q(
+          'UPDATE partners SET password_hash=?,recovery_hash=? WHERE id=? AND recovery_hash=?',
+          pw,
+          proof,
+          id,
+          old,
+        ).run()
+        if (!updated.meta.changes) return fail('Recovery key has already been used.')
+        await q('DELETE FROM sessions WHERE partner=?', id).run()
+      }
+    }
+    const sid = key()
+    await db.batch([
+      q('DELETE FROM sessions WHERE expires<=? OR token=?', now, token),
+      q('DELETE FROM attempts WHERE expires<=?', now),
+      q('INSERT INTO sessions VALUES(?,?,?)', await digest(sid), id, now + 43200000),
+    ])
+    return reply({ id, recovery }, 200, cookie(sid))
+  }
+  if (op === 'logout') {
+    await q('DELETE FROM sessions WHERE token=?', token).run()
+    return reply({}, 200, cookie(''))
+  }
+  if (!viewer)
+    return op === 'dashboard' ? reply({ user: null }) : fail('Your session ended. Sign in again.', 401)
+  const owner = viewer.id === env.OWNER_PARTNER_ID
+  if (op === 'dashboard') {
+    const management = owner && data.manage === true
+    const sql = `SELECT leads.*,partners.name AS referrer,
+ (SELECT json_group_array(json_object('stage',stage,'revision',revision,'quote',quote,'created',created,'note',note,'receipt',receipt)) FROM events WHERE lead=leads.id) AS history
+ FROM leads JOIN partners ON leads.partner=partners.id ${management ? '' : 'WHERE partner=?'} ORDER BY submitted DESC`
+    const { results } = await q(sql, ...(management ? [] : [viewer.id])).all()
+    return reply({ user: { ...viewer, owner }, leads: results.map(decorate), services, management })
+  }
+  if (op === 'submit') {
+    const client = text(data.client, 90, 2),
+      brief = text(data.brief, 800, 10),
+      addr = email(data.email)
+    if (
+      !client ||
+      !brief ||
+      !services.includes(data.service) ||
+      !addr ||
+      addr === viewer.email ||
+      data.consent !== true
+    )
+      return fail('Check the client name, separate .test address, service, project details and permission.')
+    const id = 'L-' + key(5).toUpperCase()
+    const added = await q(
+      'INSERT OR IGNORE INTO leads VALUES(?,?,?,?,?,?,?)',
+      id,
+      viewer.id,
+      client,
+      addr,
+      data.service,
+      brief,
+      now,
+    ).run()
+    if (!added.meta.changes)
+      return fail('That client and service have already been referred. Contact support for help.', 409)
+    return reply({ id }, 201)
+  }
+  if (op !== 'update' || !owner) return fail('Owner access required.', 403)
+  const lead = await q('SELECT id FROM leads WHERE id=?', text(data.id, 20)).first()
+  if (!lead) return fail('Lead not found.', 404)
+  const before = (await q(
+    'SELECT revision,stage,quote FROM events WHERE lead=? ORDER BY revision DESC LIMIT 1',
+    lead.id,
+  ).first()) || { revision: 0, stage: 'Submitted', quote: 0 }
+  const stage = data.stage
+  if (before.revision !== data.revision || !stages[before.stage].includes(stage))
+    return fail('This lead changed or the transition is unavailable. Refresh and review.', 409)
+  const amount = stage === 'Quoted' ? data.quote : before.quote
+  if (stage === 'Quoted' && (!Number.isSafeInteger(amount) || amount < 100 || amount > 10000000000))
+    return fail('Enter a valid quotation in INR.')
+  const note = text(data.note, 280)
+  if (!note) return fail('Add a short update for the partner.')
+  const receipt = stage === 'Paid' ? text(data.receipt, 64, 3).toUpperCase() : null
+  if (stage === 'Paid' && (!receipt || !/^[-A-Z0-9_/]+$/.test(receipt)))
+    return fail('Add a payment reference using letters, digits, dashes or slashes.')
+  const change = await q(
+    'INSERT OR IGNORE INTO events VALUES(?,?,?,?,?,?,?,?)',
+    lead.id,
+    before.revision + 1,
+    stage,
+    amount,
+    note,
+    receipt,
+    viewer.id,
+    now,
+  ).run()
+  if (!change.meta.changes) return fail('Check the payment reference or refresh to see newer changes.', 409)
+  return reply({ stage, commission: commission(amount) })
+}

@@ -1,0 +1,146 @@
+// Page tools
+.suffixGuide,.workload,.sectorNav,.viewWindow,.pitch,.timeFace{border-radius:24px;padding:clamp(22px,3.5vw,54px)}
+.suffixGuide{margin-top:var(--section);background:linear-gradient(105deg,#eef5ff,#e2fbfa)}
+.suffixGuide h2,.workload h2,.sectorNav h2,.handoff h2,.pitch h2,.tour h2,.community h2,.brandRoutes h2{font-size:clamp(1.75rem,2.6vw,2.5rem)}
+.suffixRow,.machines,.mapFlow,.sectorNav nav,.readingPaths{display:grid;gap:16px;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:28px}
+.suffixRow{grid-template-columns:repeat(5,minmax(0,1fr))}
+.suffixRow button,.machines button,.mapFlow button,.sectorNav nav a,.readingPaths a{border:1px solid #d1e1f3;border-radius:16px;background:white;display:flex;align-items:flex-start;flex-direction:column;gap:10px;padding:22px;text-align:left}
+.suffixRow button:hover,.machines button:hover,.sectorNav nav a:hover,.readingPaths a:hover{border-color:#78a8f8;}
+.suffixRow .ico,.machines .ico,.sectorNav nav .ico{color:var(--blue-text);width:25px;height:25px}
+.suffixRow b,.machines b,.readingPaths strong{font:600 1.28rem var(--heading);color:var(--navy);letter-spacing:-.03em}
+.suffixRow b{font-size:1.65rem}
+.suffixRow span,.machines span{color:#465973;font-size:.94rem}
+.suffixRow [aria-pressed=true],.machines [aria-pressed=true]{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue);background:#f7fbff}
+.suffixTip,.machineFoot,.inboxes>div,.swatches,.mapFlow button,.businessCard,.tour,.quickTopics>div,.quickTopics button,.faqTags,.faqTags button,.journeySteps summary,.routeLink,.snippet>div,.readingPaths span,.readingPaths small{display:flex;align-items:center;gap:12px}
+.suffixTip,.machineFoot,.tour{justify-content:space-between;gap:22px;margin-top:24px}
+.suffixTip a,.machineFoot a{flex-shrink:0}
+.workload{background:linear-gradient(126deg,#0c1b42,#13336e);color:white;margin-bottom:var(--section)}
+.workload h2{color:white}
+.workload .eyebrow{color:#93dbff}
+.workload p{color:#e4efff}
+.machines button{position:relative}
+.machines .ico:last-child{position:absolute;right:16px;top:18px;opacity:0}
+.machines [aria-pressed=true]{background:#def6ff;border-color:#64daff;box-shadow:0 0 0 2px #64daff}
+.machines [aria-pressed=true] .ico:last-child{opacity:1}
+.machineFoot p{font-size:.95rem}
+.mailPreview .inboxes>div{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px}
+.inboxes b,.snippet,.businessCard strong,.starterNote p{overflow-wrap:anywhere}
+.handover{background:radial-gradient(70% 170% at 90% 0,#234eb0,transparent),#0b1d46}
+.handover .eyebrow{color:#93dfff}
+.mapFlow{grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;margin:32px 0}
+.mapFlow button{position:relative;color:white;background:#ffffff0f;border-color:#8bc8fd70;padding:20px;flex-direction:row;text-align:left;font-weight:600}
+.mapFlow button:not(:first-child):before{content:'';position:absolute;width:24px;background:#66daff8c;height:2px;right:calc(100% + 1px);top:50%}
+.mapFlow [aria-pressed=true],.mapFlow button:hover{color:var(--navy);background:#e0f8ff}
+.mapResult>div{border-left:3px solid #71e4fe;padding-left:22px;animation:open var(--card)}
+.mapResult p{margin-top:8px}
+.searchPreview{background:linear-gradient(145deg,#eff9ff,#f0fcf8)}
+.snippet{background:white;border-radius:18px;box-shadow:var(--shadow);padding:clamp(20px,3vw,36px)}
+.snippet>div{font-size:.96rem;color:#455771}
+.snippet h3{color:#2342b5;font:520 1.36rem/1.4 var(--body);letter-spacing:-.02em;margin-top:16px}
+.snippet p{margin-top:8px}
+.colourLab{background:radial-gradient(ellipse at top right,#eedfff,transparent 61%),#f8faff}
+.swatches,.quickTopics>div,.faqTags{flex-wrap:wrap;margin-top:18px;gap:10px}
+.swatches button,.quickTopics button,.faqTags button{display:inline-flex;align-items:center;gap:7px;padding:9px 12px;min-height:42px;background:white;border-radius:10px;border:1px solid #c5d3ea;font-size:.9rem;font-weight:560;color:#263e61}
+.tone0{--toneA:#07357a;--toneB:#2058d1;--toneC:#65e7ef}
+.tone1{--toneA:#053e35;--toneB:#057055;--toneC:#b1f8ad}
+.tone2{--toneA:#390c53;--toneB:#82348e;--toneC:#f7b7f3}
+.tone3{--toneA:#712139;--toneB:#b33533;--toneC:#ffd47a}
+.swatches button span{width:15px;height:15px;background:var(--toneB);border-radius:50%}
+.swatches [aria-pressed=true],.quickTopics [aria-pressed=true],.swatches button:hover,.faqTags button:hover,.quickTopics button:hover{border-color:var(--blue);color:var(--blue-text);background:var(--pale)}
+.brandBoard{padding:6%;max-width:530px;margin:auto}
+.businessCard{background:radial-gradient(circle at 97% 125%,var(--toneC) 0 19%,transparent 19.3%),radial-gradient(circle at 97% 125%,#ffffff18 0 32%,transparent 32.3%),linear-gradient(124deg,var(--toneA),var(--toneB));color:white;flex-direction:column;align-items:start;justify-content:space-between;aspect-ratio:1.8;padding:8%;border-radius:16px;box-shadow:0 24px 60px #242b6740;transform:rotate(-5deg)}
+.businessCard strong{font:600 clamp(1.35rem,2.3vw,2.15rem)/1.2 var(--heading);letter-spacing:-.03em}
+.businessCard .ico{color:var(--toneC);width:32px;height:32px}
+.brandColours{display:flex;width:80%;margin:32px auto 0;overflow:hidden;border-radius:10px}
+.brandColours i{height:28px;flex:1;background:var(--toneA)}
+.brandColours i:nth-child(2){background:var(--toneB)}.brandColours i:last-child{background:var(--toneC)}
+.timeFace{color:white;background:radial-gradient(ellipse at right bottom,#24489b,transparent),#101b4d}
+.timeFace>.ico{width:38px;height:38px;color:#8df3eb}
+.timeFace output{font:600 clamp(1.62rem,2.5vw,2.35rem)/1.3 var(--heading);letter-spacing:-.04em;display:block;margin:24px 0 10px}
+.timeFace p{color:#c3dffa}
+.sectorNav{background:#f2f7ff}
+.industriesNav{margin-top:var(--section)}
+.sectorNav nav a{align-items:center;flex-direction:row;font-weight:570;gap:12px;padding:18px}
+.sectorNav nav a:hover,.routeLink:hover{color:var(--blue-text)}
+.starterNote{margin-bottom:22px}
+#noteDraft{border-radius:16px;padding:16px 20px;margin-top:12px;background:var(--pale);animation:open var(--card)}
+#noteDraft p{font-size:.95rem;margin-bottom:12px}
+.handoff,.brandRoutes,.caseView,.pitch,.community{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,6vw,98px);align-items:center}
+.handoff{border-top:1px solid var(--border)}
+.handoff .benefits{margin:0}
+.brandRoutes{background:linear-gradient(120deg,#eff5ff,#e8fcf8);padding-inline:5%;border-radius:26px}
+.routeLink{padding-block:18px;border-bottom:1px solid #bacfda;font-weight:600;font-size:1.03rem}
+.routeLink .ico{color:var(--blue-text)}.routeLink span{margin-left:auto;color:#056a66;font-size:.91rem}
+.routeLink:last-child{border:none}
+.tour{margin-top:var(--section);border-bottom:1px solid #c8d8ef;padding-bottom:36px}
+.tour .picks{flex:none}
+.caseView{grid-template-columns:minmax(0,4fr) minmax(0,6fr);margin-block:var(--section)}
+.viewIntro .picks{margin-top:22px}
+.viewWindow{padding:6%;background:radial-gradient(circle at top left,#b8ccff,transparent),linear-gradient(140deg,#deebff,#d5eaff);display:grid;place-items:center;min-height:310px}
+#caseCapture{width:100%;height:auto;box-shadow:0 16px 40px #1646aa24;border-radius:10px}
+#caseCapture.isPhone{width:min(47%,195px);border:5px solid var(--navy);border-radius:24px;animation:open var(--card)}
+.pitch{background:linear-gradient(112deg,#f6f4ff,#e6efff);margin-top:var(--section)}
+.quickTopics{margin:18px 0 24px}
+.quickTopics p{font-size:.92rem}
+.quickTopics>div{margin-top:10px;gap:6px}
+.quickTopics button{font-size:.875rem;padding-inline:10px}
+.faqTags{margin-top:30px}
+.faqTags strong{font-size:.94rem;margin-right:6px}
+.faqTags .ico{color:var(--blue-text)}
+.readingPaths{position:relative;margin-top:-34px}
+.readingPaths a{padding:clamp(20px,2.2vw,32px);gap:22px;box-shadow:var(--small)}
+.readingPaths span,.readingPaths small{color:var(--blue-text);font-size:.95rem;font-weight:590}
+.readingPaths span .ico{width:38px;height:38px;border-radius:10px;padding:8px;background:#e8f3ff}
+.readingPaths a:nth-child(2) span{color:#5d379c}.readingPaths a:nth-child(2) span .ico{background:#f6ebff}
+.readingPaths a:nth-child(3) span{color:#00645d}.readingPaths a:nth-child(3) span .ico{background:#e3f9ed}
+.readingPaths small{margin-top:auto;font-size:.9rem}
+.page-blog .library{margin-top:44px}
+.community{padding-bottom:0}
+.page-impact .community{grid-template-columns:1.15fr 1fr}
+.page-impact .journeySteps{order:-1}
+.journeySteps details{border-bottom:1px solid #cbd8eb}
+.journeySteps summary{cursor:pointer;list-style:none;font:600 1.14rem/1.4 var(--heading);padding-block:20px;color:var(--navy)}
+.journeySteps summary .ico{color:var(--blue-text)}
+.journeySteps summary .ico:last-child{margin-left:auto;transition:transform var(--card)}
+.journeySteps [open] summary .ico:last-child{transform:rotate(45deg)}
+.journeySteps p{animation:open var(--card)}
+.journeySteps .link{margin:12px 0 20px}
+@media(max-width:1080px){
+ .tour{align-items:start;flex-direction:column}
+ .suffixRow button,.machines button{padding:16px}
+ .suffixRow{gap:9px}
+ .mapFlow button{padding:16px 12px}
+ .mapFlow{gap:14px}.mapFlow button:not(:first-child):before{width:14px}
+}
+@media(max-width:900px){
+ .sectorNav nav{grid-template-columns:1fr 1fr}
+ .mapFlow button{flex-direction:column;align-items:start}
+ .suffixRow span{font-size:.875rem}
+ .suffixTip,.machineFoot{align-items:flex-start;flex-direction:column}
+ .machines button{padding:20px 14px}
+ .brandRoutes,.caseView,.pitch,.handoff,.community,.page-impact .community{grid-template-columns:minmax(0,1fr)}
+ .page-impact .journeySteps{order:initial}
+ .viewWindow{max-width:680px;width:100%;justify-self:center}
+}
+@media(max-width:740px){
+ .suffixRow,.machines,.mapFlow,.sectorNav nav,.readingPaths{grid-template-columns:1fr;gap:10px}
+ .suffixRow button,.machines button{display:grid;align-items:center;grid-template-columns:auto 1fr;column-gap:16px;row-gap:3px;padding:12px 16px}
+ .suffixRow b,.machines b{font-size:1.14rem}
+ .suffixRow span,.machines span{grid-column:2}
+ .machines button{padding-right:46px}
+ .suffixRow .ico,.machines .ico:first-child{grid-row:1/3}
+ .mapFlow button{align-items:center;flex-direction:row;gap:14px;padding:16px}
+ .mapFlow button:not(:first-child):before{left:26px;top:auto;bottom:calc(100% + 1px);width:2px;height:10px}
+ .readingPaths a{gap:10px}
+ .tour .picks{width:100%}
+ .routeLink{flex-wrap:wrap;font-size:.95rem}
+ .contactPage .quickTopics>div{display:grid;grid-template-columns:1fr 1fr}
+ .quickTopics button{padding-inline:6px;font-size:.86rem;justify-content:center}
+ .mailPreview .inboxes>div{grid-template-columns:auto minmax(0,1fr)}
+ .inboxes span{grid-column:2}
+ .sectorNav nav a{font-size:.95rem}
+ .viewWindow{min-height:180px}
+ .businessCard{padding:8% 6%}
+ .community h2{font-size:1.72rem}
+ .swatches button,.faqTags button{min-height:44px}
+}

@@ -1,0 +1,128 @@
+// Scene geometry is independent of the surrounding layout.
+.vx-scene {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 660px;
+  overflow: visible;
+  pointer-events: none;
+  font-family: var(--body);
+}
+.vx-packet {
+  stroke-dasharray: 0.011 0.989;
+}
+.vx-scene text {
+  font-family: var(--body);
+  letter-spacing: -0.015em;
+}
+.vx-small {
+  width: 128px;
+  margin: 0 0 12px;
+}
+.pricingHeading .vx-small {
+  width: 138px;
+  margin: 0 auto 10px;
+}
+.vx-policy {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.vx-policy .vx-small {
+  width: min(24%, 155px);
+  flex: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .vx-trace {
+    stroke-dasharray: 1;
+    animation:
+      vx-draw 1.45s var(--ease) both,
+      vx-breathe 5.4s ease-in-out 1.45s infinite;
+  }
+  .vx-current {
+    stroke-dasharray: 0.64 0.36;
+    animation: vx-flow 12s linear infinite;
+  }
+  .vx-packet {
+    stroke-dasharray: 0.011 0.989;
+    animation: vx-flow 6s linear infinite;
+  }
+  .vx-reveal {
+    animation: vx-float 6.4s ease-in-out infinite;
+  }
+  .vx-reveal:nth-of-type(2n) {
+    animation-delay: -2.8s;
+  }
+  .vx-led {
+    animation: vx-breathe 2.8s ease-in-out infinite;
+  }
+  .vx-led:nth-of-type(2n) {
+    animation-delay: -1.2s;
+  }
+  .vx-blade {
+    animation: vx-lift 5.8s ease-in-out infinite;
+  }
+  .vx-blade1 {
+    animation-delay: -0.6s;
+  }
+  .vx-blade2 {
+    animation-delay: -1.2s;
+  }
+  @keyframes vx-draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  @keyframes vx-flow {
+    to {
+      stroke-dashoffset: -1;
+    }
+  }
+  @keyframes vx-lift {
+    50% {
+      transform: translateY(-9px);
+    }
+  }
+  @keyframes vx-float {
+    0%,
+    100% {
+      transform: translateY(2px);
+    }
+    50% {
+      transform: translateY(-5px);
+    }
+  }
+  @keyframes vx-breathe {
+    50% {
+      opacity: 0.54;
+    }
+  }
+  .art-away * {
+    animation-play-state: paused !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vx-packet {
+    display: none;
+  }
+}
+@media (max-width: 800px) {
+  .vx-banner .exhibit,
+  .coverBody > .vx-scene {
+    max-width: 475px;
+    margin: auto;
+  }
+  .vx-policy {
+    gap: 8px;
+  }
+  .vx-policy .vx-small {
+    width: 19%;
+  }
+  .vx-small {
+    width: 104px;
+  }
+}

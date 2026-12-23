@@ -1,0 +1,68 @@
+"""Check relative routes, local media, anchors, SVG references and metadata with Python 3."""
+from pathlib import Path
+from html.parser import HTMLParser
+from urllib.parse import urlsplit
+from collections import Counter
+import json,re,gzip
+class Parse(HTMLParser):
+ def __init__(self,p):
+  super().__init__()
+  self.src=p.read_text()
+  self.ids=[]
+  self.links=[]
+  self.h1=0
+  self.meta={}
+  self.aria=[]
+  self.feed(self.src)
+  self.aria+=re.findall(r'url\(#([A-Za-z][\w:-]*)\)',self.src)
+ def handle_starttag(self,t,a):
+  d=dict(a)
+  if 'id' in d:self.ids.append(d['id'])
+  if t=='meta':self.meta[d.get('name',d.get('property'))]=d.get('content')
+  if t=='h1':self.h1+=1
+  for k in ['aria-labelledby','aria-controls','aria-describedby']:
+   if k in d:self.aria+=d[k].split()
+  if t=='img':assert 'alt' in d and 'width' in d and 'height' in d
+  for k in ['src','href']:
+   if k in d:self.links.append(d[k])
+  if 'srcset' in d:self.links.extend(u.strip().split(' ')[0] for u in d['srcset'].split(','))
+def check(folder):
+ root=Path(folder).resolve()
+ pages={p:Parse(p) for p in root.rglob('*.html') if p.name!='qa.html'}
+ errors=[];count=0;weights={};titles=[];descriptions=[]
+ for p,html in pages.items():
+  local=str(p.relative_to(root));total=p.stat().st_size;assets=set()
+  assert html.h1==1 and html.meta['description'] and html.meta['og:image'] and 'rel="canonical"' in html.src
+  titles.append(re.search('<title>(.*?)</title>',html.src)[1]);descriptions.append(html.meta['description'])
+  json.loads(re.search('<script type="application/ld\\+json">(.*?)</script>',html.src)[1])
+  if folder in ['dist','build/offline'] or p.name=='404.html':assert 'noindex' in html.meta['robots']
+  elif 'class="page-dashboard ' in html.src:assert 'noindex' in html.meta['robots']
+  else:assert 'noindex' not in html.meta['robots'] and 'Policy drafts' not in html.src
+  for id,n in Counter(html.ids).items():
+   if n>1:errors.append((local,'duplicate',id))
+  for ref in html.aria:
+   if ref not in html.ids:errors.append((local,'aria/svg',ref))
+  for u in html.links:
+   r=urlsplit(u)
+   if r.scheme:continue
+   if r.path.startswith('/'):assert p.name=='404.html' and folder!='build/offline'
+   target=(root/r.path.lstrip('/') if r.path.startswith('/') else (p.parent/r.path if r.path else p)).resolve()
+   if target.is_dir():target=target/'index.html'
+   count+=1
+   if target in pages and 'class="page-dashboard ' in pages[target].src and r.fragment in ('join','recover','login','new','manage'):
+    # These entry points are rendered by the partner router.
+    assert ('#'+r.fragment) in (root/'assets/partner.js').read_text()
+    continue
+   if not target.is_file() or (r.fragment and (target not in pages or r.fragment not in pages[target].ids)):errors.append((local,'broken',u))
+   elif target not in pages and target not in assets:assets.add(target);total+=target.stat().st_size
+  weights[local]=total
+ assert len(set(titles))==len(set(descriptions))==len(pages)
+ print(folder,len(pages),'documents',count,'references','raw upper bound',max(weights.values()),'bytes',len(errors),'issues')
+ if errors:print(errors[:12])
+ return len(errors)
+if __name__=='__main__':
+ import sys
+ errors=sum(check(p) for p in (sys.argv[1:] or ['dist']))
+ for f in ['main.js','site.css']:
+  b=Path('dist/assets/'+f).read_bytes();print(f,len(b),'bytes, gzip',len(gzip.compress(b)))
+ assert not errors

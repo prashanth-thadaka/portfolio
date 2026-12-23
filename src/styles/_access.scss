@@ -1,0 +1,452 @@
+// Account and referral experiences share this ink surface.
+$ink-surface:
+  radial-gradient(ellipse 90% 110% at 105% 84%, #067aa58a, transparent 68%),
+  linear-gradient(128deg, #091d47 5%, #143e9a 76%, #1654c7);
+.currents.vx-scene {
+  max-width: none;
+  overflow: hidden;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: #91daff;
+  opacity: 0.2;
+  z-index: -1;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .currents g {
+    animation: tidalShift 12s ease-in-out infinite alternate;
+  }
+  @keyframes tidalShift {
+    to {
+      transform: translate(-19px, -13px);
+      opacity: 0.67;
+    }
+  }
+}
+.accessHub,
+.portal:has(.pAuth) {
+  background:
+    radial-gradient(ellipse at 16% 45%, #e0edff 0, transparent 55%),
+    radial-gradient(ellipse at 94% 12%, #e2f8ff, transparent 50%), #f6f9ff;
+  padding: clamp(48px, 5vw, 80px) 0;
+}
+.accessHub .wrap {
+  max-width: 1136px;
+}
+.accessTitle {
+  text-align: center;
+  margin-bottom: clamp(26px, 3.2vw, 44px);
+  h1 {
+    font: 730 clamp(1.85rem, 3.4vw, 3rem) / 1.15 var(--heading);
+    letter-spacing: -0.046em;
+  }
+  p {
+    font-size: 1.09rem;
+    margin-top: 12px;
+  }
+}
+.accessGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  article {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: clamp(22px, 2.4vw, 36px);
+    background: white;
+    border: 1px solid #dce5f4;
+    box-shadow: 0 16px 40px -26px #264b873d;
+    border-radius: 22px;
+  }
+  h2 {
+    font-size: 1.48rem;
+    font-weight: 700;
+    margin: 24px 0 12px;
+    letter-spacing: -0.035em;
+  }
+  p {
+    margin: 0 0 28px;
+    line-height: 1.6;
+  }
+  .btn {
+    width: 100%;
+    margin: auto 0 0;
+    padding-inline: 10px;
+    border-radius: 12px;
+    min-height: 48px;
+    font-size: 0.96rem;
+  }
+  article:first-child {
+    background: $ink-surface;
+    border-color: transparent;
+    background-origin: border-box;
+    box-shadow: 0 18px 42px -20px #13368859;
+    h2 {
+      color: white;
+    }
+    p {
+      color: #e2edff;
+    }
+    .roleBadge {
+      color: white;
+      background: #ffffff17;
+      border-color: #ffffff42;
+    }
+    .currents {
+      opacity: 0.21;
+      top: 12%;
+    }
+  }
+  article:last-child .roleBadge {
+    color: #007565;
+    background: #e4faf6;
+    border-color: #bee9e3;
+  }
+}
+.roleBadge {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: #edf4ff;
+  color: var(--blue);
+  border: 1px solid #d5e4ff;
+  .ico {
+    width: 27px;
+    height: 27px;
+  }
+}
+.accessInfo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 30px;
+  padding: clamp(20px, 3vw, 40px);
+  background: white;
+  border: 1px solid #b4cdf4;
+  border-radius: 18px;
+  margin: 22px 0 0;
+  h2 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1.2rem;
+  }
+  p {
+    margin: 10px 0 16px;
+  }
+  .link {
+    margin: 0;
+  }
+}
+#userAccess[aria-expanded='true'] .ico {
+  rotate: 180deg;
+}
+.accessHelp {
+  display: flex;
+  gap: 6px 32px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin: 28px 0 0;
+  .link {
+    font-size: 0.94rem;
+    padding-block: 10px;
+    margin: 0;
+  }
+}
+.portal:has(.pAuth) {
+  padding-block: clamp(30px, 4vw, 64px);
+}
+#portalContent:has(.pAuth) {
+  margin-top: 0;
+}
+.pAuth {
+  display: grid;
+  grid-template-columns: 46% minmax(0, 1fr);
+  max-width: 1024px;
+  margin: auto;
+  background: white;
+  border: 1px solid #d9e4f3;
+  border-radius: 26px;
+  overflow: hidden;
+  box-shadow: 0 20px 62px -25px #1c3e842d;
+}
+.passPane {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: $ink-surface;
+  padding: clamp(28px, 3.3vw, 56px);
+  color: white;
+  .currents {
+    height: 76%;
+    top: 5%;
+    opacity: 0.28;
+  }
+  .passBrand {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    font-weight: 600;
+    font-size: 1rem;
+  }
+  .passBrand .ico {
+    width: 24px;
+    height: 24px;
+  }
+  h2 {
+    font: 710 clamp(1.75rem, 2.65vw, 2.35rem) / 1.19 var(--heading);
+    letter-spacing: -0.04em;
+    color: white;
+    text-wrap: balance;
+  }
+  p {
+    color: #e4eeff;
+    margin: 14px 0 0;
+  }
+  a {
+    font-weight: 600;
+    margin-top: 22px;
+    color: white;
+    text-underline-offset: 5px;
+    text-decoration: underline;
+    text-decoration-color: #95bbff;
+  }
+  a:is(:hover, :focus-visible) {
+    text-decoration-color: white;
+    outline-color: white;
+  }
+}
+.passArt {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 335px;
+  align-self: center;
+  margin: 22px auto;
+  filter: drop-shadow(0 13px 14px #041b593d);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .passCheck {
+    animation: checkIn 0.54s var(--ease);
+    transform-origin: 282px 147px;
+  }
+  @keyframes checkIn {
+    0% {
+      transform: scale(0.5);
+      opacity: 0;
+    }
+    70% {
+      transform: scale(1.08);
+    }
+  }
+}
+#authPortal {
+  min-width: 0;
+  align-self: center;
+  padding: clamp(28px, 3.65vw, 58px);
+  h1 {
+    font: 720 clamp(1.7rem, 2.6vw, 2.15rem) / 1.2 var(--heading);
+    letter-spacing: -0.04em;
+  }
+  p {
+    margin: 9px 0 0;
+  }
+  .fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    margin-top: 25px;
+  }
+  label {
+    font-size: 0.93rem;
+    font-weight: 600;
+    color: #152845;
+  }
+  input {
+    display: block;
+    margin: 0;
+    font-size: 1rem;
+    padding-left: 44px;
+    border: 1px solid #bac9df;
+    height: 50px;
+    border-radius: 11px;
+  }
+  input:focus {
+    border-color: #2361d7;
+    outline: 3px solid #4884f51a;
+  }
+  input::placeholder {
+    color: #61728b;
+  }
+  .btn {
+    width: 100%;
+    border-radius: 12px;
+    margin: 22px 0 0;
+  }
+  a {
+    font-weight: 600;
+    color: var(--blue-text);
+  }
+  a:hover {
+    text-decoration: underline;
+  }
+}
+.authControl {
+  position: relative;
+  margin-top: 7px;
+  > .ico {
+    position: absolute;
+    left: 15px;
+    top: 15px;
+    width: 19px;
+    height: 20px;
+    color: #5b7292;
+  }
+  &:focus-within > .ico {
+    color: var(--blue);
+  }
+  #auth-password {
+    padding-right: 48px;
+  }
+}
+.showPassword {
+  position: absolute;
+  right: 3px;
+  top: 3px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: #4e6789;
+  border-radius: 9px;
+  &:hover {
+    color: var(--blue);
+    background: var(--pale);
+  }
+}
+.recoverLink {
+  display: block;
+  width: fit-content;
+  margin: 10px 0 0 auto;
+  font-size: 0.91rem;
+}
+.authLink {
+  text-align: center;
+  font-size: 0.94rem;
+  margin-top: 20px;
+}
+.authNotice {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  border-top: 1px solid var(--border);
+  padding-top: 18px;
+  margin-top: 24px;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: #4d627e;
+  .ico {
+    margin-top: 2px;
+    flex: none;
+    width: 17px;
+    height: 17px;
+  }
+}
+@media (max-width: 885px) {
+  .pAuth,
+  .accessHub .wrap {
+    max-width: 580px;
+  }
+  .pAuth,
+  .accessGrid,
+  .accessInfo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .passPane {
+    order: 2;
+    display: block;
+    padding: 24px;
+  }
+  .passPane .passBrand,
+  .passArt {
+    display: none;
+  }
+  .passPane h2 {
+    font-size: 1.4rem;
+  }
+  .passPane p,
+  .passPane a {
+    margin-top: 8px;
+  }
+  .passPane a {
+    display: inline-block;
+  }
+  .accessGrid {
+    gap: 14px;
+    article {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 12px 16px;
+      align-items: center;
+    }
+    h2 {
+      margin: 0;
+      font-size: 1.26rem;
+    }
+    p,
+    .btn {
+      grid-column: 1/-1;
+      margin: 0;
+    }
+    .roleBadge {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+    }
+    .roleBadge .ico {
+      width: 22px;
+      height: 22px;
+    }
+  }
+  .accessTitle p {
+    font-size: 1rem;
+  }
+  .accessHelp {
+    gap: 0 22px;
+  }
+}
+@media (max-width: 460px) {
+  .accessHub {
+    padding-block: 36px;
+  }
+  .accessGrid article,
+  #authPortal,
+  .passPane {
+    padding: 20px;
+  }
+  .accessTitle h1 {
+    font-size: 1.72rem;
+  }
+  .pAuth {
+    border-radius: 20px;
+  }
+  .authControl input {
+    font-size: 1rem;
+  }
+  .authLink {
+    font-size: 0.9rem;
+  }
+}

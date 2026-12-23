@@ -1,0 +1,32 @@
+import { DatabaseSync } from 'node:sqlite'
+import fs from 'node:fs'
+export function database(file = ':memory:') {
+  const db = new DatabaseSync(file)
+  if (!db.prepare("SELECT name FROM sqlite_master WHERE name='partners'").get())
+    db.exec(fs.readFileSync('drizzle/0000_partners.sql', 'utf8'))
+  return {
+    prepare(sql) {
+      const statement = db.prepare(sql)
+      return {
+        bind(...args) {
+          return {
+            first: () => statement.get(...args),
+            run: () => ({ meta: statement.run(...args) }),
+            all: () => ({ results: statement.all(...args) }),
+          }
+        },
+      }
+    },
+    batch(items) {
+      db.exec('BEGIN')
+      try {
+        const out = items.map((i) => i.run())
+        db.exec('COMMIT')
+        return out
+      } catch (e) {
+        db.exec('ROLLBACK')
+        throw e
+      }
+    },
+  }
+}

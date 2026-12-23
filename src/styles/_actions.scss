@@ -1,0 +1,108 @@
+// Controls use colour for interaction and keep their labels in place.
+:root {
+  --button-radius: 999px;
+  --button-ink: #112748;
+  --royal: #124ed8;
+  --button-shadow: 0 5px 14px -6px #123eb983, inset 0 1px 0 #ffffff42;
+  --hover-shadow: 0 5px 15px -6px #173b8145;
+}
+.btn,
+.link {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  font: 600 0.95rem/1.35 var(--body);
+  letter-spacing: -0.012em;
+}
+.btn {
+  min-height: 48px;
+  padding: 12px 23px;
+  border: 1px solid transparent;
+  border-radius: var(--button-radius);
+  text-align: center;
+  transition:
+    background-color 0.16s,
+    color 0.16s,
+    border-color 0.16s;
+}
+.btn > .ico {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.95;
+}
+.btn.primary {
+  color: white;
+  background: linear-gradient(112deg, #367bff55, #0827995e 95%) #164bd6;
+  --hover-shadow: 0 6px 17px -6px #1149c66b, inset 0 1px 0 #ffffff36;
+  border-color: #1543c6;
+  box-shadow: var(--button-shadow);
+}
+.btn.outline,
+.btn.white {
+  color: var(--button-ink);
+  background: white;
+  border-color: #b9cbe6;
+  box-shadow: 0 2px 4px #11376e0a;
+}
+.btn.white {
+  border-color: white;
+}
+.btn.ghost {
+  color: white;
+  border-color: #abc7ed;
+  background: transparent;
+}
+.btn.primary:not(:disabled):hover {
+  background-color: #0b3cb7;
+  border-color: #093db3;
+}
+.btn:is(.white, .outline):hover {
+  color: #0a429e;
+  border-color: #6487c3;
+  background-color: #f0f6ff;
+}
+.btn.ghost:hover {
+  background: #ffffff1c;
+  border-color: white;
+}
+.btn:not(:disabled):active {
+  box-shadow: inset 0 2px 5px #0a1a3830;
+}
+.btn:disabled,
+.btn.primary:disabled {
+  background: #e8edf5;
+  color: #465570;
+  border-color: #d4deed;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+.btn[aria-busy='true'] {
+  cursor: progress;
+}
+.link {
+  color: var(--blue-text);
+  align-self: flex-start;
+  min-height: 40px;
+}
+.link:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.btn:focus-visible {
+  outline-offset: 4px;
+  outline-width: 3px;
+}
+:is(.sumBoard, .reviewLane, .launchBox, .closing) {
+  --focus: #ffcf68;
+}
+.danger {
+  border: 1px solid #ffc7cb;
+  background: #fff6f6;
+  color: #a21429;
+}
+.danger:is(:hover, :focus-visible) {
+  color: white;
+  background: #aa1931;
+  border-color: #aa1931;
+}

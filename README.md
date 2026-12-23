@@ -1,38 +1,47 @@
-# Veehoster static website
+# Veehoster Studio v21
 
-A responsive HTML, CSS and JavaScript recreation of the supplied Veehoster landing-page reference. Includes all eleven page sections, local imagery and font files, custom hosting illustrations, pricing controls, project filters, domain-form validation, accessible dialogs and expandable FAQs.
+The header uses task-based menus. Domain lookup, guide search and lead filtering remain specific to their pages. The partner portal uses a Worker and a D1 database. Use the server and schema with the static pages to run the dashboard.
 
-## Run locally
+## Repository layout
 
-No package installation or build step is required. Extract the ZIP, open a terminal in the folder containing `index.html`, and run this command with Python 3 installed:
+The root contains a static preview of the 41 pages. For the partner portal and its API, run the local server below. The static files alone cannot handle sign-in, referral records or payments. The old single-page assets remain available for reference. Edit the source in `src/`, then rebuild. The build writes to `dist/`. Use `npm run refresh:static` to regenerate the root preview after editing source.
 
-```sh
-python3 -m http.server 3000 --bind 0.0.0.0
-```
+This repository excludes hosted project identifiers, secrets and databases. To deploy the Worker independently, configure a D1 binding named `DB`, apply the schema in `drizzle/` and deploy the generated `dist/server/index.js` with your hosting provider.
 
-The cloud checkout is located at `/workspace/portfolio`. Serve the repository root with any static web server for deployment. All assets are local; no API keys, credentials, databases or external font requests are needed.
+## Local review
 
-## Check
+Use Node 24. Run `npm ci`, `npm run build`, `npm test` and `npm run dev`, then visit http://127.0.0.1:4173/partners/. The local server binds to loopback and uses test.sqlite. Rebuild and restart after source changes. The hosted preview has its own independent D1 database.
 
-```sh
-node --check script.js
-curl --fail http://127.0.0.1:3000/
-python3 checks/browser_check.py
-```
+## Account access and pricing
 
-The browser check uses Python Playwright and the system Chromium executable. It checks desktop and mobile layouts, local assets, browser errors, billing changes, plan selection, project filters, FAQ controls, domain validation, navigation and dialogs. Screenshots are written to `/tmp/veehoster-checks/`.
+The Sign in link always opens /sign-in/. The admin route uses the same account store as partner login, with an additional owner check before the server issues a session. The User card opens private cPanel and webmail instructions. There is no general customer SSO connection. Do not enter live credentials here.
 
-## Static preview boundaries
+Homepage starting prices are in src/components/catalogue.mjs. Web design and shared hosting use the annual invoice amounts from src/pricing.mjs divided by 12. Seven additional services have provisional INR rates. Confirm all amounts and terms before launch.
 
-The page implements the reference design, including its marketing copy. Domain registration, checkout, customer authentication, contact delivery and newsletter subscriptions are not connected to a backend. Relevant controls clearly explain this, do not claim successful transactions and do not transmit entered personal information. Portfolio entries are design concepts rather than verified live client projects. Contact information, social URLs and legal policies were not supplied and are not invented.
+## Partner flow
 
-The source screenshot does not include its original image files. The hosting, migration and dashboard illustrations are recreated with SVG and CSS; project photos are locally stored substitutes. This is a close visual recreation rather than an exact pixel-for-pixel copy of those original illustrations.
+1. Create a fictional account using an address such as partner@example.test and a unique test password. Save the ID and one-time recovery key. Sign in with the partner ID or test email. Password resets require the test email and recovery key, rotate the key and expire existing sessions.
+2. Submit one consented fictional client per email and service. Use a different .test email. All client attribution comes from the signed-in session. No private client data belongs in the preview.
+3. Check Leads for a record and timeline. Commissions lists estimated, approved and paid entries. Payments lists outstanding approved items and payment references. CSV exports respect the current filter and exclude client names, email and free text.
+4. For owner access, the business owner must confirm their own generated VH- partner ID. Set the server environment value OWNER_PARTNER_ID to that confirmed ID and redeploy. Locally set the same variable and restart the local server. No registration grants owner rights. The ID is an identifier, never a password.
+5. Under Owner review, open a lead and record contact, a quotation or closure. Each change requires a partner-visible note. Only the owner may revise a quotation before approval. Approved amounts are locked. A completed external payment needs a unique reference. Use fictional references during review. The portal records transfers only.
 
-## Asset sources
+## Calculations and review decisions
 
-- `assets/servers.svg` and `assets/favicon.svg`: custom SVG illustrations for this implementation.
-- `assets/property-*.jpg`: [CodeWithSadee Realvine](https://github.com/codewithsadee/realvine).
-- `assets/gym.jpg`: [CodeWithSadee Fitlife](https://github.com/codewithsadee/fitlife).
-- `assets/shop.jpg`: [CodeWithSadee Anon](https://github.com/codewithsadee/anon-ecommerce-website).
-- The three CodeWithSadee repositories describe their projects as “free to use” without a formal license; their source notices are retained in `assets/licenses/SOURCE-NOTICES.md`.
-- `assets/roboto-latin.woff2`: Roboto variable font distributed by [Fontsource](https://fontsource.org/fonts/roboto), SIL Open Font License. See `assets/licenses/` for retained license notices.
+30% of the latest quotation in INR, rounded to the nearest paisa per project. A quoted commission is an estimate. Approval is manual and separate from recording an external payment. Closed referrals do not count toward commission. One email and service combination per referral is a preview deduplication rule. No referral messages or funds are sent automatically.
+
+Before launch confirm eligible services, tax and discount basis, duplicate window, client acceptance and payment conditions, reversals, disputes, payout method, threshold and timing. Validate the actual hosting resource limits, backup availability, retention and retail package allocations. Confirm privacy terms, consent evidence, deletion and retention procedures. Enable verified email, account recovery, production authentication controls, monitoring and notification delivery. Run production security and accessibility checks, refresh malware definitions and verify external integrations before public release. Existing enquiry and domain tools remain manual. This review build requests no indexing. Use a private deployment for testing.
+
+## Source map
+
+- src/components/navigation.mjs, src/scripts/navigation.js and src/styles/_navigation.scss define the five header dropdowns. Arrow keys move through links. Escape returns focus to the trigger.
+- src/components/catalogue.mjs, src/components/service-icons.mjs, src/assets/services/ and src/styles/_services.scss define the catalogue and service illustrations.
+- src/pages/directory.mjs and src/styles/_access.scss define account choices. The partner forms also use src/components/access-art.mjs.
+- src/pages/partners.mjs and src/styles/_earn.scss define the referral journey. The calculator in src/scripts/app.js rounds commission per project before multiplying by project count.
+
+- src/pages/partners.mjs and src/components/hero-art.mjs define the programme and original SVG illustrations.
+- src/pages/dashboard.mjs and src/scripts/partner.js contain the partner interface.
+- server/api.mjs handles server-side authorisation, validation and the lead history. drizzle holds ordered schema migrations.
+- server/package.mjs packages the built pages in the Worker for the private preview.
+- src/styles/_referrals.scss, src/scripts/dropdowns.js and src/ui.mjs define shared interactions and design refinements.
+- tests/referrals.mjs exercises the deployed bundle against isolated local SQLite databases. tests/prices.mjs and tests/domain.mjs check the existing pricing and domain logic.

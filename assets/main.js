@@ -1,0 +1,2179 @@
+(()=>{
+'use strict'
+const data={"mail":"info@veehoster.com","wa":"919640469666","services":{"host":"Web Hosting","vps":"VPS & Cloud","email":"Email & Security","web":"Web Design","software":"Software Development","growth":"Digital Marketing","branding":"Branding & Creative","ai":"AI & Automation","domains":"Domains"}}
+const $=(s,d=document)=>d.querySelector(s),all=(s,d=document)=>Array.from(d.querySelectorAll(s))
+const on=(s,ev,fn,d=document)=>all(s,d).forEach(el=>el.addEventListener(ev,e=>fn(el,e)))
+const click=(s,fn,d)=>on(s,'click',fn,d)
+const press=el=>all('button[aria-pressed]',el.parentNode).forEach(b=>b.setAttribute('aria-pressed',b===el))
+const reveal=(el,show)=>{el.hidden=!show}
+const circle=(arr,active)=>arr.forEach((el,i)=>reveal(el,i===active))
+const money=n=>n.toLocaleString('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2})
+// Upgrade native select elements while keeping the form's value and change events.
+const selects = new WeakMap()
+let openList = null
+let serial = 0
+
+function makePicker(select) {
+  const label = select.closest('label')
+  const name = label.firstChild.textContent.trim()
+  const id = 'choice-' + ++serial
+  const container = document.createElement('div')
+  const searchable = select.options.length > 7
+  container.className = 'picker' + (label.classList.contains('full') ? ' full' : '')
+  label.before(container)
+  container.innerHTML = `<label for="${id}" id="${id}-name"></label>
+    <div class="pickFace">
+      <input id="${id}" role="combobox" type="text" autocomplete="off" spellcheck="false"
+       aria-controls="${id}-list" aria-expanded="false" aria-haspopup="listbox"
+       aria-autocomplete="${searchable ? 'list' : 'none'}" readonly>
+      <svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+    </div>
+    <div class="pickPop" hidden>
+      <ul role="listbox" aria-labelledby="${id}-name" id="${id}-list"></ul>
+      <div role="status" class="noChoices" hidden>No matches. Try another word.</div>
+    </div>`
+  $('label', container).textContent = name
+  const input = $('input', container),
+    pop = $('.pickPop', container),
+    list = $('ul', pop)
+  const message = $('.noChoices', pop)
+  select.hidden = true
+  select.setAttribute('aria-label', name)
+  container.append(select)
+  label.remove()
+  let cursor = select.selectedIndex
+  const items = Array.from(select.options, (o, i) => {
+    const el = document.createElement('li')
+    el.textContent = o.text
+    el.id = id + '-item-' + i
+    el.setAttribute('role', 'option')
+    el.addEventListener('pointerdown', (event) => event.preventDefault())
+    el.onclick = () => choose(i)
+    list.append(el)
+    return el
+  })
+  function reflect() {
+    input.value = select.selectedOptions[0]?.text || ''
+    items.forEach((item, i) => item.setAttribute('aria-selected', i === select.selectedIndex))
+  }
+  function move(i) {
+    cursor = i
+    items.forEach((item, index) => item.classList.toggle('marked', index === i))
+    if (i < 0) {
+      input.removeAttribute('aria-activedescendant')
+      return
+    }
+    input.setAttribute('aria-activedescendant', items[i].id)
+    const top = items[i].offsetTop
+    if (top < list.scrollTop) list.scrollTop = top
+    if (top + items[i].offsetHeight > list.scrollTop + list.clientHeight)
+      list.scrollTop = top + items[i].offsetHeight - list.clientHeight
+  }
+  function place() {
+    const rect = input.getBoundingClientRect()
+    const scope = input.closest('dialog')?.getBoundingClientRect()
+    const bottom = Math.min(window.visualViewport?.height || innerHeight, scope?.bottom || innerHeight)
+    const top = Math.max(scope ? scope.top + 78 : 78, 0)
+    let below = bottom - rect.bottom,
+      above = rect.top - top
+    const flip = below < 240 && above > below
+    pop.classList.toggle('above', flip)
+    if (flip) pop.style.setProperty('--pick-offset', rect.top - container.getBoundingClientRect().top - 6 + 'px')
+    list.style.maxHeight = Math.max(104, Math.min(260, (flip ? above : below) - 22)) + 'px'
+  }
+  function open() {
+    if (openList) openList.close()
+    openList = { close, place, container }
+    container.classList.add('choosing')
+    pop.hidden = false
+    input.setAttribute('aria-expanded', 'true')
+    items.forEach((item) => (item.hidden = false))
+    message.hidden = true
+    place()
+    move(select.selectedIndex)
+    if (searchable) {
+      input.readOnly = false
+      input.placeholder = 'Search ' + select.options.length + ' options'
+      input.value = ''
+    }
+  }
+  function close() {
+    pop.hidden = true
+    input.readOnly = true
+    input.setAttribute('aria-expanded', 'false')
+    input.removeAttribute('aria-activedescendant')
+    container.classList.remove('choosing')
+    openList = null
+    reflect()
+  }
+  function choose(i) {
+    if (i < 0 || items[i]?.hidden) return
+    select.selectedIndex = i
+    close()
+    input.focus({ preventScroll: true })
+    select.dispatchEvent(new Event('change', { bubbles: true }))
+  }
+  input.addEventListener('click', () => (pop.hidden ? open() : !searchable && close()))
+  input.addEventListener('blur', () => {
+    if (!pop.hidden) close()
+  })
+  input.addEventListener('input', () => {
+    const value = input.value.trim().toLowerCase()
+    items.forEach((el) => (el.hidden = !el.textContent.toLowerCase().includes(value)))
+    const index = items.findIndex((el) => !el.hidden)
+    message.hidden = index !== -1
+    move(index)
+  })
+  input.addEventListener('keydown', (event) => {
+    const k = event.key
+    if (k === 'Tab') {
+      if (!pop.hidden) close()
+      return
+    }
+    if (k === 'ArrowUp' && event.altKey && !pop.hidden) {
+      event.preventDefault()
+      close()
+      return
+    }
+    if (k === 'Escape' && !pop.hidden) {
+      event.preventDefault()
+      event.stopPropagation()
+      close()
+      return
+    }
+    if (k === 'Enter' || (k === ' ' && (!searchable || pop.hidden))) {
+      event.preventDefault()
+      if (pop.hidden) open()
+      else choose(cursor)
+      return
+    }
+    if (['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(k)) {
+      event.preventDefault()
+      if (pop.hidden) open()
+      const visible = items.map((el, i) => (el.hidden ? -1 : i)).filter((i) => i !== -1)
+      const spot = visible.indexOf(cursor)
+      if (visible.length)
+        move(
+          visible[
+            k === 'Home'
+              ? 0
+              : k === 'End'
+                ? visible.length - 1
+                : Math.max(0, Math.min(visible.length - 1, spot + (k === 'ArrowDown' ? 1 : -1)))
+          ],
+        )
+    } else if (k.length === 1 && !event.altKey && !event.ctrlKey && !event.metaKey) {
+      if (pop.hidden) open()
+      if (!searchable) {
+        const index = items.findIndex((item) => item.textContent.toLowerCase().startsWith(k.toLowerCase()))
+        if (index >= 0) move(index)
+      }
+    }
+  })
+  selects.set(select, reflect)
+  select.addEventListener('change', reflect)
+  reflect()
+}
+
+document.addEventListener('pointerdown', (e) => {
+  if (openList && !openList.container.contains(e.target)) openList.close()
+})
+window.visualViewport?.addEventListener('resize', () => openList?.place())
+window.addEventListener('resize', () => openList?.place())
+all('select').forEach(makePicker)
+
+function revealBrief(hash){
+ if(document.querySelector('.partnerExtras') && hash){
+   const detail=document.getElementById(hash.slice(1))?.closest('.partnerExtras details')
+   if(detail)detail.open=true
+ }
+ if(!['#planner','#apply'].includes(hash))return
+ const box=$(hash+' .briefDrawer')
+ if(box)box.open=true
+}
+window.addEventListener('hashchange',()=>revealBrief(location.hash))
+document.addEventListener('click',e=>{
+ const a=e.target.closest('a[href]')
+ if(a)revealBrief(a.hash)
+ if(e.target.closest('#applyMatch,#attachEstimate,#addAgenda'))revealBrief('#apply')
+},true)
+revealBrief(location.hash)
+// Keep floating hints above menus and outside card clipping boundaries.
+{
+  let activeHint, dismiss, owner, previous
+  const hint = document.createElement('div')
+  hint.id = 'studioHint'
+  hint.role = 'tooltip'
+  hint.hidden = true
+  document.body.append(hint)
+  function hideHint() {
+    clearTimeout(dismiss)
+    if (owner) {
+      if (previous) owner.setAttribute('aria-describedby', previous)
+      else owner.removeAttribute('aria-describedby')
+    }
+    activeHint = null
+    owner = null
+    hint.hidden = true
+  }
+  function showHint(node) {
+    clearTimeout(dismiss)
+    if (!node?.dataset.tip || node === owner) return
+    hideHint()
+    owner = node
+    previous = node.getAttribute('aria-describedby')
+    node.setAttribute('aria-describedby', [previous, hint.id].filter(Boolean).join(' '))
+    hint.textContent = node.dataset.tip
+    hint.hidden = false
+    const r = node.getBoundingClientRect(),
+      w = hint.offsetWidth,
+      h = hint.offsetHeight
+    const middle = r.left + r.width / 2
+    const x = Math.max(10, Math.min(middle - w / 2, document.documentElement.clientWidth - w - 10))
+    const below = r.top < h + 14
+    hint.classList.toggle('under', below)
+    hint.style.left = x + 'px'
+    hint.style.top = (below ? r.bottom + 9 : r.top - h - 9) + 'px'
+    hint.style.setProperty('--tip-x', Math.min(w - 12, Math.max(12, middle - x)) + 'px')
+  }
+  const target = (event) => event.target.closest('[data-tip]')
+  document.addEventListener('pointerover', (event) => {
+    if (event.pointerType === 'touch') return
+    if (event.target === hint) clearTimeout(dismiss)
+    else if (target(event)) showHint(target(event))
+  })
+  document.addEventListener('pointerout', (event) => {
+    if (event.pointerType === 'touch' || activeHint) return
+    if ((target(event) === owner && owner) || event.target === hint) dismiss = setTimeout(hideHint, 150)
+  })
+  document.addEventListener('focusin', (event) => {
+    if (target(event) && event.target.matches(':focus-visible')) showHint(target(event))
+    else if (owner !== target(event)) hideHint()
+  })
+  document.addEventListener('focusout', (event) => {
+    if (target(event) === owner) hideHint()
+  })
+  document.addEventListener('click', (event) => {
+    const button = target(event)
+    if (!button || !button.matches('.tipButton,#domainHint')) return hideHint()
+    if (activeHint === button) return hideHint()
+    showHint(button)
+    activeHint = button
+  })
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') hideHint()
+  })
+  window.addEventListener('scroll', hideHint, { capture: true, passive: true })
+  window.addEventListener('resize', hideHint)
+}
+{
+  // Only visible decorative scenes need an animation clock.
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const item of entries) item.target.classList.toggle('art-away', !item.isIntersecting)
+      },
+      { rootMargin: '75px' },
+    )
+    all('.vx-scene,.vhArt,.blueprint').forEach((el) => observer.observe(el))
+  }
+  // Smooth native disclosure, including repeated reversals and the library's Expand all.
+  const motions = new WeakMap()
+  function disclose(node, open) {
+    if (matchMedia('(prefers-reduced-motion:reduce)').matches || !node.animate) {
+      node.open = open
+      return
+    }
+    const height = node.getBoundingClientRect().height
+    motions.get(node)?.cancel()
+    node.open = true
+    node.classList.toggle('folding', !open)
+    const end = open ? node.getBoundingClientRect().height : $('summary', node).offsetHeight + 2
+    const effect = node.animate([{ height: height + 'px' }, { height: end + 'px' }], {
+      duration: 260,
+      easing: 'cubic-bezier(.22,.75,.25,1)',
+    })
+    motions.set(node, effect)
+    effect.onfinish = () => {
+      node.open = open
+      node.classList.remove('folding')
+      motions.delete(node)
+    }
+  }
+  click('.accordion details > summary', (button, event) => {
+    event.preventDefault()
+    const row = button.parentElement
+    disclose(row, !row.open || row.classList.contains('folding'))
+  })
+  const expand = $('#expand')
+  if (expand)
+    expand.addEventListener('click', () => {
+      const rows = all('.library details[data-cat]:not([hidden])')
+      const state = rows.some((el) => !el.open || el.classList.contains('folding'))
+      rows.forEach((el) => disclose(el, state))
+    })
+  click('[data-copy-list]', async (button) => {
+    const box = button.closest('.essentials')
+    const notes = all('label', box).map(
+      (label) => ($('input', label).checked ? '✓ ' : '– ') + label.innerText.trim(),
+    )
+    await copy([$('h2', box).innerText, ...notes].join('\n'), $('[role=status]', box))
+  })
+  on('.essentials input', 'change', (el) => {
+    const area = el.closest('.essentials')
+    const total = all('input', area).length,
+      count = all('input:checked', area).length
+    $('progress', area).value = count
+    $('output', area).textContent =
+      count === total ? 'Ready for the next step' : count + ' of ' + total + ' ready'
+    $('[role=status]', area).replaceChildren()
+  })
+  // Commission scenarios illustrate the agreed 30% rate, without recording a lead.
+  const revenue = $('#refValue')
+  if (revenue) {
+    function recalc() {
+      const amount = Number(revenue.value)
+      $('#refQuote').textContent = money(amount)
+      $('#refResult').textContent = money(amount * 0.3)
+      revenue.style.setProperty('--portion', (100 * (amount - revenue.min)) / (revenue.max - revenue.min) + '%')
+      $('#openEstimate').search = '?quote=' + amount
+    }
+    revenue.oninput = recalc
+    recalc()
+  }
+  const proposal = Number(new URLSearchParams(location.search).get('quote'))
+  if ($('#estimate') && Number.isInteger(proposal) && proposal >= 10000 && proposal <= 200000) {
+    $('#estimate').elements.fee.value = proposal
+  }
+  on('[data-needs]', 'change', (el) => {
+    const choice = el.closest('.fitScenario')
+    const inputs = all('input', choice)
+    const pick = inputs.map((i) => i.checked)
+    const target = pick[2] ? 3 : pick[1] ? 2 : pick[0] ? 1 : 0
+    circle(all('[data-outcome]', choice), target)
+  })
+  const termInputs = all('#domainBudget input')
+  if (termInputs.length) {
+    const calc = () => {
+      const [first, renew, years] = termInputs.map((f) => f.valueAsNumber)
+      const valid = termInputs.every((f) => f.value && f.validity.valid)
+      $('#budgetTotal').textContent = valid ? money(first + renew * (years - 1)) : 'Check the amounts and years'
+      $('#budgetDetail').textContent = valid
+        ? 'Year one ' +
+          money(first) +
+          ' + ' +
+          (years - 1) +
+          ' renewal' +
+          (years === 2 ? '' : 's') +
+          ' at ' +
+          money(renew)
+        : 'Enter ₹0 to ₹1 crore and 2–10 whole years.'
+    }
+    termInputs.forEach((el) => (el.oninput = calc))
+    calc()
+  }
+}
+
+click('[data-milestone]', (button) => {
+  press(button)
+  circle(all('.stagePanels article'), Number(button.dataset.milestone))
+})
+
+const access = $('#userAccess')
+if (access) {
+  const panel = $('#user-access')
+  const setOpen = (open) => {
+    panel.hidden = !open
+    access.setAttribute('aria-expanded', String(open))
+    if (open) {
+      panel.focus({ preventScroll: true })
+      panel.scrollIntoView({ block: 'nearest' })
+    }
+  }
+  access.onclick = () => setOpen(panel.hidden)
+  panel.onkeydown = (event) => {
+    if (event.key === 'Escape') {
+      setOpen(false)
+      access.focus()
+    }
+  }
+  if (location.hash === '#user-access') setOpen(true)
+}
+
+for (const block of all('.reader')) {
+  const buttons = all('[data-read]', block),
+    sheets = all('.readerSheet article', block)
+  function pick(index) {
+    press(buttons[index])
+    circle(sheets, index)
+  }
+  click('[data-read]', (b) => pick(Number(b.dataset.read)), block)
+  click(
+    '[data-next]',
+    (b) => {
+      const i = Number(b.dataset.next)
+      pick(i)
+      const h = $('h3', sheets[i])
+      h.tabIndex = -1
+      h.focus({ preventScroll: true })
+      if (h.getBoundingClientRect().top < 86) sheets[i].scrollIntoView({ block: 'start' })
+    },
+    block,
+  )
+}
+for (const box of all('[data-prep]')) {
+  const key = 'vh-prep-1-' + box.dataset.prep
+  const inputs = all('input', box)
+  try {
+    const saved = localStorage.getItem(key) || ''
+    inputs.forEach((el, i) => (el.checked = saved[i] === '1'))
+  } catch {}
+  function update() {
+    const n = inputs.filter((el) => el.checked).length
+    $('output', box).textContent = n + ' of ' + inputs.length + ' complete'
+    $('progress', box).value = n
+    $('button', box).disabled = !n
+    try {
+      localStorage.setItem(key, inputs.map((el) => Number(el.checked)).join(''))
+    } catch {
+      $('output', box).textContent += ' · Saved for this visit only'
+    }
+  }
+  box.addEventListener('change', update)
+  $('button', box).onclick = () => {
+    inputs.forEach((el) => (el.checked = false))
+    update()
+    inputs[0].focus()
+  }
+  update()
+}
+const serviceChoice = $('#introService')
+if (serviceChoice) {
+  const text = $('#introText'),
+    feedback = $('.permissionDraft [role=status]:not(.noChoices)')
+  function updateDraft() {
+    feedback.textContent = ''
+    text.textContent = `You mentioned you were looking into ${serviceChoice.value}. May I share your name, email and a short description of what you need with Veehoster? Their team can contact you directly. I may earn a referral commission if you go ahead.`
+  }
+  serviceChoice.addEventListener('change', updateDraft)
+  click('#copyIntro', () => copy(text.textContent, feedback))
+  updateDraft()
+}
+
+const tour = $('#tour.cpTour')
+if (tour) {
+  const pages = all('.cpGuide article', tour)
+  const lookup = $('.cpLookup', tour),
+    input = $('input', lookup),
+    list = $('#cpResults', lookup)
+  const status = $('.cpStatus', tour),
+    menu = $('#cpMenu', tour),
+    toggle = $('#cpMenuButton', tour)
+  const groups = all('.cpGroup', tour),
+    expand = $('[data-expand]', tour)
+  const index = all('[data-result]', list).map((button, i) => {
+    const page = pages[i]
+    return {
+      button,
+      name: [button.querySelector('span').firstChild.textContent, page.id.slice(3)].join(' ').toLowerCase(),
+      title: $('h3', page).textContent.toLowerCase(),
+      body: page.textContent.toLowerCase(),
+    }
+  })
+  let active = -1
+  function showMenu(open) {
+    toggle.setAttribute('aria-expanded', open)
+    menu.classList.toggle('cpOpen', open)
+  }
+  toggle.onclick = () => showMenu(toggle.getAttribute('aria-expanded') === 'false')
+  menu.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape' && toggle.offsetWidth) {
+      showMenu(false)
+      toggle.focus()
+    }
+  })
+  function setExpand() {
+    const open = groups.every((g) => g.open)
+    expand.textContent = open ? 'Collapse all' : 'Expand all'
+    expand.setAttribute('aria-expanded', open)
+  }
+  for (const group of groups) group.addEventListener('toggle', setExpand)
+  expand.onclick = () => {
+    const state = !groups.every((g) => g.open)
+    for (const g of groups) g.open = state
+    setExpand()
+  }
+  function choose(i, move = true) {
+    const page = pages[i]
+    active = i
+    $('[data-cp-copylink] span', tour).textContent = 'Copy link'
+    showMenu(false)
+    list.hidden = true
+    input.value = ''
+    status.textContent = ''
+    $('#cpDirectory', tour).hidden = !!page
+    $('#cpTasks', tour).hidden = !page
+    $('#cpHomeInfo', tour).hidden = !!page
+    $('#cpRelated', tour).hidden = !page
+    circle(pages, i)
+    const match = all('[data-guide]', menu).find((b) => page?.id === 'cp-' + b.dataset.guide)
+    for (const b of all('button', menu)) b.removeAttribute('aria-current')
+    ;(match || $('[data-tools]', menu)).setAttribute('aria-current', 'page')
+    if (page) {
+      const related = $('[data-related]', tour)
+      related.replaceChildren()
+      pages.forEach((other, n) => {
+        if (other === page || other.dataset.group !== page.dataset.group) return
+        const button = document.createElement('button')
+        button.textContent = $('h3', other).textContent
+        button.onclick = () => choose(n)
+        related.append(button)
+      })
+    }
+    if (move) {
+      const heading = page ? $('h3', page) : $('#cpDirectory h3', tour)
+      heading.focus({ preventScroll: true })
+      const frame = $('.cpWindow', tour)
+      if (frame.getBoundingClientRect().top < 80 || frame.getBoundingClientRect().top > 155)
+        frame.scrollIntoView({ block: 'start' })
+      try {
+        history.replaceState(history.state, '', page ? '#' + page.id : '#tour')
+      } catch {}
+    }
+  }
+  function follow() {
+    const i = pages.findIndex((p) => '#' + p.id === location.hash)
+    if (i >= 0) choose(i)
+    else if (location.hash === '#tour' && active !== -1) choose(-1, false)
+  }
+  click('[data-guide]', (b) => choose(pages.findIndex((p) => p.id === 'cp-' + b.dataset.guide)), tour)
+  click('[data-tools]', () => choose(-1), tour)
+  let resetCopy
+  click(
+    '[data-cp-copylink]',
+    async (b) => {
+      const current = active
+      await copy(location.href.split('#')[0] + '#' + pages[current].id, status)
+      if (active !== current) {
+        status.textContent = ''
+        return
+      }
+      if ($('textarea', status)) return
+      const label = $('span', b)
+      label.textContent = 'Copied'
+      clearTimeout(resetCopy)
+      resetCopy = setTimeout(() => {
+        label.textContent = 'Copy link'
+      }, 2200)
+    },
+    tour,
+  )
+  function search() {
+    const words = input.value.trim().toLowerCase().split(/\s+/).filter(Boolean)
+    let count = 0
+    const ranked = index.map(({ button, name, title, body }) => {
+      const scores = words.map((w) => (name.includes(w) ? 5 : title.includes(w) ? 3 : body.includes(w) ? 1 : 0))
+      button.hidden = scores.includes(0)
+      if (!button.hidden) count++
+      return { button, score: scores.reduce((n, s) => n + s, 0) }
+    })
+    ranked.sort((a, b) => b.score - a.score)
+    list.append(...ranked.map((x) => x.button))
+    list.scrollTop = 0
+    $('.cpResultCount', list).textContent = count
+      ? count + (count === 1 ? ' guide' : ' guides')
+      : 'No matching tools. Try “mail”, “DNS” or “backup”.'
+    list.hidden = false
+  }
+  for (const ev of ['focus', 'click', 'input']) input.addEventListener(ev, search)
+  click('[data-result]', (b) => choose(+b.dataset.result), list)
+  lookup.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape') {
+      ev.preventDefault()
+      ev.stopPropagation()
+      input.focus()
+      list.hidden = true
+    } else if (['ArrowDown', 'ArrowUp'].includes(ev.key)) {
+      ev.preventDefault()
+      if (list.hidden) search()
+      const options = all('[data-result]:not([hidden])', list)
+      const next = options.indexOf(ev.target) + (ev.key === 'ArrowDown' ? 1 : -1)
+      if (next < 0) input.focus()
+      else options[next]?.focus()
+    } else if (ev.key === 'Enter' && ev.target === input) {
+      ev.preventDefault()
+      if (list.hidden) search()
+      else $('[data-result]:not([hidden])', list)?.click()
+    }
+  })
+  lookup.addEventListener('focusout', (ev) => {
+    if (!lookup.contains(ev.relatedTarget)) list.hidden = true
+  })
+  document.addEventListener('click', (ev) => {
+    if (!lookup.contains(ev.target)) list.hidden = true
+  })
+  document.addEventListener('keydown', (ev) => {
+    if (
+      ev.key !== '/' ||
+      ev.altKey ||
+      ev.ctrlKey ||
+      ev.metaKey ||
+      ev.target.closest('input,textarea,select,[contenteditable]') ||
+      $('dialog[open]')
+    )
+      return
+    const bounds = tour.getBoundingClientRect()
+    if (bounds.top < innerHeight / 2 && bounds.bottom > innerHeight / 2) {
+      ev.preventDefault()
+      input.focus()
+    }
+  })
+  window.addEventListener('hashchange', follow)
+  follow()
+}
+
+// Disclosure navigation. Hover is optional, click and keyboard work independently.
+;(() => {
+  const header = $('.bar')
+  const nav = $('#navigation')
+  const toggle = $('.burger')
+  const narrow = matchMedia('(max-width: 1080px)')
+  const canHover = matchMedia('(hover: hover) and (pointer: fine)')
+  const triggers = all('button.navbtn', nav)
+  const topLevel = all('.navbtn', nav)
+  let timer, active, preview
+  const drawerOpen = () => toggle.getAttribute('aria-expanded') === 'true'
+  const clear = () => clearTimeout(timer)
+  // Centre the panel on its trigger while keeping it inside the header margins.
+  function alignPanel() {
+    if (!active || narrow.matches) return
+    const panel = active.nextElementSibling
+    const row = panel.offsetParent.getBoundingClientRect()
+    const button = active.getBoundingClientRect()
+    const center = button.left - row.left + button.width / 2
+    const left = Math.max(0, Math.min(center - panel.offsetWidth / 2, row.width - panel.offsetWidth))
+    panel.style.left = Math.round(left) + 'px'
+  }
+  window.addEventListener('resize', alignPanel)
+  document.fonts.ready.then(alignPanel)
+  function display(trigger = null, hovering = false) {
+    clear()
+    active = trigger
+    preview = hovering
+    for (const button of triggers) {
+      const shown = button === trigger
+      button.setAttribute('aria-expanded', String(shown))
+      button.nextElementSibling.hidden = !shown
+    }
+    alignPanel()
+  }
+  function drawer(open) {
+    display()
+    toggle.setAttribute('aria-expanded', String(open))
+    nav.classList.toggle('visible', open)
+    if (open) {
+      nav.scrollTop = 0
+      topLevel[0].focus({ preventScroll: true })
+    }
+  }
+  function close() {
+    if (drawerOpen()) drawer(false)
+    else display()
+  }
+  toggle.addEventListener('click', () => drawer(!drawerOpen()))
+  narrow.addEventListener('change', close)
+  nav.addEventListener('click', (event) => {
+    if (event.target.closest('a')) close()
+  })
+  document.addEventListener('click', (event) => {
+    if (!nav.contains(event.target) && !toggle.contains(event.target)) close()
+  })
+  document.addEventListener('focusin', (event) => {
+    if (!header.contains(event.target)) close()
+    else if (active && !active.parentElement.contains(event.target)) display()
+  })
+  for (const trigger of triggers) {
+    const pane = trigger.nextElementSibling
+    trigger.addEventListener('click', () => {
+      const open = trigger !== active || preview
+      display(open ? trigger : null)
+      if (open && narrow.matches) {
+        const offset = trigger.getBoundingClientRect().top - nav.getBoundingClientRect().top
+        if (offset < 0 || offset > nav.clientHeight * 0.38) nav.scrollTop += offset - 10
+      }
+    })
+    trigger.addEventListener('pointerenter', (event) => {
+      if (narrow.matches || !canHover.matches || event.pointerType !== 'mouse') return
+      clear()
+      if (active === trigger || active?.nextElementSibling.contains(document.activeElement)) return
+      timer = setTimeout(() => display(trigger, true), active ? 135 : 115)
+    })
+    trigger.addEventListener('pointerleave', () => {
+      clear()
+      if (preview) timer = setTimeout(() => display(), 235)
+    })
+    pane.addEventListener('pointerenter', clear)
+    pane.addEventListener('pointerleave', () => {
+      if (preview) timer = setTimeout(() => display(), 220)
+    })
+    pane.addEventListener('focusin', () => {
+      clear()
+      preview = false
+    })
+  }
+  for (const link of topLevel.filter((item) => item.matches('a'))) {
+    link.addEventListener('pointerenter', () => {
+      if (active && !active.nextElementSibling.contains(document.activeElement)) display()
+    })
+  }
+  function cycle(items, item, direction) {
+    return items[(items.indexOf(item) + direction + items.length) % items.length]
+  }
+  document.addEventListener('keydown', (event) => {
+    const { key, target } = event
+    if (key === 'Escape' && (active || drawerOpen())) {
+      event.preventDefault()
+      const restore = active || toggle
+      const shouldFocus = !preview || nav.contains(document.activeElement)
+      if (active) display()
+      else drawer(false)
+      if (shouldFocus) restore.focus({ preventScroll: true })
+      return
+    }
+    if (key === 'Tab' && drawerOpen()) {
+      const last = all('a,button', nav)
+        .filter((el) => el.getClientRects().length)
+        .at(-1)
+      if (
+        target === toggle ||
+        (event.shiftKey && target === topLevel[0]) ||
+        (!event.shiftKey && target === last)
+      ) {
+        event.preventDefault()
+        ;(target === toggle ? (event.shiftKey ? last : topLevel[0]) : toggle).focus()
+      }
+      return
+    }
+    if (!nav.contains(target) || event.altKey || event.metaKey || event.ctrlKey) return
+    const pane = target.closest('.flyout')
+    const horizontal = key === 'ArrowRight' || key === 'ArrowLeft'
+    if (horizontal && !narrow.matches && (pane || topLevel.includes(target))) {
+      event.preventDefault()
+      const next = cycle(topLevel, pane ? active : target, key === 'ArrowRight' ? 1 : -1)
+      const keepOpen = !!active
+      next.focus()
+      if (keepOpen && triggers.includes(next)) display(next)
+      return
+    }
+    if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(key)) return
+    const up = key === 'ArrowUp'
+    event.preventDefault()
+    if (pane) {
+      const links = all('a', pane)
+      const next =
+        key === 'Home' ? links[0] : key === 'End' ? links.at(-1) : cycle(links, target, up ? -1 : 1)
+      next.focus()
+    } else if (key === 'Home' || key === 'End') {
+      const visible = topLevel.filter((item) => item.getClientRects().length)
+      visible.at(key === 'Home' ? 0 : -1)?.focus()
+    } else if (triggers.includes(target)) {
+      display(target)
+      const links = all('a', target.nextElementSibling)
+      links[up ? links.length - 1 : 0].focus()
+    }
+  })
+  window.addEventListener('scroll', () => header.classList.toggle('scrolled', scrollY > 40), {
+    passive: true,
+  })
+})()
+
+window.addEventListener('studio-picker',e=>{if(e.target.matches('select[data-enhance]'))makePicker(e.target)})
+click('[data-cp]',b=>{press(b);circle(all('[data-cp-copy]'),+b.dataset.cp);$('#cpanel figure').dataset.active=b.dataset.cp})
+// Local enquiry preparation and native dialog lifecycle
+const panel=$('#panel'),title=$('#panelTitle'),form=$('#compose form'),draft=$('.draft'),summary=$('#summary'),zoom=$('#zoom')
+let origin,source=form
+function view(node,heading){
+ openList?.close()
+ for(const el of [$('#compose'),summary,zoom,$('#basketView'),$('#thanks')])el.hidden=node!==el
+ title.textContent=heading
+ panel.classList.toggle('big',node===zoom)
+ if(!panel.open){origin=document.activeElement;panel.showModal()}
+ panel.scrollTop=0;title.focus({preventScroll:true})
+}
+function close(){panel.close()}
+$('#close').onclick=close
+panel.onclose=()=>{openList?.close();zoom.firstElementChild.replaceChildren();if(origin?.isConnected)origin.focus({preventScroll:true})}
+panel.onclick=e=>{if(e.target===panel){let r=panel.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close()}}
+// A topic change should guide the next edit without overwriting the visitor's message.
+const topicHints = {
+  support: ['What went wrong?', 'Include the affected domain, what you saw and when it started.'],
+  access: ['Where are you having trouble signing in?', 'Name the service and describe the error. Leave out passwords and codes.'],
+  domains: ['Domain details', 'Which name would you like to register, transfer or renew?'],
+  host: ['Hosting requirements', 'Tell us about your website, traffic and any migration needs.'],
+  partners: ['Your introduction', 'How would you like to work with Veehoster?'],
+  careers: ['Your experience', 'Include your area of interest and a public portfolio link.'],
+  registration: ['Account setup', 'Which hosting plan and domain would you like to use?'],
+  portfolio: ['Project walkthrough', 'Which type of project would you like to see?'],
+}
+function guideEnquiry(enquiry) {
+  const label = $('[data-detail-label]', enquiry)
+  if (!label) return
+  const [caption, hint] = topicHints[enquiry.elements.service.value] || ['Project details', 'What would you like to achieve, and when?']
+  label.textContent = caption
+  enquiry.elements.details.placeholder = hint
+}
+on('.enquiry select[name=service]', 'change', el => guideEnquiry(el.form))
+let planContext
+function prepare(key,note='',planTitle=''){
+ source=form
+ planContext=planTitle?{key,note,planTitle}:null
+ $('#planDomain').hidden=!planTitle||key!=='host'
+ form.elements.service.value=key
+ if(!form.elements.service.value)form.elements.service.value='general'
+ selects.get(form.elements.service)?.()
+ guideEnquiry(form)
+ form.elements.details.value=note
+ all('[aria-invalid]',form).forEach(i=>i.removeAttribute('aria-invalid'));all('.invalid',form).forEach(i=>i.textContent='')
+ view($('#compose'),planTitle||({portfolio:'Request a walkthrough',careers:'Express your interest',partners:'Introduce yourself',support:'Prepare support request',access:'Get account access help',registration:'Request account setup'})[key]||'Discuss your project')
+}
+document.addEventListener('click',e=>{let b=e.target.closest('[data-ask]');if(b)prepare(b.dataset.ask,b.dataset.note)})
+on('.builder','submit',(f,ev)=>{
+ ev.preventDefault()
+ const lines=Array.from(new FormData(f),([name,val])=>name+' · '+val)
+ if(f.dataset.key==='email'&&$('#mailHost').value.trim()){
+   const address=parseDomain($('#mailHost').value)
+   if(!address.valid){$('#mailHost').focus();return}
+   lines.push('Mail domain · '+address.name)
+ }
+ lines.push(...[...notes.values()].filter(Boolean))
+ prepare(f.dataset.key,lines.join('\n'))
+})
+const preset=new URLSearchParams(location.search).get('service'),inline=$('.contactPage form')
+if(inline&&[...inline.elements.service.options].some(o=>o.value===preset)){
+ inline.elements.service.value=preset
+ selects.get(inline.elements.service)?.()
+}
+if(inline)guideEnquiry(inline)
+const subject=f=>f.elements.service.value==='partners'?'Partner enquiry':f.elements.service.selectedOptions[0].text
+const partnerLabel=f=>f.elements.service.value==='partners'
+$('#finish').onclick=()=>view($('#thanks'),'Your next step')
+$('#done').onclick=close
+for(const link of [$('#mail'),$('#chat')])link.addEventListener('click',e=>{
+ if(!draft.value.trim()){e.preventDefault();$('#copied').textContent='Write a message before sharing.';draft.focus();return}
+ $('#copied').textContent='Press Send in your app to finish. If it did not open, copy the message and send it to '+data.mail+'.'
+ $('#finish').hidden=!partnerLabel(source)
+})
+
+function updateLinks(){
+ $('#mail').href='mailto:'+data.mail+'?subject='+encodeURIComponent('Veehoster enquiry · '+subject(source))+'&body='+encodeURIComponent(draft.value)
+ $('#chat').href='https://wa.me/'+data.wa+'?text='+encodeURIComponent(draft.value)
+ $('#copied').textContent=''
+}
+draft.oninput=updateLinks
+on('.enquiry','input',(f,ev)=>{const el=ev.target;if(el.hasAttribute('aria-invalid')){el.removeAttribute('aria-invalid');el.nextElementSibling.textContent=''}})
+on('.enquiry','submit',(f,ev)=>{
+ ev.preventDefault()
+ const {person,reply,organisation,details,service}=f.elements
+ let first
+ function check(el,ok,msg){
+  el.nextElementSibling.textContent=ok?'':msg;el.setAttribute('aria-invalid',!ok)
+  if(!ok)first??=el
+ }
+ check(person,person.value.trim().length>0,'Enter your name.')
+ const r=reply.value.trim()
+ check(reply,/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r)||/^\+?\d{7,15}$/.test(r.replace(/[- ()]/g,'')),'Enter an email address or a phone number with 7 to 15 digits.')
+ let domainNote=''
+ if(f===form&&!$('#planDomain').hidden){
+   const choice=$('#planDomain select')
+   const entry=f.elements.requestedDomain
+   domainNote='Domain · '+choice.value
+   if(choice.selectedIndex){
+     const result=parseDomain(entry.value,choice.selectedIndex===2?'.com':'')
+     check(entry,result.valid,'Enter a domain with its extension, without an email address or path.')
+     if(result.valid)domainNote+=' · '+result.name
+   }
+ }
+ if(first){first.focus();return}
+ source=f
+ const role=f.querySelector('[name="Partnership type"]')?.value
+ const kind=partnerLabel(f)?'I’d like to discuss '+(role?'the '+role.toLowerCase()+' role':'a partnership')+'.':'I’m getting in touch about '+subject(f)+'.'
+ draft.value=['Hello Veehoster,',kind,details.value.trim(),domainNote,person.value.trim(),organisation.value.trim(),r].filter(Boolean).join('\n')
+ $('#statusNote').textContent=partnerLabel(f)?'Your introduction is ready. Send it by email or WhatsApp to start the conversation.':'Your enquiry is ready. Check your message, then choose an app to send it.'
+ $('#finish').hidden=true
+ updateLinks()
+ view(summary,partnerLabel(f)?'Your introduction':'Review your enquiry')
+})
+$('#edit').onclick=()=>{if(source===form)view($('#compose'),'Edit your enquiry');else{origin=source.elements.details;panel.close();origin.focus()}}
+async function copy(text,out){
+ try{await navigator.clipboard.writeText(text);out.textContent='Copied to clipboard.'}
+ catch{out.textContent='Select and copy the text below.';const box=document.createElement('textarea');box.readOnly=true;box.className='draft';box.value=text;out.append(box);box.select()}
+}
+$('#copy').onclick=async e=>{
+ const b=e.currentTarget
+ b.disabled=true;b.setAttribute('aria-busy','true')
+ await copy(draft.value,$('#copied'))
+ b.disabled=false;b.removeAttribute('aria-busy')
+ if(partnerLabel(source))$('#finish').hidden=false
+}
+$('#save').onclick=()=>{
+ downloadLocal(draft.value,'Veehoster-enquiry.txt','text/plain')
+ $('#copied').textContent='Draft prepared for download.'
+}
+let slide=0
+function showImage(index){
+ const slides=all('.preview').filter(s=>!s.hidden)
+ slide=(index+slides.length)%slides.length
+ const b=slides[slide],el=b.querySelector('img,svg').cloneNode(true)
+ if(el.matches('svg')){el.classList.remove('offstage');el.querySelectorAll('[id]').forEach(n=>{const key=n.id;n.id='zoom-'+key;el.querySelectorAll('[fill],[filter],[stroke],[clip-path],[mask],[href]').forEach(v=>{for(const a of [...v.attributes])if(a.value.includes('#'+key))v.setAttribute(a.name,a.value.replace('#'+key,'#zoom-'+key))})})}
+ zoom.firstElementChild.replaceChildren(el)
+ if(b.dataset.review){
+ const note=document.createElement('p');note.textContent=b.dataset.review
+ zoom.firstElementChild.append(note)
+ }
+ view(zoom,b.dataset.title)
+}
+click('.preview',b=>showImage(all('.preview').filter(s=>!s.hidden).indexOf(b)))
+$('#prev').onclick=()=>showImage(slide-1)
+$('#next').onclick=()=>showImage(slide+1)
+panel.addEventListener('keydown',e=>{if(!zoom.hidden&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();showImage(slide+(e.key==='ArrowRight'?1:-1))}})
+// Local suggestions, never availability claims
+// Pure local formatting. No network or availability assumptions.
+function parseDomain(input, extension=''){
+  let raw=String(input).trim().toLowerCase()
+  if(!raw)return {valid:false,error:'Enter a business name or a domain.'}
+  if(raw.includes('@'))return {valid:false,error:'Enter the domain only. Leave out email addresses and login details.'}
+  const url=/^https?:\/\//.test(raw)
+  if(url&&extension)raw=raw.replace(/^https?:\/\//,'').split(/[/?#]/,1)[0]
+  else raw=raw.replace(/^https?:\/\//,'').replace(/\/$/,'')
+  raw=raw.replace(/^www\./,'').replace(/[\u3002\uff0e\uff61]/g,'.')
+  const parts=raw.split('.')
+  const root=parts.shift().trim().replace(/\s+/g,'-')
+  const suffix=parts.length?'.'+parts.join('.'):extension
+  const name=root+suffix
+  const bad=error=>({valid:false,error})
+  if(!root||root.length>63)return bad('Use 1 to 63 characters before the first dot.')
+  if(!/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(root))return bad('Use English letters, digits and internal hyphens. Ask us about names in other scripts.')
+  if(!suffix)return bad('Include the ending, for example .in or .com.')
+  if(!/^(\.[a-z]{2,63}|\.(co|org|net|ac|gov|edu|com|firm|gen|ind|res)\.[a-z]{2})$/.test(suffix))
+    return bad('Use the main domain with its ending. Remove paths, extra dots and subdomains.')
+  return {root,suffix,name,valid:true}
+}
+
+on('#planDomain select','change',el=>{
+  $('#planDomainLabel').hidden=!el.selectedIndex
+  $('#planDomainLabel span').textContent=el.selectedIndex===1?'Existing domain':'Preferred name'
+  form.elements.requestedDomain.required=!!el.selectedIndex
+  form.elements.requestedDomain.removeAttribute('aria-invalid')
+  $('#planDomainError').textContent=''
+})
+on('#compose select[name=service]','change',el=>{
+  if(!planContext)return
+  const {key,planTitle,note}=planContext
+  const match=el.value===key
+  const details=form.elements.details
+  // Never clear text that the visitor has edited.
+  if(!match&&details.value===note)details.value=''
+  if(match&&!details.value)details.value=note
+  title.textContent=match?planTitle:'Get a quote'
+  $('#planDomain').hidden=!match||key!=='host'
+})
+// A name is carried to hosting only at the visitor's request.
+const carryKey='vee.domain.intent'
+let carry
+function useForHosting(name,owned){
+ const target=$('#domainCarry')
+ if(!target||!parseDomain(name).valid)return
+ carry={name,owned}
+ $('strong',target).textContent=name
+ $('span',target).textContent=owned?'Existing domain':'Preferred domain'
+ target.hidden=false
+}
+if($('#domainCarry')){
+ try{
+   const stored=JSON.parse(sessionStorage.getItem(carryKey))
+   sessionStorage.removeItem(carryKey)
+   if(stored&&Date.now()-stored.time<90000)useForHosting(stored.name,stored.owned===true)
+ }catch{}
+ click('#dropDomain',()=>{
+   carry=null
+   $('#domainCarry').hidden=true
+   $('#planDomain select').selectedIndex=0
+   $('#planDomain select').dispatchEvent(new Event('change',{bubbles:true}))
+   form.elements.requestedDomain.value=''
+   $('[data-period][aria-pressed=true]').focus()
+ })
+}
+const domain=$('#domain')
+if(domain){
+ const results=$('#results'),options=all('[data-ending]'),opts=$('#allEndings')
+ const selected=new Set(),hint=$('#domainHint'),error=$('#nameError'),status=$('#nameStatus')
+ const modes=['Keep your registrar. Ask which DNS records should change and which email records should stay in place.',
+   'Check renewal dates, the registrant contact and transfer eligibility first. Do not share transfer codes in a message.',
+   'List the mailboxes you need and whether existing mail should move. Keep current DNS settings handy for a review.',
+   'Find the expiry date in your provider account and ask for the full renewal price, taxes and billing term.']
+ let own=false,choice='.com',group=0,match
+ function showMore(state){
+   opts.hidden=!state
+   $('#extraEndings').setAttribute('aria-expanded',state)
+ }
+ click('#extraEndings',()=>showMore(opts.hidden))
+ function mark(ext){
+   choice=ext
+   options.forEach(b=>b.setAttribute('aria-pressed',b.dataset.ending===ext))
+   const active=options.find(b=>b.dataset.ending===ext)
+   if(active&&opts.contains(active))showMore(true)
+   const i=options.indexOf(active)
+   if($('.suffixGuide')){
+     const buttons=all('[data-suffix]')
+     buttons.forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
+     circle(all('.suffixTip p'),buttons[i]?i:buttons.length)
+     $('.suffixTip a span').textContent='Try '+ext
+     if(!buttons[i])$('.suffixTip a span').textContent='Return to search'
+   }
+ }
+ function reset(){
+   results.hidden=error.hidden=true
+   status.replaceChildren()
+   domain.removeAttribute('aria-invalid')
+   $('#eraseDomain').hidden=!domain.value
+   match=null
+ }
+ domain.addEventListener('input',reset)
+ click('#eraseDomain',()=>{domain.value='';reset();domain.focus()})
+ function switchMode(state){
+   own=state
+   reset()
+   $('#domainTitle').textContent=own?'Use your domain':'Find your domain'
+   $('#domainLead').textContent=own?'Connect, transfer or renew.':'Compare names for your website.'
+   $('#ownDomain span').textContent=own?'Find a new name':'I already own a domain'
+   domain.placeholder=own?'Your domain, e.g. example.in':'Business name or domain'
+   $('.searchbox .btn span').textContent=own?'See options':'Search domains'
+   $('.domainOpts .extensions').hidden=own
+   hint.textContent=own?'Enter the domain only. Keep login details private.':'Availability confirmed by enquiry'
+   showMore(!own&&options.slice(5).some(b=>b.dataset.ending===choice))
+ }
+ click('#ownDomain',()=>{switchMode(!own);domain.focus()})
+ function ending(ext,immediate){
+   if(own)switchMode(false)
+   const searched=!!match
+   const parsed=parseDomain(domain.value,ext)
+   if(parsed.valid)domain.value=parsed.root+ext
+   mark(ext)
+   reset()
+   if(searched&&immediate)search(false)
+   if(immediate)domain.focus({preventScroll:true})
+ }
+ options.forEach(b=>b.addEventListener('click',()=>ending(b.dataset.ending,true)))
+ click('[data-suffix]',b=>ending(options[+b.dataset.suffix].dataset.ending,false))
+ click('.suffixTip a',()=>domain.focus({preventScroll:true}))
+ let preferred
+ function displayPreferred(name){
+   preferred=name
+   $('#primaryName').textContent=preferred
+   $('.nameType').textContent=own?'Existing domain':selected.size?'Your first choice':'Searched name'
+   $('#lookup').href='https://lookup.icann.org/en/lookup?name='+encodeURIComponent(preferred)
+ }
+ function updateSelected(focusIndex){
+   displayPreferred(own?match.name:selected.has(preferred)?preferred:[...selected][0]||match.name)
+   $('#preferredHelp').hidden=own||selected.size<2
+   $('#withHosting').disabled=!own&&!selected.size
+   const list=$('#pickedNames')
+   list.replaceChildren()
+   for(const name of selected){
+     const chip=$('#nameTag').content.firstElementChild.cloneNode(true)
+     const choice=$('input',chip)
+     choice.checked=name===preferred
+     choice.onchange=()=>{
+       displayPreferred(name)
+       status.textContent=name+' will be used for hosting and registration lookup.'
+     }
+     $('button',chip).setAttribute('aria-label','Remove '+name)
+     $('span',chip).textContent=name
+     $('button',chip).onclick=()=>{
+       const index=Array.from(list.children).indexOf(chip)
+       selected.delete(name)
+       updateSelected(index)
+     }
+     list.append(chip)
+   }
+   for(const button of all('#alternatives button')){
+     const chosen=selected.has(button.dataset.name)
+     button.setAttribute('aria-pressed',chosen)
+     button.disabled=!chosen&&selected.size>=5
+   }
+   $('#requestNames').disabled=!own&&!selected.size
+   $('#copyNames').disabled=!selected.size
+   $('#nameCount').textContent=own?'':selected.size===5?'5 selected. Remove one to add another.':selected.size+' of 5 selected'
+   $('#requestNames span').textContent=own?'Discuss my domain':selected.size>1?'Check '+selected.size+' names with us':'Request a domain check'
+   status.replaceChildren()
+   if(focusIndex!==undefined){
+     const next=list.children[focusIndex]||list.lastElementChild
+     const focusTarget=next?$('button',next):$('#alternatives button')
+     focusTarget?.focus()
+   }
+ }
+ function suggestions(){
+   const {root,suffix,name}=match
+   const stem=root.slice(0,56).replace(/-+$/,'')
+   const endings=options.map(b=>b.dataset.ending).filter(x=>x!==suffix)
+   const other=endings.slice(0,5).map(s=>root+s)
+   const names=[...new Set([name,...(group?['get'+stem,'my'+stem,stem+'hq',stem+'web',stem+'india'].map(x=>x+suffix):other)])]
+   $('#alternatives').replaceChildren(...names.map(value=>{
+     const b=$('#nameChoice').content.firstElementChild.cloneNode(true)
+     b.dataset.name=value
+     $('.suggestion',b).textContent=value
+     b.onclick=()=>{
+       if(selected.has(value))selected.delete(value)
+       else if(selected.size<5)selected.add(value)
+       updateSelected()
+     }
+     return b
+   }))
+   updateSelected()
+ }
+ click('[data-ideas]',b=>{press(b);group=+b.dataset.ideas;suggestions()})
+ const task=$('#ownedName select')
+ task.onchange=()=>$('#ownerHelp').textContent=modes[task.selectedIndex]
+ function search(focus){
+   const value=domain.value.trim()
+   const raw=/^https?:\/\//i.test(value)?value.replace(/^https?:\/\//i,'').split(/[/?#]/,1)[0]:value
+   const parsed=parseDomain(raw,own?'':choice)
+   if(!parsed.valid){
+     reset()
+     error.textContent=parsed.error
+     error.hidden=false
+     domain.setAttribute('aria-invalid','true')
+     domain.focus()
+     return
+   }
+   const {name,suffix}=parsed
+   domain.value=name
+   if(!own)mark(suffix)
+   $('#eraseDomain').hidden=false
+   error.hidden=true
+   domain.removeAttribute('aria-invalid')
+   match=parsed
+   selected.clear()
+   selected.add(name)
+   group=0
+   press($('[data-ideas="0"]'))
+   $('#nameHelp').textContent=own?'Review registration records or choose what needs to change.':'Availability and price still need confirmation. ICANN lookup opens a public registration search.'
+   $('#newName').hidden=own
+   $('#ownedName').hidden=!own
+   $('#copyNames').hidden=own
+   task.onchange()
+   suggestions()
+   results.hidden=false
+   if(focus){
+     $('#primaryName').focus({preventScroll:true})
+     if(results.getBoundingClientRect().bottom>innerHeight-24)results.scrollIntoView({block:'start'})
+   }
+ }
+ $('#domainSearch').onsubmit=e=>{e.preventDefault();search(true)}
+ click('#copyName',()=>copy($('#primaryName').textContent,status))
+ click('#copyNames',()=>copy([...selected].join('\n'),status))
+ click('#requestNames',()=>{
+   if(own)prepare('domains',task.value+' · '+match.name+'\nPlease confirm the next steps and costs.')
+   else {
+     const others=[...selected].filter(name=>name!==preferred)
+     prepare('domains','Please confirm availability, first-year and renewal prices, taxes and eligibility.\nFirst choice: '+preferred+(others.length?'\nAlternatives: '+others.join(', '):''))
+   }
+ })
+ click('#withHosting',()=>{
+   const name=$('#primaryName').textContent
+   if($('#domainCarry')){
+     $('[data-key="shared"]').click()
+     useForHosting(name,own)
+     $('#hosting').scrollIntoView()
+     $('#domainCarry').focus({preventScroll:true})
+     return
+   }
+   try{
+     sessionStorage.setItem(carryKey,JSON.stringify({name,owned:own,time:Date.now()}))
+     location.assign($('#hostingDestination').href)
+   }catch{
+     prepare('host',(own?'Existing domain':'Preferred name')+' · '+name+'\nPlease help me choose hosting.')
+   }
+ })
+}
+
+click('[data-filter]',b=>{
+ press(b)
+ const i=+b.dataset.filter
+ $('.catalog').className='catalog changing'+(i?' selection'+i:'')
+ all('.service').forEach((s,j)=>reveal(s,i?s.dataset.group===b.textContent:j<6))
+})
+// Partner selection and the introduction use the same role.
+const partnerForm = $('#partnerForm form')
+const roles = all('[data-path]')
+const attached = $('#attachEstimate')
+function chooseRole(index) {
+  const select=$('#partnerForm select')
+  select.selectedIndex=index
+  selects.get(select)?.()
+  roles.forEach((el,i)=>el.setAttribute('aria-pressed',index===i))
+  circle(all('.role'),index)
+  circle(all('#noteDraft p'),index)
+  const tip=$('#roleTip')
+  tip.textContent=tip.dataset.prompts.split('|')[index]
+}
+if(partnerForm){ estimate()
+  click('[data-path]',b=>{
+    chooseRole(+b.dataset.path)
+    if(matchMedia('(max-width:800px)').matches)$('#roles').scrollIntoView({block:'nearest'})
+  })
+  on('#partnerForm select','change',s=>chooseRole(s.selectedIndex))
+  click('#attachEstimate',()=>{
+    const {fee,count,rate}=$('#estimate').elements
+    const line='Referral estimate to discuss · '+money(+fee.value)+' × '+count.value+' at '+rate.value+'%.'
+    const field=partnerForm.elements.details
+    const intro=field.value.replace(/^Referral estimate to discuss .*$/gm,'').trim()
+    if(intro.length+line.length>1098){
+      toast('Please shorten your introduction to include this estimate.')
+      return
+    }
+    field.value=[intro,line].filter(Boolean).join('\n')
+    chooseRole(0)
+    $('#apply').scrollIntoView()
+    field.focus({preventScroll:true})
+    toast('Estimate added to your referral introduction.')
+  })
+}
+
+let toastTimer
+function toast(label){
+  const el=$('#toast')
+  el.textContent=label
+  clearTimeout(toastTimer)
+  toastTimer=setTimeout(()=>el.textContent='',3200)
+}
+
+// A quote shortlist stores only catalogue identifiers. No contact or domain input is saved.
+const basket=$('#basketView')
+click('#basketView a',close)
+const serviceKeys=Object.keys(data.services)
+const authorised=new Set(serviceKeys)
+const basketKey='veehoster.shortlist.v1'
+const labelFor=value=>data.services[value]||value
+let saved=[]
+let memoryOnly=false
+function loadList(){
+  try{
+    const raw=JSON.parse(sessionStorage.getItem(basketKey)||'[]')
+    if(Array.isArray(raw))saved=[...new Set(raw.filter(x=>authorised.has(x)))].slice(0,10)
+  }catch{memoryOnly=true}
+}
+function saveList(){
+  try{sessionStorage.setItem(basketKey,JSON.stringify(saved))}catch{memoryOnly=true}
+  syncList()
+}
+function syncList(){
+  const badge=$('.basket span')
+  if(!badge)return
+  badge.textContent=saved.length
+  badge.hidden=!saved.length
+  badge.parentElement.setAttribute('aria-label','Open service shortlist, '+saved.length+' saved')
+  all('[data-add]').forEach(el=>{
+    const on=saved.includes(el.dataset.add)
+    el.classList.toggle('saved',on)
+    $('span',el).textContent=on?'View saved item':'Save to shortlist'
+  })
+}
+function showList(){
+  const items=$('#basketItems')
+  items.replaceChildren()
+  for(const entry of saved){
+    const li=document.createElement('li'),b=document.createElement('button')
+    const name=labelFor(entry)
+    b.className='danger'
+    b.setAttribute('aria-label','Remove '+name)
+    b.append($('#removeIcon').content.cloneNode(true))
+    b.onclick=()=>{
+      saved=saved.filter(s=>s!==entry)
+      saveList()
+      showList()
+      $('#basketInfo').textContent='Removed '+name+'.'
+    }
+    li.append(name,b)
+    items.append(li)
+  }
+  if(!saved.length){
+    const li=document.createElement('li')
+    li.textContent='Your shortlist is empty. Save a service as you browse.'
+    items.append(li)
+  }
+  $('#basketDomain').hidden=!saved.includes('host')
+  $('#requestList').disabled=saved.length===0
+  $('#basketInfo').textContent=memoryOnly?'Your list stays on this page only.':'Saved in this tab. Requesting a quote creates no order or payment.'
+  view(basket,'Your shortlist')
+}
+click('[data-cart]',showList)
+click('[data-add]',b=>{
+  const value=b.dataset.add
+  if(!authorised.has(value))return
+  if(saved.includes(value))return showList()
+  if(saved.length>=10){showList();$('#basketInfo').textContent='Remove an item to add another. You can save ten choices.';return}
+  saved.push(value)
+  saveList()
+  toast(labelFor(value)+' saved to your shortlist.')
+})
+const domainField=$('#shortlistName')
+function clearDomainError(){
+  domainField.removeAttribute('aria-invalid')
+  $('#domainFeedback').textContent=''
+}
+domainField.addEventListener('input',clearDomainError)
+on('#basketDomain select','change',el=>{
+  clearDomainError()
+  domainField.closest('label').hidden=el.selectedIndex===2
+  $('#domainCaption').textContent=el.selectedIndex?'Preferred name (optional)':'Existing domain (optional)'
+})
+click('#requestList',()=>{
+  const name=saved.length===1?(serviceKeys.includes(saved[0])?saved[0]:'host'):'general'
+  const selection=$('#basketDomain select')
+  let domainChoice=$('#basketDomain').hidden?'':'Domain · '+selection.value
+  if(domainChoice && selection.selectedIndex!==2 && domainField.value.trim()){
+    const requested=parseDomain(domainField.value,selection.selectedIndex?'.com':'')
+    if(!requested.valid){
+      domainField.setAttribute('aria-invalid','true')
+      $('#domainFeedback').textContent='Enter a domain including its extension. Leave out paths and email addresses.'
+      domainField.focus()
+      return
+    }
+    domainChoice+=' · '+requested.name
+  }
+  prepare(name,['Please itemise the setup and recurring costs for',...saved.map(labelFor),domainChoice].filter(Boolean).join('\n'))
+})
+loadList()
+syncList()
+window.addEventListener('pageshow',()=>{loadList();syncList()})
+
+// Make long project briefs easier to review before opening the enquiry form.
+const spec=$('.page-vps .builder')
+if(spec){
+  const summary=document.createElement('div')
+  summary.className='serverSummary'
+  summary.setAttribute('role','status')
+  const draw=()=>{
+    summary.replaceChildren()
+    const title=document.createElement('b')
+    title.textContent='Your configuration'
+    summary.append(title)
+    for(const [key,value] of new FormData(spec)){
+      const tag=document.createElement('span')
+      tag.textContent=(key==='Feature'?'':key+' · ')+value
+      summary.append(tag)
+    }
+  }
+  $('.planner .split>div:first-child').append(summary)
+  spec.addEventListener('change',draw)
+  draw()
+}
+
+
+// The catalogue and the first view are generated from the same price list.
+const pricingRoot = $('.pricing')
+if (pricingRoot) {
+  const { plans, examplePricing } = JSON.parse($('#planData').textContent)
+  const cards = all('.tier', pricingRoot)
+  const feedback = $('#rateFeedback')
+  const currency = (n) =>
+    '₹' +
+    n.toLocaleString('en-IN', {
+      minimumFractionDigits: Number.isInteger(n) ? 0 : 2,
+      maximumFractionDigits: 2,
+    })
+  const service = () => plans[$('[data-category][aria-pressed=true]')?.dataset.key || 'design']
+  const annual = () => $('[data-period="1"]').getAttribute('aria-pressed') === 'true'
+  const total = (i) => (annual() ? service().annual : service().monthly)[i]
+  const invoice = (i) => currency(total(i)) + (annual() ? ' billed annually' : ' billed monthly')
+  let current = 1
+
+  function expand(card, open) {
+    const button = $('.allFeatures', card)
+    button.setAttribute('aria-expanded', open)
+    $('span', button).textContent = open ? 'Show fewer features' : 'See all features'
+    $('.moreFeatures', card).hidden = !open
+  }
+  function select(i, manual = false) {
+    // Keep a tapped card under the pointer when an earlier card collapses on a phone.
+    const pin = cards[i]
+    const shift =
+      i > current && !$('.moreFeatures', cards[current]).hidden && matchMedia('(max-width:740px)').matches
+    const before = shift ? pin.getBoundingClientRect().top : 0
+    current = i
+    cards.forEach((card, index) => {
+      const active = i === index
+      card.classList.toggle('chosen', active)
+      $('input', card).checked = active
+      const button = $('[data-plan-enquiry]', card)
+      button.classList.toggle('primary', active)
+      button.classList.toggle('outline', !active)
+      if (!active) expand(card, false)
+    })
+    if (shift) window.scrollBy({ top: pin.getBoundingClientRect().top - before, behavior: 'instant' })
+    const group = service()
+    $('#shareFeedback').replaceChildren()
+    $('#comparison').dataset.selected = String(i)
+    $('#choiceHeading').textContent = group.label + ' · ' + group.names[i] + ' · ' + invoice(i)
+    $('#choiceGuide').textContent =
+      group.service === 'web'
+        ? 'Design subscription. Domain, hosting and provider fees are separate.'
+        : 'Optional extras include website design, mailbox setup and migration assistance.'
+    if (manual) feedback.textContent = service().names[i] + ' selected. ' + invoice(i) + '.'
+  }
+  function compare() {
+    const group = service()
+    const table = $('#comparison table')
+    all('thead th', table)
+      .slice(1)
+      .forEach((th, i) => (th.textContent = group.names[i]))
+    const cost = annual() ? 'Annual bill' : 'Monthly bill'
+    const rows = [[cost, ...group.names.map((_, i) => currency(total(i)))], ...group.rows]
+    const diff = $('.diffOnly').getAttribute('aria-pressed') === 'true'
+    $('tbody', table).replaceChildren(
+      ...rows
+        .filter((row) => !diff || new Set(row.slice(1)).size > 1)
+        .map(([key, ...values]) => {
+          const tr = document.createElement('tr')
+          const th = document.createElement('th')
+          th.scope = 'row'
+          th.textContent = key
+          tr.append(th)
+          values.forEach((value, i) => {
+            const cell = tr.insertCell()
+            cell.textContent = value
+            cell.dataset.plan = group.names[i]
+          })
+          return tr
+        }),
+    )
+  }
+  const featureHelp = {
+    Security:
+      'An SSL certificate lets browsers connect over HTTPS. Confirm which domains and subdomains are covered.',
+    Backups:
+      'The interval is the time between scheduled copies. Ask how long copies are kept and what a restore costs.',
+    'Control panel': 'Use cPanel to manage files, databases, mailboxes and DNS for a hosting account.',
+    'Site setup':
+      'Staging is a separate copy of your website where you can test changes before publishing them.',
+    'WordPress care':
+      'Confirm who reviews plugin compatibility and restores a working copy after a failed update.',
+    'Resource limits': 'CPU and memory are shared by the sites running in one hosting account.',
+    Access: 'Separate cPanel logins let clients manage their own sites without sharing your credentials.',
+    Optimisation:
+      'Descriptive titles and page summaries help people decide which page to visit in search results.',
+    Care: 'Agree on the size of an edit, who supplies the content and whether unused edits carry over.',
+    Revisions: 'Group feedback for each design round. New functionality may require a separate estimate.',
+  }
+  function update() {
+    const group = service()
+    if ($('#domainCarry')) $('#domainCarry').hidden = !carry || group.service !== 'host'
+    $('#rateGuide').textContent = group.intro
+    const save = Math.min(...group.monthly.map((n, i) => 100 * (1 - group.annual[i] / (12 * n))))
+    $('.yearBadge').textContent =
+      'Save ' + (Math.floor(save * 100) / 100).toLocaleString('en-IN', { maximumFractionDigits: 1 }) + '%'
+    const design = group.service === 'web'
+    cards.forEach((card, i) => {
+      $('h3', card).textContent = group.names[i]
+      $('.tierTag', card).textContent = group.tag[i]
+      $('.cost strong', card).textContent = currency(total(i) / (annual() ? 12 : 1))
+      const difference = group.monthly[i] * 12 - group.annual[i]
+      const badge = $('.invoiceRow small', card)
+      badge.textContent = 'Save ' + currency(difference)
+      badge.hidden = !annual() || difference <= 0
+      $('.invoice', card).textContent = invoice(i)
+      $('[data-plan-enquiry] span', card).textContent = 'Enquire about ' + group.names[i]
+      $('.tierSubtitle', card).textContent = design ? 'Website scope' : 'Plan resources'
+      all('.tierMain li', card).forEach((el, j) => {
+        const title = group.rows[j + 2][0]
+        $('em', el).textContent = title
+        const hint = $('.featureHelp', el)
+        hint.hidden = !featureHelp[title]
+        hint.dataset.tip = featureHelp[title] || ''
+        hint.setAttribute('aria-label', 'About ' + title)
+        $('b', el).textContent = group.rows[j + 2][i + 1]
+      })
+      all('.capacityPair div', card).forEach((cell, j) => {
+        $('small', cell).textContent = group.rows[j][0]
+        $('b', cell).textContent = group.rows[j][i + 1]
+      })
+      $('.fitText', card).textContent = (
+        design
+          ? [
+              'A single service, one clear offer and a contact route.',
+              'Several service pages with recurring content changes.',
+              'A catalogue with products, variants and a checkout plan.',
+            ]
+          : [
+              'A focused site with modest content and a small team.',
+              'An expanding site with more files, editors or mailboxes.',
+              'Larger projects that need a workload review before launch.',
+            ]
+      )[i]
+      $('.extraText', card).textContent = design
+        ? 'Confirm copywriting, licences and new integrations separately.'
+        : 'Confirm CPU, bandwidth, backup history and renewal terms before ordering.'
+      all('dl div', card).forEach((el, j) => {
+        $('dt', el).textContent = group.rows[8 + j][0]
+        $('dd', el).textContent = group.rows[8 + j][i + 1]
+      })
+    })
+    select(current)
+    compare()
+    feedback.textContent =
+      group.label +
+      ' · ' +
+      (annual() ? 'Annual' : 'Monthly') +
+      '. ' +
+      group.names.map((name, i) => name + ' ' + invoice(i)).join('. ')
+  }
+  cards.forEach((card, i) => {
+    $('.tierRepeat', card).onclick = () => $('[data-plan-enquiry]', card).click()
+    const radio = $('input', card)
+    radio.addEventListener('change', () => select(i, true))
+    radio.addEventListener('keydown', (event) => {
+      if (!['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp'].includes(event.key)) return
+      event.preventDefault()
+      const step = ['ArrowRight', 'ArrowDown'].includes(event.key) ? 1 : -1
+      const next = (i + step + cards.length) % cards.length
+      select(next, true)
+      $('input', cards[next]).focus({ preventScroll: true })
+      cards[next].scrollIntoView({ block: 'nearest' })
+    })
+    card.addEventListener('click', (event) => {
+      if (event.target.closest('button,label,dl,input') || window.getSelection()?.toString()) return
+      radio.focus({ preventScroll: true })
+      select(i, true)
+    })
+    $('.allFeatures', card).addEventListener('click', (event) => {
+      const open = event.currentTarget.getAttribute('aria-expanded') === 'false'
+      select(i, true)
+      expand(card, open)
+      const rect = event.currentTarget.getBoundingClientRect()
+      if (rect.top < 90 || rect.bottom > innerHeight - 40)
+        event.currentTarget.scrollIntoView({ block: 'center' })
+    })
+    $('[data-plan-enquiry]', card).addEventListener('click', () => {
+      select(i, true)
+      const group = service()
+      const type = group.service === 'host' ? group.label + ' hosting' : group.label
+      const billing = annual() ? 'Annual' : 'Monthly'
+      const note =
+        type +
+        ' · ' +
+        group.names[i] +
+        ' · ' +
+        billing +
+        '\n' +
+        (examplePricing ? 'Example budget · ' : 'Budget · ') +
+        invoice(i) +
+        '.\nPlease confirm the features, setup cost, taxes and renewal price.'
+      prepare(group.service, note, group.names[i] + ' · ' + type)
+      if (carry && group.service === 'host') {
+        chooseValue($('#planDomain select'), carry.owned ? 1 : 2)
+        form.elements.requestedDomain.value = carry.name
+      }
+    })
+  })
+  click('[data-period],[data-category]', (button) => {
+    if (button.getAttribute('aria-pressed') === 'true') return
+    press(button)
+    if (button.hasAttribute('data-category')) {
+      cards.forEach((card) => expand(card, false))
+      resetFit()
+    }
+    update()
+  })
+  click('[data-match]', (button) => {
+    $('[data-category][data-key="' + button.dataset.match + '"]', pricingRoot)?.click()
+    const i = Number(button.dataset.option)
+    select(i, true)
+    expand(cards[i], false)
+    $('input', cards[i]).focus({ preventScroll: true })
+    cards[i].scrollIntoView({ block: 'start' })
+  })
+  click('#compareBtn', (button) => {
+    const box = $('#comparison')
+    button.setAttribute('aria-expanded', box.hidden)
+    box.hidden = !box.hidden
+    if (!box.hidden && button.getBoundingClientRect().top > innerHeight * 0.6)
+      button.scrollIntoView({ block: 'start' })
+  })
+  function fitQuestions(group) {
+    if (group.service === 'web')
+      return [
+        ['Main goal', 'A single offer', 'Business profile', 'Sell products'],
+        ['Site size', ...group.rows[0].slice(1)],
+        ['Regular changes', ...group.rows[4].slice(1)],
+      ]
+    return [group.rows[0], group.rows[1], ['Peak demand', 'Steady', 'Growing', 'Busy periods']]
+  }
+  const fit = $('#fitPanel'),
+    advice = $('.fitAnswer p'),
+    choose = $('#useFit')
+  let suggested
+  function resetFit() {
+    const questions = fitQuestions(service())
+    all('.fitLine').forEach((row, i) => {
+      const [title, ...labels] = questions[i]
+      $('strong', row).textContent = title
+      $('[role=group]', row).setAttribute('aria-label', title)
+      all('button', row).forEach((b, j) => {
+        b.textContent = labels[j]
+        b.setAttribute('aria-pressed', 'false')
+      })
+    })
+    choose.disabled = true
+    advice.textContent = 'Choose one answer in each row.'
+  }
+  click('[data-fit-open]', (b) => {
+    fit.hidden = !fit.hidden
+    b.setAttribute('aria-expanded', !fit.hidden)
+    if (!fit.hidden) fit.scrollIntoView({ block: 'nearest' })
+  })
+  click('[data-fit-answer]', (b) => {
+    press(b)
+    const answers = all('[data-fit-answer][aria-pressed=true]', fit)
+    if (answers.length < 3) {
+      advice.textContent = answers.length + ' of 3 answered'
+      return
+    }
+    suggested = Math.max(...answers.map((answer) => Number(answer.dataset.fitAnswer)))
+    choose.disabled = false
+    const g = service()
+    advice.textContent =
+      'Consider ' +
+      g.names[suggested] +
+      ' · ' +
+      g.rows[0][suggested + 1] +
+      ' · ' +
+      g.rows[1][suggested + 1] +
+      '. ' +
+      (g.service === 'host'
+        ? 'Check workload limits before ordering.'
+        : 'Confirm scope beyond the listed limits.')
+  })
+  choose.onclick = () => {
+    select(suggested, true)
+    $('input', cards[suggested]).focus({ preventScroll: true })
+    cards[suggested].scrollIntoView({ block: 'start' })
+  }
+  click('.diffOnly', (b) => {
+    const only = b.getAttribute('aria-pressed') !== 'true'
+    b.setAttribute('aria-pressed', only)
+    $('span', b).textContent = only ? 'Show all rows' : 'Show differences only'
+    compare()
+  })
+  // Sharing preserves the plan and billing period only, never the enquiry or domain.
+  const parameters = new URLSearchParams(location.search)
+  const linked = parameters.get('package')
+  if (Object.hasOwn(plans, linked)) {
+    const tab = all('[data-category]').find((b) => b.dataset.key === linked)
+    if (tab) press(tab)
+    const level = parameters.get('level')
+    if (['0', '1', '2'].includes(level)) current = Number(level)
+    if (parameters.get('term') === 'monthly') press($('[data-period="0"]'))
+  }
+  $('.sharePlan').onclick = () => {
+    const url = new URL(location.pathname, location.origin)
+    const key = Object.keys(plans).find((k) => plans[k] === service())
+    url.search = new URLSearchParams({
+      package: key,
+      level: String(current),
+      term: annual() ? 'annual' : 'monthly',
+    })
+    url.hash = pricingRoot.id
+    copy(url.href, $('#shareFeedback'))
+  }
+  resetFit()
+  update()
+}
+
+// Page-specific behaviour uses shared form and picker events.
+function chooseValue(select,index){
+  select.selectedIndex=index
+  select.dispatchEvent(new Event('change',{bubbles:true}))
+}
+
+if($('.machines')){
+  const fields=all('.builder select').slice(0,3)
+  function updatePreset(){
+    const match=all('[data-preset]').find(b=>fields.every(f=>f.selectedIndex===+b.dataset.preset))
+    all('[data-preset]').forEach(b=>b.setAttribute('aria-pressed',b===match))
+    $('#presetText').textContent=match?$('b',match).textContent+' configuration applied. You can still adjust every choice.':'Choose resources individually or ask for a recommendation.'
+  }
+  click('[data-preset]',el=>fields.forEach(f=>chooseValue(f,+el.dataset.preset)))
+  fields.forEach(f=>f.addEventListener('change',updatePreset))
+}
+on('#mailHost','input',field=>{
+  const {name,valid}=parseDomain(field.value)
+  all('[data-inbox]').forEach(b=>b.textContent=b.dataset.inbox+'@'+(valid?name:''))
+  const invalid=!!field.value.trim()&&!valid
+  field.setAttribute('aria-invalid',invalid)
+  $('#mailHint').textContent=invalid?'Include a domain extension and leave out the email address.':'Addresses are a preview. No inbox will be created.'
+})
+click('[data-stage]',button=>{
+  press(button)
+  circle(all('.mapResult>div'),+button.dataset.stage)
+})
+on('.searchPreview input,.searchPreview textarea','input',()=>{
+  const title=$('#seoTitle').value.trim(),desc=$('#seoCopy').value.trim()
+  $('.snippet h3').textContent=title||'Start with your service and location'
+  $('.snippet p').textContent=desc||'Describe what makes your service useful and give visitors a reason to learn more.'
+  $('#searchCount').textContent=title.length+' title characters · '+desc.length+' description characters'
+  $('.searchPreview [data-ask]').dataset.note=['I’d like to discuss search visibility.',title,desc].filter(Boolean).join('\n')
+})
+function showBrand(){
+  const name=$('#brandName').value.trim()
+  const active=$('[data-colour][aria-pressed=true]')
+  $('.brandBoard').className='brandBoard tone'+active.dataset.colour
+  $('.businessCard strong').textContent=name||'Your business'
+  $('.businessCard span').textContent=active.textContent
+  $('.colourLab [data-ask]').dataset.note='I like the '+active.textContent+' palette'+(name?' for '+name:'')+'.'
+}
+on('#brandName','input',showBrand)
+click('[data-colour]',b=>{press(b);showBrand()})
+on('.taskTime input','input',()=>{
+  const a=$('#volume'),b=$('#duration'),out=$('#timeTotal'),action=$('.timeFace [data-ask]')
+  const valid=a.value&&b.value&&a.validity.valid&&b.validity.valid
+  action.dataset.note=''
+  if(valid){
+    const minutes=a.valueAsNumber*b.valueAsNumber
+    out.textContent=Math.floor(minutes/60).toLocaleString('en-IN')+' hr '+minutes%60+' min'
+    action.dataset.note='I’d like to review a task performed '+a.value+' times a week, taking about '+b.value+' minutes each time.'
+  }else out.textContent=!a.validity.valid?'Use 1 to 1,00,000 whole tasks':!b.validity.valid?'Use 1 to 1,440 whole minutes':'Enter both values'
+})
+click('[data-sector-index]',el=>chooseValue($('.guide select'),+el.dataset.sectorIndex))
+click('#startNote',el=>{
+  const box=$('#noteDraft')
+  box.hidden=!box.hidden
+  el.setAttribute('aria-expanded',!box.hidden)
+})
+click('#addNote',()=>{
+  const field=partnerForm.elements.details
+  const note=$('#noteDraft p:not([hidden])').textContent
+  if(!field.value.includes(note)){
+    const draft=[field.value.trim(),note].filter(Boolean).join('\n')
+    if(draft.length>field.maxLength){toast('Please shorten your introduction to make room.');return}
+    field.value=draft
+  }
+  $('#noteDraft').hidden=true
+  $('#startNote').setAttribute('aria-expanded','false')
+  field.focus()
+})
+click('#downloadHandoff',()=>{
+  const points=all('.handoff li').map(el=>'[ ] '+el.textContent.trim())
+  const content=['Veehoster website handover','',...points,'',data.mail].join('\n')
+  downloadLocal(content,'Veehoster-handover.txt','text/plain')
+  toast('Your handover checklist is ready.')
+})
+if($('.tour')){
+ const items=all('#directory .project')
+ const notes=items.map(b=>b.dataset.note)
+ const setTour=el=>{
+   press(el)
+   items.forEach((button,i)=>button.dataset.note=notes[i]+' Please focus on '+el.textContent.toLowerCase()+'.')
+ }
+ click('[data-tour]',setTour)
+ setTour($('[data-tour]'))
+}
+click('[data-device]',button=>{
+  press(button)
+  const mobile=button.dataset.device==='1'
+  const image=$('#caseCapture')
+  image.src=image.src.replace(/Veehoster-(Phone|Homepage)\.jpg$/,'Veehoster-'+(mobile?'Phone':'Homepage')+'.jpg')
+  image.alt='Veehoster '+button.textContent.toLowerCase()+' homepage'
+  image.width=mobile?390:1348
+  image.height=mobile?1135:926
+  image.classList.toggle('isPhone',mobile)
+})
+click('#pitchNow',()=>{
+  const url=$('#workURL')
+  let valid=!url.value
+  if(url.value){
+    try{valid=['http:','https:'].includes(new URL(url.value).protocol)}catch{valid=false}
+  }
+  url.setAttribute('aria-invalid',!valid)
+  $('#workError').textContent=valid?'':'Enter a full website URL beginning with https:// or http://.'
+  if(!valid){url.focus();return}
+  prepare('careers',[$('.guide select').value,url.value,$('#contribution').value.trim()].filter(Boolean).join('\n'))
+})
+if(inline){
+ const field=inline.elements.service
+ const syncTopic=()=>all('[data-topic]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.topic===field.value))
+ click('[data-topic]',el=>{field.value=el.dataset.topic;field.dispatchEvent(new Event('change',{bubbles:true}))})
+ field.addEventListener('change',syncTopic)
+ syncTopic()
+}
+click('[data-find]',el=>{
+ const search=$('#search')
+ $('#clear').click()
+ search.value=el.dataset.find
+ search.dispatchEvent(new Event('input'))
+ search.focus()
+})
+
+on('.guide select','change',s=>{
+ circle(all('.choice article',s.closest('.guide')),s.selectedIndex)
+ const paired=$('.builder select');if(paired&&paired.options[s.selectedIndex]?.text===s.value){paired.selectedIndex=s.selectedIndex;selects.get(paired)?.()}
+})
+// Tools collect only the selections used in a brief. All editing stays in the page.
+const selection=wrap=>all('.selectSet [aria-pressed="true"] span',wrap).map(el=>el.textContent)
+const notes=new Map()
+function multi(id,label,update){
+ const box=$(id)
+ if(!box)return
+ function render(changed){
+   const values=selection(box)
+   update?.(box,values,changed)
+   if(label&&changed)notes.set(id,values.length?label+' · '+values.join(', '):'')
+ }
+ click('.selectSet button',b=>{
+   b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true')
+   render(true)
+ },box)
+ click('.btn[href="#planner"]',()=>render(true),box)
+ render(false)
+ return render
+}
+function switcher(id,draw){
+ const box=$(id)
+ if(!box)return
+ const buttons=all('.switchSet button',box)
+ const update=()=>draw(box,buttons.findIndex(b=>b.getAttribute('aria-pressed')==='true'))
+ click('.switchSet button',b=>{press(b);update()},box)
+ update()
+ return update
+}
+function paintList(ul,values){
+ ul.replaceChildren(...values.map(v=>{
+   const li=document.createElement('li')
+   li.textContent=v
+   return li
+ }))
+}
+function appendNote(field,note,out){
+ if(!field.value.includes(note)){
+   const combined=[field.value.trim(),note].filter(Boolean).join('\n')
+   if(combined.length>field.maxLength){out.textContent='Shorten your existing text to make room for this note.';return}
+   field.value=combined
+ }
+ out.textContent='Included in your introduction.'
+ field.focus()
+}
+switcher('#launch',(box,i)=>circle(all('.journeyMap article',box),i))
+switcher('#milestones',(box,i)=>circle(all('.milestones article',box),i))
+for(const [id,label] of [['#moveList','I would like to move'],['#designNotes','Design details to discuss']]){
+ multi(id,'',(box,values)=>{
+   $('.toolCount',box).textContent=values.length?values.length+' selected':'Choose one or more items for a tailored enquiry.'
+   $('[data-ask]',box).dataset.note=values.length?label+' · '+values.join(', '):label+'. Please help me start a checklist.'
+ })
+}
+if($('#renewal')){
+ const day=$('#expiry'),lead=$('#renewal select'),save=$('#calendarFile'),dateOut=$('#remindDate')
+ const iso=d=>d.toISOString().slice(0,10)
+ const stamp=d=>iso(d).replaceAll('-','')
+ const today=()=>{
+   const now=new Date()
+   return new Date(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()))
+ }
+ day.min=iso(today())
+ day.max='9999-12-31'
+ function dateValue(){
+   save.disabled=true
+   const d=day.valueAsDate
+   if(!d||!day.validity.valid||d<today()){
+     dateOut.textContent=day.value?'Choose an upcoming date.':'Choose an expiry date.'
+     return
+   }
+   d.setUTCDate(d.getUTCDate()-parseInt(lead.value,10))
+   if(d<today()){
+     dateOut.textContent='That reminder date has passed. Choose a shorter notice period or contact your provider today.'
+     return
+   }
+   dateOut.textContent=d.toLocaleDateString('en-IN',{dateStyle:'long',timeZone:'UTC'})
+   save.disabled=false
+   return d
+ }
+ day.oninput=lead.onchange=dateValue
+ save.onclick=()=>{
+   const d=dateValue()
+   if(!d)return
+   const start=stamp(d)
+   d.setUTCDate(d.getUTCDate()+1)
+   const created=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z'
+   const body=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Veehoster//Renewals//EN','BEGIN:VEVENT','UID:'+start+'-'+Date.now()+'@veehoster.com','DTSTAMP:'+created,'DTSTART;VALUE=DATE:'+start,'DTEND;VALUE=DATE:'+stamp(d),'SUMMARY:Review domain renewal','DESCRIPTION:Check your registrar. Expiry date '+day.value+'.','END:VEVENT','END:VCALENDAR',''].join('\r\n')
+   downloadLocal(body,'Veehoster-renewal.ics','text/calendar')
+   toast('Open the downloaded file to add your reminder.')
+ }
+}
+if($('#capacity')){
+ const use=$('#diskNow'),growth=$('#growthRate')
+ function measureDisk(){
+   const ok=use.value&&growth.value&&use.validity.valid&&growth.validity.valid
+   const limit=Math.ceil(use.valueAsNumber*(1+growth.valueAsNumber/100)-1e-8)
+   const valid=ok&&use.valueAsNumber>0&&growth.valueAsNumber<=1000
+   const result=valid?limit.toLocaleString('en-IN')+' GB':!use.value||!growth.value?'Enter both figures':'Use positive storage and growth between 0 and 1,000%.'
+   $('#diskTotal').textContent=result
+   $('.capacity span').style.width=valid?Math.min(100,use.valueAsNumber/limit*100)+'%':'0'
+   notes.set('disk',valid?'Target disk capacity · '+result:'')
+ }
+ use.oninput=growth.oninput=measureDisk
+}
+const paintInbox=multi('#addresses','Team addresses',(box,values)=>{
+ const name=parseDomain($('#mailHost').value).name
+ paintList($('.lineList',box),values.length?values.map(v=>v+(name?'@'+name:'')):['Choose an address to start.'])
+})
+on('#mailHost','input',()=>paintInbox?.(false))
+multi('#siteMap','',(box,values,changed)=>{
+ const count=values.length+1
+ paintList($('ul',box),values)
+ $('output',box).textContent=count+(count===1?' page':' pages')
+ if(changed){
+   const size=$('.builder select[name="Page count"]')
+   if(size)chooseValue(size,count===1?0:count<=5?1:2)
+   notes.set('sitemap','Pages · '+['Home',...values].join(', '))
+ }
+})
+if($('#permissions')){
+ const controls=all('.matrix input')
+ function accessPlan(changed){
+   const active=controls.filter(b=>b.checked)
+   $('.matrix .fine').textContent=active.length?active.length+' permissions in this outline.':'No roles selected yet.'
+   if(changed)notes.set('matrix',active.length?'Proposed access\n'+active.map(b=>b.getAttribute('aria-label')).join('\n'):'')
+ }
+ controls.forEach(b=>b.onchange=()=>accessPlan(true))
+ accessPlan(false)
+}
+on('#campaign input','input',()=>{
+ const link=$('#tagURL'),button=$('#copyLink')
+ button.disabled=true
+ $('#campaign [role=status]').replaceChildren()
+ const [url,campaign,src,medium]=all('#campaign input').map(e=>e.value.trim())
+ if(![url,campaign,src,medium].every(Boolean)){link.textContent='Fill in all four fields.';return}
+ try{
+   const dest=new URL(url)
+   if(!/^https?:$/.test(dest.protocol)||dest.username||dest.password)throw Error()
+   for(const [key,value] of Object.entries({source:src,medium,campaign})){
+     dest.searchParams.set('utm_'+key,value.replace(/\s+/g,'-').toLowerCase())
+   }
+   link.textContent=dest.href
+   button.disabled=false
+ }catch{link.textContent='Use a full public URL starting with https:// or http://.'}
+})
+click('#copyLink',()=>copy($('#tagURL').textContent,$('#campaign [role=status]')))
+if($('#contrastTest')){
+ const textColour=$('#inkColour'),back=$('#paperColour')
+ function luminance(col){
+   const channels=col.slice(1).match(/../g).map(hex=>{
+     const c=parseInt(hex,16)/255
+     return c<=.04045?c/12.92:((c+.055)/1.055)**2.4
+   })
+   return channels.reduce((y,x,i)=>y+x*[.2126,.7152,.0722][i],0)
+ }
+ function pair(){
+   const sample=$('.contrastPanel>div')
+   const a=textColour.value,b=back.value
+   sample.style.background=b
+   sample.style.color=a
+   const [low,high]=[luminance(a),luminance(b)].sort((a,b)=>a-b)
+   const ratio=(high+.05)/(low+.05)
+   $('#contrast').textContent=(Math.floor(ratio*100)/100).toFixed(2)+':1 · '+(ratio>=4.5?'Good contrast for body text':'Try a stronger contrast')
+   $('.contrastPanel [data-ask]').dataset.note='Please review these colours for my brand. Text '+a+' on '+b+'.'
+ }
+ on('.inkWells input','input',pair)
+ click('#reverseInk',()=>{const a=back.value;back.value=textColour.value;textColour.value=a;pair()})
+ pair()
+}
+multi('#humanCheck','',(box,values)=>{
+ $('.reviewLane p',box).textContent=values.length?values.join(' · '):'Choose the actions that should wait for approval.'
+ $('.reviewLane [data-ask]',box).dataset.note=values.length?'I want a review step for '+values.join(', ').toLowerCase()+'.':'Help me choose human approval points.'
+})
+const priority=switcher('#priority',(box,index)=>{
+ const sector=$('.guide select').value
+ const outline=all('.guide article:not([hidden]) .benefits li span')[index].textContent
+ const [area,focus]=outline.split(' · ')
+ $('.prioritySector',box).textContent=sector
+ $('article .eyebrow',box).textContent=area
+ $('article h3',box).textContent=focus
+ $('article h3+p',box).textContent=['What information should a visitor see before they get in touch?','Who should receive the request and what would count as a completed task?','Which customer action should the campaign encourage?'][index]
+ $('[data-ask]',box).dataset.note=[sector,area,focus].join(' · ')
+})
+if(priority)on('.guide select','change',priority)
+
+if($('#roleMatch')){
+ const [task,identity]=all('#roleMatch select')
+ function matchRole(){
+   $('#frontOffice').hidden=task.selectedIndex!==2
+   const index=task.selectedIndex===2?2+identity.selectedIndex:task.selectedIndex
+   $('.fitResult h3').textContent=$('b',roles[index]).textContent
+   $('.fitResult p').textContent=$('h3+p',all('.role')[index]).textContent
+   return index
+ }
+ task.onchange=identity.onchange=matchRole
+ matchRole()
+ click('#chooseMatch',()=>{
+   const i=matchRole()
+   chooseRole(i)
+   roles[i].focus({preventScroll:true})
+   $('#guide').scrollIntoView()
+ })
+ click('#applyMatch',()=>{
+   chooseRole(matchRole())
+   $('#apply').scrollIntoView()
+   partnerForm.elements.person.focus({preventScroll:true})
+ })
+ multi('#agenda','',(_,values)=>$('#addAgenda').disabled=!values.length)
+ click('#addAgenda',()=>appendNote(partnerForm.elements.details,'Topics to discuss · '+selection($('#agenda')).join(', '),$('#agenda [role=status]')))
+}
+click('#addStory',()=>{
+ const out=$('#workStory [role=status]')
+ const text=all('.storyBox input').map(el=>el.value.trim()).filter(Boolean)
+ if(!text.length){out.textContent='Write one point to get started.';$('.storyBox input').focus();return}
+ appendNote($('#contribution'),text.join('\n'),out)
+})
+on('#budget input','input',()=>{
+ const fields=all('#budget input')
+ const valid=fields.every(el=>el.validity.valid&&el.value!=='')
+ const [setup,first,renew,care]=fields.map(el=>el.valueAsNumber)
+ const start=setup+first+12*care,next=renew+12*care
+ const totals=[start,next,start+next]
+ all('.sumBoard dd').forEach((el,i)=>el.textContent=valid?money(totals[i]):'—')
+ $('.sumBoard [role=status]').textContent=valid?'Monthly care is included for both years.':'Enter four non-negative amounts up to ₹10,00,00,000 each.'
+ $('.sumBoard [data-ask]').dataset.note=valid?'My estimated budget is '+money(start)+' for year one and '+money(next)+' for year two. Please help me compare costs.':'I need help estimating total website costs.'
+})
+click('#diagnostic .switchSet button',press)
+click('#reportIssue',()=>{
+ const issue=$('#issue'),out=$('#diagnostic [role=alert]')
+ if(!issue.value.trim()){out.textContent='Tell us what happened first.';issue.focus();return}
+ out.textContent=''
+ prepare('support',[$('#diagnostic [aria-pressed=true]').textContent,$('#issuePage').value.trim(),$('#issueTime').value.trim(),issue.value.trim()].filter(Boolean).join('\n'))
+})
+click('#sendQuestion',()=>{
+ const field=$('#personalQuestion'),out=$('#ownQuestion [role=alert]')
+ if(!field.value.trim()){out.textContent='Write a question first.';field.focus();return}
+ out.textContent=''
+ prepare('general',field.value.trim())
+})
+multi('#visitorPlan','Information for visitors')
+function downloadLocal(body,name,type){
+ const url=URL.createObjectURL(new Blob([body],{type:type+';charset=utf-8'}))
+ const a=document.createElement('a')
+ a.download=name
+ a.href=url
+ a.click()
+ setTimeout(()=>URL.revokeObjectURL(url),5000)
+}
+
+// Website formats share the planner, store walkthrough and pricing comparison.
+const formatButtons = all('[data-format]')
+if (formatButtons.length) {
+  const panels = all('.formatPanel'),
+    storeGuide = $('#storeGuide')
+  const type = $('.builder select[name="Website type"]')
+  let manualType = false,
+    settingType = false
+  type?.addEventListener('change', () => {
+    if (!settingType) manualType = true
+  })
+  function showFormat(index) {
+    const selected = formatButtons[index]
+    press(selected)
+    circle(panels, index)
+    if (type && !manualType) {
+      settingType = true
+      chooseValue(type, index)
+      settingType = false
+    }
+  }
+  function selectFromLink() {
+    const hash = location.hash.slice(1)
+    const i = formatButtons.findIndex((b) => b.id === hash)
+    if (i >= 0) showFormat(i)
+    if (['order', 'ready', 'storeGuide'].includes(hash)) {
+      showFormat(2)
+      storeGuide.open = true
+    }
+  }
+  click('[data-format]', (b) => {
+    showFormat(+b.dataset.format)
+    if (location.protocol !== 'file:') history.replaceState(history.state, '', '#' + b.id)
+  })
+  window.addEventListener('hashchange', selectFromLink)
+  selectFromLink()
+}
+
+on('#care input','change',()=>{
+ const left=all('#care input:not(:checked)').map(b=>b.parentElement.textContent.trim())
+ $('#care progress').value=5-left.length
+ $('#care output').textContent=(5-left.length)+' of 5 complete'
+ $('.health [data-ask]').dataset.note='Website care · '+(left.length?'Please review '+left.join(', '):'Review my completed checklist.')
+})
+click('[data-workflow]',b=>{press(b);circle(all('.pipeline'),+b.dataset.workflow)})
+function estimate(){
+ const f=$('#estimate'),{fee,rate,count}=f.elements,out=$('output',f)
+ const number=count.valueAsNumber
+ const format=value=>value.toLocaleString('en-IN',{style:'currency',currency:'INR',minimumFractionDigits:0,maximumFractionDigits:2})
+ all('[data-amount]',f).forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.amount)===fee.valueAsNumber))
+ all('[data-adjust]',f).forEach(b=>b.disabled=Number(b.dataset.adjust)<0?number<=1:number>=10000)
+ attached.disabled=!f.checkValidity()
+ out.classList.toggle('calcError',attached.disabled)
+ fee.setAttribute('aria-invalid',String(!fee.validity.valid))
+ count.setAttribute('aria-invalid',String(!count.validity.valid))
+ if(attached.disabled){
+   out.textContent=!fee.validity.valid?'Enter a quotation from ₹1 to ₹10,00,00,000 with up to two decimal places.':'Enter a whole number from 1 to 10,000 for projects.'
+   return
+ }
+ // Match the dashboard by rounding each individual quotation to the nearest paisa.
+ const perProject=Math.round(fee.valueAsNumber*Number(rate.value)+1e-7)/100
+ const breakdown=number===1?'30% of '+format(fee.valueAsNumber):format(perProject)+' × '+number.toLocaleString('en-IN')+' projects'
+ out.innerHTML=`<span>Estimated commission</span><strong>${format(perProject*number)}</strong><small>${breakdown}</small>`
+}
+click('[data-adjust]',b=>{
+ const count=$('#projectCount')
+ count.value=Math.max(1,Math.min(10000,(Math.trunc(count.valueAsNumber)||0)+Number(b.dataset.adjust)))
+ estimate()
+})
+on('#estimate','submit',(f,e)=>{e.preventDefault();estimate()})
+on('#estimate','input',estimate)
+click('[data-amount]',b=>{ $('#estimate').elements.fee.value=b.dataset.amount;estimate() })
+on('#estimate','reset',()=>requestAnimationFrame(estimate))
+on('.filters select','change',s=>{
+ let [a,b]=all('.filters select').map(t=>t.selectedIndex)
+ all('#directory .project').forEach(el=>reveal(el,(!a||el.dataset.sector===$('.filters select').value)&&b<2))
+ reveal($('#workNone'),!$('#directory .project:not([hidden])'))
+ all('.gallery button').forEach((el,i)=>reveal(el,!a&&(!b||[2,3,3,4][i]===b)))
+ reveal($('#gallery'),!!$('.gallery button:not([hidden])'))
+ $('#workNone').textContent='No matching walkthroughs. Try another service or industry.'
+})
+const lib=$('.library')
+if(lib){
+ const search=$('#search'),cat=$('select',lib),entries=all('[data-cat]'),expand=$('#expand')
+ function update(){
+  const term=search.value.trim().toLowerCase()
+  entries.forEach(t=>reveal(t,(!cat.selectedIndex||t.dataset.cat===cat.value)&&t.textContent.toLowerCase().includes(term)))
+  const count=entries.filter(t=>!t.hidden).length
+  $('#count').textContent=count+' '+(count===1?'result':'results')
+  $('.empty').hidden=!!count
+  if(expand){expand.disabled=!count;expand.textContent=count&&entries.every(t=>t.hidden||t.open)?'Collapse all':'Expand all'}
+ }
+ function clear(){cat.selectedIndex=0;selects.get(cat)?.();search.value='';update()}
+ search.oninput=cat.onchange=update
+ $('#clear').onclick=()=>{clear();search.focus()}
+ entries.forEach(t=>t.ontoggle=update)
+ let feedbackTimer
+ click('[data-copy]',async el=>{
+   const out=$('#shareStatus')
+   clearTimeout(feedbackTimer)
+   await copy(location.href.split('#')[0]+'#'+el.dataset.copy,out)
+   if(!out.querySelector('textarea'))feedbackTimer=setTimeout(()=>out.replaceChildren(),3000)
+ })
+ function deepLink(){
+  const target=entries.find(t=>'#'+t.id===location.hash)
+  if(target){clear();target.open=true;$('summary',target).focus({preventScroll:true});target.scrollIntoView()}
+ }
+ window.addEventListener('hashchange',deepLink)
+ update();deepLink()
+}
+})()

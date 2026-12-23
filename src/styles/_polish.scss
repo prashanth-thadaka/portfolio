@@ -1,0 +1,453 @@
+// Action states, typography and responsive navigation
+:root {
+  --head-weight: 670;
+  --item-weight: 645;
+}
+main h2:not(.visually) {
+  text-wrap: balance;
+}
+main .block > .wrap > h2,
+main .titleRow h2 {
+  font-size: clamp(1.7rem, 2.65vw, 2.38rem);
+  line-height: 1.2;
+  letter-spacing: -0.038em;
+}
+main .mast h1,
+main .coverBand h1 {
+  font-size: clamp(2.05rem, 3.68vw, 3.45rem);
+}
+main .mast .lead,
+main .coverBand .lead,
+main .hero .lead {
+  font-size: clamp(1rem, 1.2vw, 1.1rem);
+}
+main .hero h1 {
+  font-size: clamp(2.15rem, 4.55vw, 4.15rem);
+}
+.btn .ico,
+.link > .ico {
+  flex: none;
+}
+.btn:is(.primary, .outline, .ghost, .white) {
+  gap: 12px;
+}
+a.btn.outline {
+  background-image: linear-gradient(180deg, transparent, #235fe70a);
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  :is(.btn, .link):hover > .ico:last-child:has(use[href='#i-ArrowRight']) {
+    transform: translateX(3px);
+  }
+  .btn:hover > .ico:last-child:has(use[href='#i-ArrowDown']) {
+    transform: translateY(2px);
+  }
+}
+// Three shortcuts form a single dock at the edge of the hero.
+.page-home .paths {
+  padding-block: 18px;
+  border-radius: 21px;
+  box-shadow: 0 12px 40px -18px #162e6d35;
+}
+.page-home .paths a {
+  grid-template-columns: auto 1fr auto;
+  gap: 15px;
+  padding: 10px clamp(15px, 1.7vw, 26px);
+}
+.page-home .paths strong {
+  font: 670 clamp(1rem, 1.25vw, 1.14rem) / 1.38 var(--heading);
+  letter-spacing: -0.022em;
+}
+.page-home .paths small {
+  font-size: 0.89rem;
+  color: #50627f;
+  margin-top: 3px;
+}
+.page-home .paths a:hover strong {
+  text-decoration: none;
+}
+.paths a > .ico:first-child {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  padding: 11px;
+  background: linear-gradient(140deg, #edf6ff, #e9edff);
+  stroke-width: 1.8;
+}
+.paths a > .ico:last-child {
+  width: 18px;
+  height: 18px;
+  color: #5a6a86;
+}
+@media (min-width: 801px) and (max-width: 1030px) {
+  .page-home .paths a {
+    grid-template-columns: auto 1fr;
+    gap: 10px;
+  }
+  .page-home .paths a > .ico:last-child {
+    display: none;
+  }
+}
+@media (max-width: 800px) {
+  .page-home .paths {
+    padding: 6px 18px;
+  }
+  .page-home .paths a {
+    padding: 16px 0;
+    gap: 12px;
+  }
+  .paths a > .ico:first-child {
+    width: 40px;
+    height: 40px;
+    padding: 9px;
+  }
+}
+@media (max-width: 370px) {
+  .page-home .paths small {
+    font-size: 0.81rem;
+  }
+}
+// Task guides and sequential migrations
+.readerGrid {
+  gap: clamp(20px, 3vw, 46px);
+  align-items: stretch;
+  grid-template-columns: minmax(230px, 28%) minmax(0, 1fr);
+}
+.readerRail {
+  gap: 5px;
+  align-self: center;
+  width: 100%;
+}
+.readerRail button {
+  display: flex;
+  position: relative;
+  padding: 8px 12px;
+  min-height: 49px;
+  gap: 12px;
+  color: #314360;
+  font-size: 0.96rem;
+  font-weight: 550;
+  border-radius: 12px;
+  text-align: left;
+  line-height: 1.35;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+.railGlyph {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  color: #34557f;
+  background: #eff4fc;
+  font-size: 0.85rem;
+}
+.railGlyph .ico {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+.readerRail button:hover {
+  background: #f4f7fe;
+}
+.readerRail button[aria-pressed='true'] {
+  background: linear-gradient(100deg, #e7efff, #f2f7ff);
+  color: #0c3899;
+  border-color: #d2e1fc;
+  font-weight: 650;
+}
+.readerRail button[aria-pressed='true'] .railGlyph {
+  color: white;
+  background: linear-gradient(125deg, #2968ec, #0c43ba);
+  box-shadow: 0 4px 8px -5px #123c7f90;
+}
+.readerRail button:focus-visible {
+  outline-width: 2px;
+  outline-offset: 1px;
+}
+.readerSheet {
+  align-self: stretch;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  border-color: #d9e4f5;
+  box-shadow: 0 13px 36px -20px #0a2c6e31;
+  border-radius: 22px;
+  padding: clamp(25px, 3vw, 44px);
+  background: radial-gradient(ellipse 80% 60% at 100% 0, #eaf2ff, transparent), white;
+}
+.readerSheet article {
+  grid-area: 1/1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+.readerSheet article[hidden] {
+  display: flex !important;
+  pointer-events: none;
+  visibility: hidden;
+}
+.readProgress {
+  width: 100%;
+  font-size: 0.91rem;
+  font-weight: 650;
+}
+.readProgress span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.readProgress span:last-child {
+  color: #51617e;
+  font-size: 0.86rem;
+  font-weight: 550;
+  white-space: nowrap;
+}
+.readProgress .ico {
+  width: 23px;
+  height: 23px;
+  stroke-width: 1.7;
+  flex: none;
+}
+.readerSheet progress {
+  width: 100%;
+  margin-top: 17px;
+  appearance: none;
+  border: 0;
+  height: 4px;
+  background: #e6eefa;
+  border-radius: 8px;
+  color: #2056d7;
+  overflow: hidden;
+}
+.readerSheet progress::-webkit-progress-bar {
+  background: #e6eefa;
+}
+.readerSheet progress::-webkit-progress-value {
+  background: linear-gradient(90deg, #194bc5, #3b9aff);
+  border-radius: 8px;
+}
+.readerSheet progress::-moz-progress-bar {
+  background: #2056d7;
+}
+.readerSheet h3 {
+  font-size: clamp(1.37rem, 2vw, 1.78rem);
+  letter-spacing: -0.035em;
+  margin: 26px 0 0;
+  outline: none;
+}
+.readerSheet p {
+  font-size: 1rem;
+  line-height: 1.65;
+  max-width: 68ch;
+}
+.readerSheet .nextNote {
+  font-size: 0.94rem;
+  max-width: none;
+  width: 100%;
+  border: 0;
+  border-radius: 13px;
+  background: #f1f6fe;
+  padding: 17px 19px;
+  gap: 11px;
+  margin: 20px 0 26px;
+  color: #304564;
+}
+.nextNote .ico {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.readButtons {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  margin-top: auto;
+  width: 100%;
+  flex-wrap: wrap;
+}
+.readButtons .btn {
+  font-size: 0.91rem;
+  min-height: 43px;
+  padding: 10px 17px;
+  margin-left: auto;
+}
+.readButtons .link {
+  align-self: center;
+  font-size: 0.92rem;
+  color: #354b68;
+}
+#move .railGlyph {
+  border-radius: 50%;
+  border: 1px solid #d7e5fa;
+  font-variant-numeric: tabular-nums;
+}
+#move .readerRail button:not(:last-child):after {
+  content: '';
+  position: absolute;
+  width: 1px;
+  height: 29px;
+  background: #becfec;
+  left: 27px;
+  top: calc(50% + 16px);
+  z-index: 1;
+}
+#move .readerRail button {
+  min-height: 56px;
+}
+#move .readerSheet {
+  background: radial-gradient(ellipse 46% 80% at 100% 0, #effbfa, transparent), white;
+}
+#move .readerSheet .nextNote {
+  background: #edf9f7;
+  color: #154641;
+}
+#move .nextNote .ico {
+  color: #04776f;
+}
+@media (max-width: 800px) {
+  .readerGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .readerRail {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .readerRail button,
+  #move .readerRail button {
+    min-height: 46px;
+    font-size: 0.9rem;
+    gap: 8px;
+    padding: 6px 8px;
+  }
+  .readerRail button > .ico:last-child,
+  #move .readerRail button:after {
+    display: none;
+  }
+  .railGlyph {
+    width: 27px;
+    height: 27px;
+  }
+  .readerSheet {
+    padding: 22px;
+  }
+  .readerSheet h3 {
+    margin-top: 21px;
+  }
+  .readerSheet p {
+    font-size: 0.96rem;
+  }
+  .readerSheet .nextNote {
+    padding: 14px;
+  }
+}
+@media (max-width: 420px) {
+  .readerRail button,
+  #move .readerRail button {
+    font-size: 0.84rem;
+    gap: 6px;
+    padding: 5px;
+  }
+  .readProgress {
+    font-size: 0.83rem;
+    gap: 4px;
+  }
+  .readProgress span:last-child {
+    font-size: 0.78rem;
+  }
+  .readButtons {
+    gap: 6px;
+  }
+  .readButtons .btn {
+    font-size: 0.86rem;
+    padding-inline: 13px;
+    gap: 6px;
+  }
+  .readerSheet {
+    padding: 18px;
+  }
+}
+// Contact methods
+.contactPage .contactIntro {
+  align-self: start;
+}
+.contactKicker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.contactKicker .vx-small {
+  width: 74px;
+  margin: 0;
+}
+.contactKicker .eyebrow {
+  margin: 0;
+}
+.contactPage .contactIntro h1 {
+  font-size: clamp(2rem, 3.25vw, 3.1rem);
+  margin-top: 20px;
+}
+.contactPage .contactIntro .lead {
+  font-size: 1.03rem;
+  line-height: 1.65;
+  margin-top: 17px;
+}
+.contactPage .contacts {
+  display: grid;
+  gap: 10px;
+  max-width: 410px;
+}
+.contacts a {
+  font-size: 0.96rem;
+}
+.contacts a small {
+  display: block;
+  color: #536780;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  font-weight: 500;
+}
+.contacts a > .ico:last-child {
+  width: 16px;
+  margin-left: auto;
+  color: #637c9b;
+}
+.contactPage .contacts a {
+  width: 100%;
+  padding: 14px 17px;
+  background: #ffffffd9;
+  border: 1px solid #dbe5f3;
+  border-radius: 15px;
+  gap: 14px;
+  transition:
+    border-color 0.18s,
+    background 0.18s;
+}
+.contactPage .contacts a:hover {
+  border-color: #86adee;
+  background: white;
+}
+.contactPage .contacts a > .ico:first-child {
+  padding: 10px;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  background: #eaf1ff;
+  color: #184bbc;
+  flex: none;
+}
+.contactPage .contacts a:last-child > .ico:first-child {
+  background: #ddf8ec;
+  color: #057257;
+}
+@media (max-width: 390px) {
+  .contactPage .contacts a {
+    padding: 12px;
+    gap: 10px;
+    font-size: 0.91rem;
+  }
+}
