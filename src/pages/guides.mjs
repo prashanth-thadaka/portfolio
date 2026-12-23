@@ -50,7 +50,7 @@ export function migrate() {
       'Move your site with |a clear plan.',
       'Keep your current site running while you prepare the new one. Agree on what moves, test the copy and choose a time to switch traffic.',
       true,
-      btn('#move', '[i:ListChecks] Plan my move') + btn('host#hosting', 'Compare hosting', 'outline'),
+      btn('hub#migration', '[i:ListChecks] Assess my move') + btn('host#hosting', 'Compare hosting', 'outline'),
     ) +
     section(
       'What needs to move?',

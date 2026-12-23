@@ -1771,6 +1771,324 @@ function websiteEstimate(data, state) {
   updatePackage()
 })()
 
+// These rules run in the browser and again in the Worker. Never trust a client-supplied score.
+const auditChecks = [
+  ['Page title', 'Does the browser tab describe this page?', 'Give the page a specific title with your service and name.'],
+  ['Main heading', 'Is there one clear main heading?', 'Use one H1 to explain what visitors can do here.'],
+  ['Next step', 'Is there a visible link or button with a clear label?', 'Label the next action clearly, such as “Book a visit”.'],
+  ['Mobile layout', 'Can you read the page on a phone without zooming?', 'Set a mobile viewport and test the layout on a phone.'],
+  ['Image alternatives', 'Do meaningful images have text alternatives?', 'Describe informative images and give decorative images empty alt text.'],
+  ['Section headings', 'Can you scan the page by its section headings?', 'Add descriptive H2 headings to break up the page.'],
+  ['Search description', 'Does the page have a search description?', 'Write a short meta description specific to this page.'],
+]
+const moveFields = [
+  ['Website type', 'Static website', 'WordPress', 'Online store', 'Custom application'],
+  ['Hosting access', 'Not sure', 'cPanel', 'Other control panel', 'Provider assistance needed'],
+  ['Site and database size', 'Not sure', 'Under 5 GB', '5–25 GB', 'Over 25 GB'],
+  ['Email', 'Not sure', 'No mailboxes', 'Hosted separately', 'Move mailboxes too'],
+  ['Restorable backup', 'Not verified', 'Tested copy available', 'No backup'],
+  ['Current hosting expires', 'Not sure', 'Within 7 days', 'In 8–30 days', 'In over 30 days'],
+]
+const timelines = ['Exploring options', 'Within a month', 'Within a week']
+function hubPlan(input) {
+  if (!input || typeof input !== 'object') return null
+  const { audit, move, domains, time } = input
+  if (!Number.isInteger(time) || !timelines[time] || !Array.isArray(domains) || domains.length > 3 ||
+      new Set(domains).size !== domains.length || domains.some(n => typeof n !== 'string' ||
+        n.length > 69 || !/^[a-z0-9]{1,63}\.(in|com|co\.in|store|org)$/.test(n))) return null
+  if (!audit && !move && !domains.length) return null
+  const lines = [], actions = [], fixes = []
+  if (input.site !== undefined) {
+    if (!(audit || move) || typeof input.site !== 'string' || input.site.length>100 ||
+        !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.(?:[a-z]{2,63}|[a-z]{2,4}\.[a-z]{2})$/.test(input.site)) return null
+    lines.push('Website · '+input.site)
+  }
+  let service = 'domains', next = 'Check registration and renewal prices for your shortlist.'
+  let urgency = time === 2 ? 'High' : time === 1 ? 'Normal' : 'Exploring'
+  let score, readiness
+  if (audit) {
+    if (!['Guided','HTML'].includes(audit.kind) || typeof audit.bits !== 'string' ||
+        audit.bits.length !== auditChecks.length || /[^01]/.test(audit.bits)) return null
+    const missing = auditChecks.filter((_,i) => audit.bits[i] === '0')
+    fixes.push(...missing.map(c=>c[2]))
+    score = (auditChecks.length - missing.length) + '/' + auditChecks.length
+    lines.push(audit.kind+' audit · '+score+' passed'+(missing.length?'\nReview '+missing.map(c=>c[0].toLowerCase()).join(', ')+'.':''))
+    if (missing.length || !domains.length) {
+      service = 'web'
+      next = missing[0]?.[2] || 'Test your main enquiry journey on a phone before launch.'
+    }
+  }
+  if (move) {
+    if (!Array.isArray(move) || move.length !== moveFields.length ||
+        move.some((n,i) => !Number.isInteger(n) || n < 1 || n >= moveFields[i].length)) return null
+    const [type, access, size, mail, backup, expiry] = move
+    const urgent = expiry === 2
+    if (urgent) urgency = 'High'
+    if (urgent || expiry === 1) actions.push('Confirm the renewal date and keep the old service active through testing.')
+    if (access === 1 || access === 4) actions.push('Ask your provider about export access and control of DNS.')
+    if (backup !== 2) actions.push('Make a fresh backup and verify a restore before scheduling the switch.')
+    if (size === 1 || size === 4) actions.push('Measure disk use and agree on storage and a transfer window.')
+    actions.push([
+      '', 'Copy files and test form delivery and redirects.',
+      'Copy WordPress files and the database. Test plugins and permalinks on staging.',
+      'Plan a final order and inventory sync. Test checkout before reopening.',
+      'Match runtime versions, environment settings and scheduled jobs on staging.',
+    ][type])
+    if (mail !== 2) actions.push(['','Identify your mail provider and record current mail settings.','',
+      'Keep existing MX and mail authentication records intact.',
+      'Create destination mailboxes, sync messages and test sending and receiving.'][mail])
+    actions.push('Test the copy and SSL, then update DNS. Keep a rollback option until traffic settles.')
+    readiness = urgent || backup !== 2 || access === 4 ? 'Resolve blockers' :
+      type >= 3 || size === 4 || mail === 4 || move.slice(1).includes(1) ? 'Plan with a specialist' : 'Ready for staging'
+    lines.push('Hosting move · '+readiness+'\n'+move.map((v,i)=>moveFields[i][0]+' — '+moveFields[i][v]).join('\n'))
+    service = 'host'
+    next = actions[0]
+  }
+  if (domains.length) lines.push('Domain shortlist · '+domains.join(', '))
+  lines.push('Timing · '+timelines[time], 'Next step · '+next)
+  const report = [...lines]
+  if (fixes.length) report.push('Page improvements\n'+fixes.map(f=>'• '+f).join('\n'))
+  if (actions.length) report.push('Migration checklist\n'+actions.map((a,i)=>(i+1)+'. '+a).join('\n'))
+  if (domains.length) report.push('Ask a registrar to confirm availability and renewal costs before purchase.')
+  return { report:report.join('\n\n'), score, readiness, actions, service, next, urgency, brief: lines.join('\n\n') }
+}
+
+if ($('#toolkit')) {
+  const choices = { domains: [], time: 0 }
+  const quiz = $('#kitQuiz'), sourcePage = $('#kitSource'), moveForm = $('#kitMove')
+  const reviewBox = $('#kitReview'), sendForm = $('#kitSend'), receipt = $('#kitReceipt')
+  let plan, revision = 0, fileRead = 0
+
+  function showTool() {
+    const links = all('.kitNav a')
+    if (location.hash && !links.some(link=>link.hash===location.hash)) return
+    const active = links.find(link => link.hash === location.hash) || links[0]
+    links.forEach(link => {
+      if (link === active) link.setAttribute('aria-current','true')
+      else link.removeAttribute('aria-current')
+      $('#' + link.getAttribute('aria-controls')).hidden = link !== active
+    })
+  }
+  window.addEventListener('hashchange', showTool)
+  showTool()
+
+  function updatePlan() {
+    revision++
+    const site = $('#kitSite')
+    const address = $('#kitAddress')
+    address.hidden = !choices.audit && !choices.move
+    delete choices.site
+    if (!address.hidden && site.value.trim()) {
+      const parsed = parseDomain(site.value)
+      if (parsed.valid) choices.site = parsed.name
+    }
+    const invalid = !address.hidden && site.value.trim() && !choices.site
+    $('#kitSiteError').textContent = invalid ? 'Enter just the domain, such as example.in, or leave it blank.' : ''
+    site.setAttribute('aria-invalid',String(!!invalid))
+    $('#kitContact').disabled = $('#kitSave').disabled = !!invalid
+    plan = hubPlan(choices)
+    $('#status-audit').textContent = plan?.score ? plan.score+' passed' : 'Not checked'
+    $('#status-migration').textContent = plan?.readiness || 'Not checked'
+    const names = $('#status-names')
+    names.replaceChildren()
+    if (!choices.domains.length) names.textContent = 'None saved'
+    choices.domains.forEach(name => {
+      const btn = document.createElement('button')
+      btn.textContent = name+' ×'
+      btn.setAttribute('aria-label','Remove '+name)
+      btn.onclick = () => toggleName(name)
+      names.append(btn)
+    })
+    $('#kitPrompt').textContent = plan?.next || 'Complete one check or save a domain to get your next step.'
+    $('#kitReady').hidden = !plan
+    reviewBox.hidden = sendForm.hidden = true
+    sendForm.elements.consent.checked = false
+    receipt.textContent = ''
+    $('#kitBrief').textContent = plan?.brief || ''
+  }
+  on('#kitSite','input',updatePlan)
+  on('#kitTime','change',el => { choices.time = el.selectedIndex; updatePlan() })
+  updatePlan()
+
+  function result(box,heading,items,detail) {
+    box.replaceChildren()
+    const h = document.createElement('h3'), list = document.createElement('ol')
+    h.textContent = heading
+    for (const item of items) {
+      const li = document.createElement('li')
+      li.textContent = item
+      list.append(li)
+    }
+    const note = document.createElement('p')
+    note.textContent = detail
+    const link = document.createElement('a')
+    link.href = '#kitPlan'
+    link.className = 'link'
+    link.textContent = 'View action plan ↓'
+    box.append(h,list,note,link)
+    box.hidden = false
+    box.focus()
+  }
+  function resetAudit() {
+    fileRead++
+    $('#kitFile [role=alert]').textContent = ''
+    $('#kitAuditResult').hidden = true
+    if (choices.audit) { delete choices.audit; updatePlan() }
+  }
+  click('.kitSwitch button',btn => {
+    if (btn.getAttribute('aria-pressed') === 'true') return
+    press(btn)
+    quiz.hidden = btn !== btn.parentElement.firstElementChild
+    $('#kitFile').hidden = !quiz.hidden
+    resetAudit()
+  })
+  quiz.onchange = sourcePage.onchange = resetAudit
+  function auditResult(kind,checks) {
+    choices.audit = { kind, bits:checks.map(Number).join('') }
+    updatePlan()
+    const tasks = auditChecks.filter((_,i)=>!checks[i]).map(c=>c[2])
+    const passed = auditChecks.filter((_,i)=>checks[i]).map(c=>c[0])
+    result($('#kitAuditResult'),kind+' audit · '+plan.score+' passed',
+      tasks.length ? tasks : ['Test your main journey on a phone next.'],
+      (passed.length?'Passed · '+passed.join(', ')+'. ':'')+
+      (kind==='HTML'?'Markup checks only. Confirm labels, layout and image descriptions by hand.':'Based on your answers.'))
+  }
+  quiz.onsubmit = e => {
+    e.preventDefault()
+    const values = new FormData(quiz)
+    auditResult('Guided',auditChecks.map((_,i)=>values.get('q'+i)==='1'))
+  }
+  $('#kitFile').onsubmit = async e => {
+    e.preventDefault()
+    const file = sourcePage.files[0], error = $('#kitFile [role=alert]')
+    if (!file || !/\.html?$/i.test(file.name) || !file.size || file.size > 1000000) {
+      error.textContent = 'Choose a non-empty HTML file under 1 MB.'
+      return
+    }
+    const current = ++fileRead
+    try {
+      const html = await file.text()
+      if (fileRead !== current) return
+      // The template remains inert. Never attach imported nodes or include file data in the brief.
+      const template = document.createElement('template')
+      template.innerHTML = html
+      const page = template.content
+      if (!page.querySelector('*')) throw Error()
+      const labelled = el => !!(el.textContent.trim() || el.getAttribute('aria-label')?.trim())
+      auditResult('HTML',[
+        !!$('title',page)?.textContent.trim(),
+        all('h1',page).length===1 && labelled($('h1',page)),
+        all('a[href],button',page).some(labelled),
+        /width\s*=\s*device-width/i.test($('meta[name="viewport" i]',page)?.content || ''),
+        all('img',page).every(el=>el.hasAttribute('alt')),
+        all('h2',page).some(labelled),
+        !!$('meta[name="description" i]',page)?.content.trim(),
+      ])
+    } catch {
+      if (fileRead===current) error.textContent = 'Could not read the page. Save it as HTML or try the guided review.'
+    }
+  }
+  moveForm.onchange = () => {
+    $('#kitMoveResult').hidden = true
+    if (choices.move) { delete choices.move; updatePlan() }
+  }
+  moveForm.onsubmit = e => {
+    e.preventDefault()
+    choices.move = all('select',moveForm).map(el=>el.selectedIndex+1)
+    updatePlan()
+    result($('#kitMoveResult'),plan.readiness,plan.actions,'Confirm timing and capacity with your provider before moving.')
+  }
+  function toggleName(name) {
+    if (choices.domains.includes(name)) choices.domains = choices.domains.filter(n=>n!==name)
+    else if (choices.domains.length<3) choices.domains.push(name)
+    else return
+    syncNames()
+    updatePlan()
+  }
+  const suggestions = $('#kitSuggestions')
+  function syncNames() {
+    all('button',suggestions).forEach(b=>{
+      const picked = choices.domains.includes(b.value)
+      b.setAttribute('aria-pressed',picked)
+      b.disabled = !picked && choices.domains.length>=3
+      b.lastChild.textContent = picked ? 'Saved ✓' : 'Save +'
+    })
+  }
+  $('#kitBrand').onsubmit = e => {
+    e.preventDefault()
+    suggestions.hidden = true
+    const error = $('#kitBrand [role=alert]')
+    const clean = id => $(id).value.toLowerCase().replace(/[\s-]+/g,'')
+    const brand = clean('#kitName'), place = clean('#kitPlace')
+    if (!/^[a-z0-9]+$/.test(brand) || !/^[a-z0-9]*$/.test(place) || brand.length+place.length>63) {
+      error.textContent = 'Use a brand and optional city with English letters, digits, spaces or hyphens. Keep the combined name under 64 characters.'
+      return
+    }
+    error.textContent = ''
+    const tlds = [['in','co.in','com'],['com','in','co.in'],['store','com','in'],['org','in','com']][$('#kitMarket').selectedIndex]
+    const list = $('div',suggestions)
+    list.replaceChildren()
+    for (const root of [brand,place?brand+place:'get'+brand]) {
+      for (const tld of tlds) {
+        const candidate = parseDomain(root,'.'+tld)
+        if (!candidate.valid) continue
+        const b = document.createElement('button')
+        b.value = b.textContent = candidate.name
+        b.append(document.createElement('span'))
+        b.onclick = () => toggleName(candidate.name)
+        list.append(b)
+      }
+    }
+    syncNames()
+    suggestions.hidden = false
+    suggestions.focus()
+  }
+  click('#kitSave',()=>downloadLocal(plan.report,'Veehoster-action-plan.txt','text/plain'))
+  click('#kitDraft',()=>prepare(plan.service,plan.brief))
+  async function hubApi(op, payload = {}) {
+    const response = await fetch('/api/partner/'+op,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
+    const data = await response.json()
+    if (!response.ok) throw Error(data.error || 'Unable to save.')
+    return data
+  }
+  click('#kitContact',async () => {
+    const version = revision
+    reviewBox.hidden = false
+    const mode = $('#kitMode')
+    mode.textContent = 'Checking direct request options…'
+    reviewBox.scrollIntoView({block:'nearest'})
+    try {
+      if (!/^https?:$/.test(location.protocol)) throw Error()
+      const info = await hubApi('intake')
+      if (version !== revision) return
+      if (!['test','live'].includes(info.mode)) throw Error()
+      mode.textContent = info.mode==='test' ? 'Private preview · Use a fictional name and an address like alex@example.test. Only a test record will be saved.' : 'Or send your request directly to Veehoster.'
+      sendForm.hidden = false
+      $('button',sendForm).textContent = info.mode==='test'?'Save test request':'Send request'
+    } catch {
+      mode.textContent = 'Direct requests are unavailable. Open a draft to share your plan by email or WhatsApp.'
+    }
+  })
+  sendForm.onsubmit = async e => {
+    e.preventDefault()
+    const version = revision
+    const button = $('button',sendForm)
+    button.disabled = true
+    receipt.textContent = 'Saving…'
+    try {
+      const {id} = await hubApi('inquiry',{...Object.fromEntries(new FormData(sendForm)),consent:sendForm.elements.consent.checked,choices})
+      if (!id) throw Error()
+      if (version === revision) {
+        sendForm.hidden = true
+        sendForm.reset()
+        receipt.textContent = 'Request saved · '+id+'. Keep this reference for follow-up.'
+      }
+    } catch (err) {
+      if (version === revision) receipt.textContent = err.message.includes('JSON')?'Could not confirm delivery. Retry or open a draft.':err.message
+    } finally { button.disabled = false }
+  }
+}
+
 // The catalogue and the first view are generated from the same price list.
 const pricingRoot = $('.pricing')
 if (pricingRoot) {

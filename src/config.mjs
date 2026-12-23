@@ -22,6 +22,7 @@ export const sectors=[
 ]
 export const routes={
  ...industryRoutes,
+ hub:['client-acquisition-hub/','Website Toolkit','ScanLine','Audit a web page, assess hosting migration readiness and shortlist domain ideas with a personalised action plan'],
  websiteplanner:['website-planner/','Website Planner','PanelsTopLeft','Plan your website by industry, configure design and hosting, and download a personalised project brief'],
  pricing:['pricing/','Pricing','Tags','Compare monthly and yearly plans, resources and extras'],
  technology:['company/technologies/','Technologies','Layers','How we choose your website tools'],

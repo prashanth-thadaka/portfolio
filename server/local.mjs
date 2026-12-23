@@ -1,7 +1,7 @@
 import { createServer } from 'node:http'
 import { database } from './db.mjs'
 import app from '../dist/server/index.js'
-const env = { DB: database('test.sqlite'), OWNER_PARTNER_ID: process.env.OWNER_PARTNER_ID }
+const env = { DB: database('test.sqlite'), HUB_LIVE: process.env.HUB_LIVE, OWNER_PARTNER_ID: process.env.OWNER_PARTNER_ID }
 const port = process.argv.indexOf('--port')
 createServer(async (req, res) => {
   try {

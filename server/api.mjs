@@ -67,6 +67,8 @@ export async function handle(request, env) {
   const db = env.DB,
     q = (sql, ...args) => db.prepare(sql).bind(...args),
     now = Date.now()
+  if (op === 'intake') return reply({mode:await intakeMode(env,q)})
+  if (op === 'inquiry') return captureInquiry(request,env,q,now,data)
   const token = await digest(
     request.headers.get('cookie')?.match(/(?:^|;\s*)vhPartner=([a-f0-9]{64})\b/)?.[1] || '',
   )
@@ -148,6 +150,22 @@ export async function handle(request, env) {
   if (!viewer)
     return op === 'dashboard' ? reply({ user: null }) : fail('Your session ended. Sign in again.', 401)
   const owner = viewer.id === env.OWNER_PARTNER_ID
+  if (op === 'inbox' || op === 'triage') {
+    if (!owner) return fail('Owner access required.',403)
+    if (op === 'inbox') {
+      const {results} = await q(`SELECT * FROM inquiries ORDER BY
+        CASE status WHEN 'New' THEN 0 WHEN 'Contacted' THEN 1 ELSE 2 END,
+        CASE priority WHEN 'High' THEN 0 WHEN 'Normal' THEN 1 ELSE 2 END, consent_at DESC`).all()
+      return reply({results})
+    }
+    const {id,status} = data
+    if (!text(id,14) || !['New','Contacted','Closed','Delete'].includes(status))
+      return fail('Check the request and status.')
+    const change = status === 'Delete'
+      ? await q('DELETE FROM inquiries WHERE id=?',id).run()
+      : await q('UPDATE inquiries SET status=? WHERE id=?',status,id).run()
+    return change.meta.changes ? reply({ok:true}) : fail('Request not found.',404)
+  }
   if (op === 'dashboard') {
     const management = owner && data.manage === true
     const sql = `SELECT leads.*,partners.name AS referrer,

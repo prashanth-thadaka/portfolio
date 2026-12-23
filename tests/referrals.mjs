@@ -174,3 +174,69 @@ test('former website services open their Web Design sections', async () => {
     }
   }
 })
+
+test('toolkit requests are consented, deduplicated, scored on server and owner-only', async () => {
+  const {profile,env} = harness()
+  const visitor = profile('visitor'), owner = profile('manager'), partner = profile('ordinary')
+  await partner.join()
+  env.OWNER_PARTNER_ID = (await owner.join()).id
+  const choices = { audit:{kind:'Guided',bits:'1011111'}, move:[3,2,3,4,1,2], domains:['lotus.in'], time:0 }
+  const request = { name:'Example',email:'lead@example.test',consent:true,choices,priority:'Low',brief:'ignored' }
+  assert.equal((await visitor.call('intake')).mode,'test')
+  await visitor.call('inquiry',{...request,consent:false},400)
+  await visitor.call('inquiry',{...request,email:'lead@example.com'},400)
+  for (const changes of [{move:[1,2]}, {time:10}, {domains:['not_a_domain']}, {audit:{kind:'HTML',bits:'bogus'}}])
+    await visitor.call('inquiry',{...request,choices:{...choices,...changes}},400)
+  const {id} = await visitor.call('inquiry',request)
+  assert.equal((await visitor.call('inquiry',request)).id,id)
+  await visitor.call('inbox',{},401)
+  await partner.call('inbox',{},403)
+  await partner.call('triage',{id,status:'Delete'},403)
+  const {results} = await owner.call('inbox')
+  assert.equal(results.length,1)
+  const [row] = results
+  assert.equal(row.status,'New')
+  assert.equal(row.service,'host')
+  assert.equal(row.priority,'High')
+  assert.match(row.brief,/6\/7 passed/)
+  assert.match(row.brief,/lotus.in/)
+  assert.doesNotMatch(row.brief,/ignored/)
+  assert.equal((await owner.call('dashboard',{manage:true})).leads.length,0)
+  await owner.call('triage',{id,status:'Approved'},400)
+  await owner.call('triage',{id,status:'Contacted'})
+  assert.equal((await owner.call('inbox')).results[0].status,'Contacted')
+  await owner.call('triage',{id,status:'Delete'})
+  assert.deepEqual((await owner.call('inbox')).results,[])
+  env.HUB_LIVE = 'true'
+  await visitor.call('inquiry',{...request,email:'example@example.com'})
+  assert.equal((await owner.call('inbox')).results[0].mode,'live')
+  delete env.OWNER_PARTNER_ID
+  await visitor.call('inquiry',request,503)
+})
+test('toolkit validates and limits direct submissions', async () => {
+  const {profile} = harness()
+  const visitor = profile('visitor')
+  const request = { name:'Demo', email:'name@example.test', consent:true, choices:{time:1,domains:[]} }
+  await visitor.call('inquiry',request,400)
+  request.choices.domains.push('lotus.co.in')
+  for (let i=0;i<8;i++) await visitor.call('inquiry',request)
+  await visitor.call('inquiry',request,429)
+})
+test('recommended service, report and timing reflect only validated choices', async () => {
+  const {hubPlan} = await import('../src/scripts/hub-model.mjs')
+  const choices = {time:0,domains:['studio.in']}
+  assert.equal(hubPlan(choices).service,'domains')
+  choices.audit = {kind:'HTML',bits:'0011111'}
+  assert.equal(hubPlan(choices).service,'web')
+  assert.match(hubPlan(choices).report,/Give the page a specific title/)
+  choices.site='example.test/path'
+  assert.equal(hubPlan(choices),null)
+  choices.site='example.test'
+  choices.move=[2,2,2,3,2,4]
+  assert.equal(hubPlan(choices).readiness,'Ready for staging')
+  assert.match(hubPlan(choices).report,/WordPress files/)
+  choices.move[3]=4
+  assert.equal(hubPlan(choices).readiness,'Plan with a specialist')
+  choices.time=2
+  assert.equal(hubPlan(choices).urgency,'High')
+})

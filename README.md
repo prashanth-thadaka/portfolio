@@ -1,4 +1,23 @@
-# Veehoster Studio v24
+# Veehoster Studio v25
+
+## Client Acquisition Hub
+
+The customer-facing name is **Website Toolkit**. Find it under Resources or visit `/client-acquisition-hub/`. Links ending in `#audit`, `#migration` or `#names` open the relevant tool. The free results and downloaded plan require no contact details.
+
+- The seven-point guided review uses visitor answers. The HTML option reads one local file up to 1 MB in an inert template. No page source is uploaded, executed or inserted into the page. It checks title, H1, labelled actions, mobile viewport, image alt attributes, H2 and description. It does not fetch sites or measure speed, ranking or full accessibility.
+- The migration checklist accounts for platform, access, size, email, backups and expiry. It does not change DNS or hosting.
+- The name generator suggests six options based on brand, optional location or speciality and audience. Visitors can shortlist three. Confirm availability and pricing with a registrar.
+- The action plan stays in page memory. Review enquiry offers an editable draft. Only a consented direct submission sends the visitor’s name, email and structured choices, including an optional current domain. Standalone static hosting supports the draft and download.
+
+### Direct requests
+
+Apply `drizzle/0001_inquiries.sql` after the original migration. Local SQLite applies both automatically. Direct requests use the existing Worker and DB. Keep preview mode on for review. It accepts fictional .test email addresses only. Use the assigned owner account under **Owner review** to read, update or permanently delete direct requests. Partners cannot access them. There is no automatic email, WhatsApp delivery or partner commission.
+
+The Worker recomputes the brief with `src/scripts/hub-model.mjs`. Hosting takes priority for moves, then website work for missing checks, then domains. A one-week timeline or hosting expiry within seven days raises urgency. Identical email, brief and mode combinations return the existing reference while retained. The service limits direct saves to eight per ten-minute window per network address on Cloudflare. No automatic deletion schedule is enabled.
+
+Before accepting real enquiries, replace the review login with approved production authentication, confirm privacy and retention procedures and configure the verified owner as described below. Enable `HUB_LIVE=true` on the server only after these steps. Live capture requires an existing account matching `OWNER_PARTNER_ID`. If unavailable, visitors can still prepare a draft.
+
+Use `/qa.html?hub` in a QA build to exercise both audit paths, changing migration inputs, shortlisting, domain validation and the editable draft across six viewport sizes. The browser checks do not send leads. Run `npm run build && npm test` to test submission and owner controls with isolated databases.
 
 ## Industry websites
 
@@ -28,7 +47,7 @@ The header uses task-based menus. Domain lookup, guide search and lead filtering
 
 ## Repository layout
 
-The root contains a static preview of the 47 pages. For the partner portal and its API, run the local server below. The static files alone cannot handle sign-in, referral records or payments. The old single-page assets remain available for reference. Edit the source in `src/`, then rebuild. The build writes to `dist/`. Use `npm run refresh:static` to regenerate the root preview after editing source.
+The root contains a static preview of the 48 pages. For the partner portal and its API, run the local server below. The static files alone cannot handle sign-in, referral records or payments. The old single-page assets remain available for reference. Edit the source in `src/`, then rebuild. The build writes to `dist/`. Use `npm run refresh:static` to regenerate the root preview after editing source.
 
 This repository excludes hosted project identifiers, secrets and databases. To deploy the Worker independently, configure a D1 binding named `DB`, apply the schema in `drizzle/` and deploy the generated `dist/server/index.js` with your hosting provider.
 
@@ -54,7 +73,7 @@ Homepage starting prices are in src/components/catalogue.mjs. Web design and sha
 
 30% of the latest quotation in INR, rounded to the nearest paisa per project. A quoted commission is an estimate. Approval is manual and separate from recording an external payment. Closed referrals do not count toward commission. One email and service combination per referral is a preview deduplication rule. No referral messages or funds are sent automatically.
 
-Before launch confirm eligible services, tax and discount basis, duplicate window, client acceptance and payment conditions, reversals, disputes, payout method, threshold and timing. Validate the actual hosting resource limits, backup availability, retention and retail package allocations. Confirm privacy terms, consent evidence, deletion and retention procedures. Enable verified email, account recovery, production authentication controls, monitoring and notification delivery. Run production security and accessibility checks, refresh malware definitions and verify external integrations before public release. Existing enquiry and domain tools remain manual. This review build requests no indexing. Use a private deployment for testing.
+Before launch confirm eligible services, tax and discount basis, duplicate window, client acceptance and payment conditions, reversals, disputes, payout method, threshold and timing. Validate the actual hosting resource limits, backup availability, retention and retail package allocations. Confirm privacy terms, consent evidence, deletion and retention procedures. Enable verified email, account recovery, production authentication controls, monitoring and notification delivery. Run production security and accessibility checks, refresh malware definitions and verify external integrations before public release. Draft delivery and registrar checks remain manual. This review build requests no indexing. Use a private deployment for testing.
 
 ## Source map
 

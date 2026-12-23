@@ -44,7 +44,7 @@ const sections = {
   Resources: {
     icon: 'BookOpen',
     columns: [
-      ['Guides & answers', 'faq', 'blog', 'cases'],
+      ['Tools & guides', 'hub', 'faq', 'blog', 'cases'],
       ['Our work', 'portfolio', 'edu', 'impact'],
     ],
     feature: [
@@ -84,6 +84,7 @@ const owner = {
   purpose: 'Resources',
 }
 const hints = {
+  hub: 'Audit, migration and domain ideas',
   web: 'Business sites and online stores',
   software: 'Custom apps and client portals',
   branding: 'Logos, identity and print design',

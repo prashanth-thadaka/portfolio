@@ -449,7 +449,7 @@ function stages() {
 }
 
 export function enrich(key, body) {
-  if (solo || Object.hasOwn(industryRoutes,key) || key === 'websiteplanner' || key === 'cpanel') return body
+  if (solo || Object.hasOwn(industryRoutes,key) || key === 'hub' || key === 'websiteplanner' || key === 'cpanel') return body
   if (key === 'home') return body.replace('<!--REFERRAL-->', referrals())
   if (key === 'host') return body.replace('<!--SELECT-HOST-->', hostChoice())
   if (key === 'partners') return body.replace('<!--LEAD-STAGES-->', stages())

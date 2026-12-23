@@ -275,6 +275,36 @@
       .querySelectorAll('select[data-enhance]:not([hidden])')
       .forEach((s) => s.dispatchEvent(new Event('studio-picker', { bubbles: true })))
   }
+  async function showInquiries() {
+    const box = $('.hubInbox')
+    if (!box) return
+    const services = {web:'Website audit',host:'Hosting migration',domains:'Domain services'}
+    try {
+      const {results} = await api('inbox')
+      if (!box.isConnected) return
+      box.innerHTML = `<h2>Website Toolkit requests · ${results.length}</h2>
+        <p>New requests appear first, ordered by urgency. Direct enquiries earn no referral commission.</p>
+        ${results.map(row=>`<details><summary>${esc(row.status)} · ${esc(row.priority)} · ${esc(services[row.service])} · ${esc(row.name)}${row.mode==='test'?' (test)':''}</summary>
+          <p>${esc(row.id)} · Contact permission received ${date(row.consent_at)}<br><a class="link" href="mailto:${encodeURIComponent(row.email)}">${esc(row.email)}</a></p>
+          <p>${esc(row.brief)}</p>
+          <div class="actions">${['New','Contacted','Closed','Delete'].filter(status=>status!==row.status).map(status=>
+            `<button class="btn outline" data-inquiry="${esc(row.id)}" value="${status}">${status==='Delete'?'Delete request':'Mark '+status}</button>`).join('')}</div>
+        </details>`).join('')}`
+      for (const button of box.querySelectorAll('[data-inquiry]')) button.onclick = async () => {
+        if (button.value==='Delete' && !confirm('Permanently delete this request and its contact details?')) return
+        button.disabled = true
+        try {
+          await api('triage',{id:button.dataset.inquiry,status:button.value})
+          if (box.isConnected) await showInquiries()
+        } catch (err) {
+          button.disabled = false
+          if (box.isConnected) $('.pStatus').textContent = err.message
+        }
+      }
+    } catch (err) {
+      box.textContent = 'Unable to load direct enquiries. '+err.message
+    }
+  }
   function dashboard(view) {
     const { user } = state
     root.innerHTML = `<div class="pLine userInfo"><div><small>${esc(user.name)} · ${esc(user.email)}</small><h1>Partner dashboard</h1></div>
@@ -286,6 +316,7 @@
    )
    .join('')}</nav>
  <div class="pLine hint"><small>${preview}</small><button id="refresh">${ico('RefreshCw')} Refresh</button></div><div role="status" class="pStatus">${esc(notice)}</div>
+ ${state.management ? '<div class="pCard hubInbox">Loading direct enquiries…</div>' : ''}
  ${view === 'new' ? newLead() : stats() + '<div class="pCard ledger"></div>'}`
     notice = ''
     $('#refresh').onclick = render
@@ -306,6 +337,7 @@
         $('.pStatus').textContent = 'Your partner ID is ' + user.id
       }
     }
+    if (state.management) showInquiries()
     if (view !== 'new') ledger(view)
     else {
       enhance()

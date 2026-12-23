@@ -1,3 +1,4 @@
+import { hub } from './pages/hub.mjs'
 import { industryPages } from './pages/industry-sites.mjs'
 import { sectorsByPage } from './components/industry-content.mjs'
 import { websiteplanner } from './pages/website-planner.mjs'
@@ -21,7 +22,7 @@ if(!['review','qa','production','offline','edu','impact'].includes(mode))throw E
 const output=['review','qa'].includes(mode)?'dist':'build/'+mode
 const site=solo?'https://'+mode+'webs.veehoster.com/':brand.url
 import {extraPages} from './pages/directory.mjs'
-const pages={...industryPages,websiteplanner,dashboard,...extraPages,...guides,...products,...sectors,...services,...company},web=mode!=='offline'
+const pages={hub,...industryPages,websiteplanner,dashboard,...extraPages,...guides,...products,...sectors,...services,...company},web=mode!=='offline'
 const keys=solo?[mode]:Object.keys(routes)
 const read=file=>fs.readFileSync(file,'utf8'),write=(p,data)=>{p=path.join(output,p);fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,data)}
 const target=k=>(solo?'':routes[k][0])+(web||k==='lost'?'':'index.html')
@@ -86,6 +87,7 @@ const app=read('src/scripts/app.js').replace('/*READERS*/',()=>read('src/scripts
   .replace('/*EXPERIENCES*/',()=>read('src/scripts/experiences.js'))
   .replace('/*PRICING*/',()=>read('src/scripts/pricing.js'))
   .replace('/*JOURNEYS*/',()=>read('src/scripts/journeys.js'))
+  .replace('/*HUB*/',()=>solo?'':read('src/scripts/hub-model.mjs').replace(/^export /gm,'')+'\n'+read('src/scripts/hub.js'))
   .replace('/*INDUSTRY_SITES*/',()=>solo?'':read('src/scripts/industry-sites.js'))
   .replace('/*WEBSITE_PLANNER*/',()=>solo?'':read('src/scripts/planner-model.mjs').replace('export function','function')+'\n'+read('src/scripts/website-planner.js'))
   .replace('/*ADVISOR*/',()=>solo?'':read('src/scripts/advisor.js'))

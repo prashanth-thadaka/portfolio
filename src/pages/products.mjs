@@ -16,6 +16,7 @@ export function home(){
  <h1>Your website.<br><span>Built to grow.</span></h1><p class="lead">Get your domain, website and hosting from one team. Answer three questions to find a starting point, or compare plans directly.</p>
  <div class="actions"><button class="btn primary" data-advisor>[i:Compass] Plan my project</button>${href('pricing','[i:Tags] View pricing','btn outline')}</div></div><div class="showcase">${heroArt('home')}</div></div></section>
  <nav class="paths wrap" aria-label="Start with your goal">${[['websiteplanner','PanelsTopLeft','Website Planner','Build a personalised package'],['host#hosting','Server','Find your hosting','Compare plans and resources'],['migrate','ArrowRightLeft','Move your website','Plan your transfer in six steps']].map(([key,i,title,detail])=>href(key,`[i:${i}]<span><strong>${title}</strong><small>${detail}</small></span>[i:ArrowUpRight]`)).join('')}</nav>
+ <div class="wrap hubInvite">Already have a website? ${href('hub','[i:ScanLine] Run a free website audit','link')}</div>
  ${domain()}
  ${serviceCatalogue()}
  ${industryDirectory(true)}
@@ -25,7 +26,7 @@ export function home(){
  ${split(head('Why Veehoster','Keep one point of contact.','The team that builds your site can also manage its hosting, troubleshoot email and help customers find you in search.')+href('about','Get to know us','link'),checks(['Plan design and infrastructure together.','Separate setup costs from recurring fees.','Choose where you need ongoing support.']),'why') }${launchFAQ()}`
 }
 export function domains(){
- return intro('domains','Your name. |Your place online.','Compare domain names, connect an address you already own or add a renewal reminder to your calendar.',true,btn('#domains','Search domains')+btn('transfer','Transfer a domain','outline'),'dark depth overlap')+domain()+nameGuide()+
+ return intro('domains','Your name. |Your place online.','Compare domain names, connect an address you already own or add a renewal reminder to your calendar.',true,btn('#domains','Search domains')+btn('transfer','Transfer a domain','outline'),'dark depth overlap')+domain()+`<div class="wrap hubInvite">Need a name? ${href('hub#names','Explore domain ideas','link')}</div>`+nameGuide()+
  section('Registration and renewal','What goes into a domain quote?',featuresGrid([
  ['Tag','Registration','Ask for the initial term, registration fee and taxes. Registration is complete when the registrar confirms it.'],
  ['CalendarClock','Renewal','Compare the next term with today’s quote. Set reminders well before expiry and keep your contact email current.'],

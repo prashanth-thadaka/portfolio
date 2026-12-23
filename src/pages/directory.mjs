@@ -272,6 +272,10 @@ const policies = {
       'The contact tool prepares a draft in your browser. You choose whether to send it through email or WhatsApp. Those services then handle the message you send.',
     ],
     [
+      'Website Toolkit',
+      'Page files stay on your device. Sending a direct request stores your name, email, selected results and timing for owner follow-up. Use the request reference to ask for deletion. During private review, use fictional details only.',
+    ],
+    [
       'Partner records',
       'The partner dashboard stores account information, referrals, status changes and payment references on the server. Use fictional records during private review. Never submit passwords or payment credentials in a project description.',
     ],

@@ -40,6 +40,8 @@ fs.writeFileSync(
   'const files=' +
     JSON.stringify(files) +
     '\n' +
+    fs.readFileSync('src/scripts/hub-model.mjs','utf8').replace(/^export /gm,'') + '\n' +
+    source('inquiries') + '\n' +
     source('api').replace('export async function handle', 'async function handle') +
     '\n' +
     source('worker').replace(/\/\*ALIASES\*\/\s*\{\}/, () => JSON.stringify(redirects)),

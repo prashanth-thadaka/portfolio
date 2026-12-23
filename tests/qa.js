@@ -509,8 +509,74 @@ async function industryJourneys() {
   }
   log.innerText += '60 industry journeys passed\n'
 }
+async function kitJourneys() {
+  for (const w of [320,375,768,920,1100,1440]) {
+    frame.width = w
+    await new Promise(resolve=>{
+      frame.onload=resolve
+      frame.src='client-acquisition-hub/'
+    })
+    const d = frame.contentDocument, win = frame.contentWindow
+    const get = s=>d.querySelector(s), hit = s=>get(s).click()
+    const assert = (ok,msg)=>{if(!ok)throw Error(w+' '+msg)}
+    const fits = () => assert(d.documentElement.scrollWidth<=w,'overflow '+win.location.hash)
+    const change = (selector,index) => {
+      get(selector).selectedIndex=index
+      get(selector).dispatchEvent(new win.Event('change',{bubbles:true}))
+    }
+    const tool = async id => {
+      await new Promise(resolve=>{
+        win.addEventListener('hashchange',resolve,{once:true})
+        hit('#'+id)
+      })
+      assert(!get('#kit-'+id).hidden,id)
+      fits()
+    }
+    await d.fonts.ready
+    for (const el of d.querySelectorAll('#kitQuiz [value="1"]')) el.click()
+    hit('#kitQuiz button')
+    assert(get('#status-audit').textContent.includes('7/7'),'quiz')
+    hit('.kitSwitch button:last-child')
+    const files = new win.DataTransfer()
+    const html = '<title>Private title</title><h1>Heading</h1><h2>About</h2><button>Contact</button><img><script>document.title="Imported"</script>'
+    files.items.add(new win.File([html],'page.html',{type:'text/html'}))
+    get('#kitSource').files = files.files
+    hit('#kitFile button')
+    for (let i=0;get('#kitAuditResult').hidden && i<50;i++) await new Promise(r=>setTimeout(r,20))
+    assert(get('#status-audit').textContent.includes('4/7') && d.title!=='Imported','local checks')
+    await tool('migration')
+    change('#moveField0',2)
+    change('#moveField5',1)
+    hit('#kitMove button.btn')
+    assert(get('#kitMoveResult').textContent.includes('inventory') && get('#status-migration').textContent==='Resolve blockers','move')
+    fits()
+    change('#moveField5',3)
+    assert(get('#kitMoveResult').hidden,'stale move')
+    hit('#kitMove button.btn')
+    await tool('names')
+    get('#kitName').value='Lotus Studio'
+    change('#kitMarket',2)
+    hit('#kitBrand button.btn')
+    for (const b of [...d.querySelectorAll('#kitSuggestions button')].slice(0,4)) b.click()
+    assert(d.querySelectorAll('#status-names button').length===3,'shortlist')
+    hit('#status-names button:last-child')
+    get('#kitSite').value='https://example.test/private'
+    change('#kitTime',1)
+    assert(get('#kitContact').disabled,'path rejected')
+    get('#kitSite').value='https://example.test'
+    change('#kitTime',2)
+    hit('#kitContact')
+    assert(!get('#kitSend input[type=checkbox]').checked,'automatic consent')
+    fits()
+    hit('#kitDraft')
+    const brief=get('#compose textarea').value
+    assert(['example.test','lotusstudio.store','4/7','Within a week','Online store'].every(t=>brief.includes(t)) &&
+      !brief.includes('Private title') && get('#compose select[name=service]').value==='host','draft '+brief)
+    log.innerText += w+' hub journey passed\n'
+  }
+}
 const review = new URLSearchParams(location.search)
 if (paths.includes(review.get('page'))) {
   frame.width = Math.max(320, Math.min(1920, Number(review.get('w')) || 390))
   frame.src = review.get('page')
-} else (review.has("industry") ? industryJourneys() : run()).catch((e) => (log.innerText += e.message + e.stack))
+} else (review.has("hub") ? kitJourneys() : review.has("industry") ? industryJourneys() : run()).catch((e) => (log.innerText += e.message + e.stack))

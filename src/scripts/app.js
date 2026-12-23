@@ -220,6 +220,7 @@ click('[data-filter]',b=>{
 /*ADVISOR*/
 /*WEBSITE_PLANNER*/
 /*INDUSTRY_SITES*/
+/*HUB*/
 /*PRICING*/
 /*EXPERIENCES*/
 on('.guide select','change',s=>{
