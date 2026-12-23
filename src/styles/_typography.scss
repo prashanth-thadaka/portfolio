@@ -1,29 +1,15 @@
-// Local variable fonts. The Latin subsets omit ₹, so load that glyph only on demand.
-@font-face {
-  font-family: Inter;
-  src: url(inter-variable.woff2) format('woff2');
-  font-weight: 100 900;
-  font-display: swap;
-}
-@font-face {
-  font-family: Inter;
-  src: url(inter-inr.woff2) format('woff2');
-  unicode-range: U+20B9;
-  font-weight: 100 900;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Plus Jakarta Sans';
-  src: url(jakarta-variable.woff2) format('woff2');
-  font-weight: 200 800;
-  font-display: swap;
-}
+// Self-hosted brand fonts. DM Sans also supplies ₹ for Manrope headings.
+@font-face{font-family:"DM Sans";src:url(dm-sans-regular.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"DM Sans";src:url(dm-sans-medium.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"DM Sans";src:url(dm-sans-semibold.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"DM Sans";src:url(dm-sans-bold.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:Manrope;src:url(manrope.woff2) format("woff2");font-weight:200 800;font-display:swap}
 
 :root {
-  --body: Inter, system-ui, sans-serif;
-  --heading: 'Plus Jakarta Sans', var(--body);
-  --head-weight: 675;
-  --item-weight: 650;
+  --body: "DM Sans", Arial, sans-serif;
+  --heading: Manrope, var(--body);
+  --head-weight: 670;
+  --item-weight: 645;
   --measure: 64ch;
   --type-small: 0.875rem;
   --type-ui: 0.9375rem;
@@ -56,13 +42,13 @@ h1 {
 h2 {
   font-size: var(--type-section);
   line-height: 1.22;
-  letter-spacing: -0.033em;
+  letter-spacing: -0.038em;
 }
 h3 {
   font-size: var(--type-subhead);
   font-weight: var(--item-weight);
   line-height: 1.32;
-  letter-spacing: -0.022em;
+  letter-spacing: -0.025em;
 }
 .cost, .wpTotal, .salesMetrics strong, .salesWhen, .salesBar, .messageEvent time {
   font-variant-numeric: tabular-nums;

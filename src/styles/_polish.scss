@@ -13,7 +13,8 @@ main .hero .lead {
 }
 main .hero h1 {
   font-size: var(--type-display);
-  line-height: 1.13;
+  line-height: 1.12;
+  letter-spacing: -0.049em;
 }
 .btn .ico,
 .link > .ico {

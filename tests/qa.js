@@ -76,14 +76,14 @@ async function run() {
         errors.push('kicker')
       if (d.querySelector('.bar').scrollWidth > w) errors.push('bar')
       if (many('[id]').length !== new Set(many('[id]').map((x) => x.id)).size) errors.push('duplicate id')
-      for (const [selector, family] of [['body', 'Inter'], ['h1', 'Plus Jakarta Sans']]) {
+      for (const [selector, family] of [['body', 'DM Sans'], ['h1', 'Manrope']]) {
         const element = d.querySelector(selector)
         if (!element) continue
         const style = d.defaultView.getComputedStyle(element)
         const faces = await d.fonts.load(style.fontWeight + ' 1rem "' + family + '"', 'Veehoster')
         if (!faces.length || !style.fontFamily.split(',')[0].includes(family)) errors.push(family)
       }
-      if (d.body.innerText.includes('₹') && !(await d.fonts.load('600 1rem Inter', '₹')).length)
+      if (d.body.innerText.includes('₹') && !(await d.fonts.load('600 1rem "DM Sans"', '₹')).length)
         errors.push('rupee font')
       const serviceTitle = d.querySelector('#serviceTitle')
       if (serviceTitle && w <= 680) {

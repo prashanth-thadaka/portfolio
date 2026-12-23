@@ -63,8 +63,8 @@ for(const k of keys){
 <title>${e(title)}</title><meta name="description" content="${e(description)}"><meta name="robots" content="${noindex?'noindex,nofollow':'index,follow'}">
 <link rel="canonical" href="${canonical}"><meta property="og:title" content="${e(title)}"><meta property="og:description" content="${e(description)}"><meta property="og:type" content="website"><meta property="og:url" content="${canonical}"><meta property="og:image" content="${site}assets/share.jpg">
 <link rel="icon" href="assets/mark.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/favicon.png">
-<link rel="preload" as="font" type="font/woff2" crossorigin href="assets/inter-variable.woff2">
-<link rel="preload" as="font" type="font/woff2" crossorigin href="assets/jakarta-variable.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="assets/manrope.woff2"><link rel="preload" as="font" type="font/woff2" crossorigin href="assets/dm-sans-regular.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="assets/dm-sans-semibold.woff2">
 <link rel="stylesheet" href="assets/site.css">
 <script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org','@graph':graph})}</script><script defer src="assets/main.js"></script>${k==='dashboard'?'<script defer src="assets/partner.js"></script>':''}</head>
 <body id="top" class="page-${k} ${solo?'standalone':''}"><svg class="sprite" width="0" height="0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">${sprite}</svg>${body}</body></html>`

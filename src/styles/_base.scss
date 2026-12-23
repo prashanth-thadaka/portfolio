@@ -52,7 +52,7 @@ img{max-width:100%;height:auto}
 .skip:focus{top:8px}
 .actions,.utility :is(button,a),.contacts a,.checks li,.navbtn,.brand,.navrow,.legal,.dialogHead,.titleRow,.ticks,.ticks li,.domainBrand,.searchbox,.domainOpts,.extensions{display:flex;align-items:center}
 .actions{gap:14px;flex-wrap:wrap}
-.eyebrow{font:580 var(--type-ui)/1.45 var(--body);margin-bottom:12px}
+.eyebrow{font:600 var(--type-ui)/1.45 var(--body);margin-bottom:12px}
 .dark .eyebrow{color:#89d8ff}
 .titleRow{justify-content:space-between;align-items:flex-end;gap:20px;margin-bottom:40px;flex-wrap:wrap}
 .titleRow>.link{align-self:flex-end}
@@ -152,7 +152,7 @@ thead th:last-child{border-radius:0 var(--radius) 0 0}
 .formPanel{box-shadow:var(--shadow);height:auto}
 .enquiry{width:100%}
 .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
-.fields label,.formLabel{display:block;font-weight:560;font-size:var(--type-small);line-height:1.45}
+.fields label,.formLabel{display:block;font-weight:600;font-size:var(--type-small);line-height:1.45}
 .fields :is(input,select,textarea),.formLabel input,.draft{font-weight:400;color:var(--navy);width:100%;min-width:0;border-radius:.55rem;background:white;border:1px solid #c4cfdf;font-size:1rem;line-height:1.45;margin-top:.38rem;padding:.7rem .75rem;transition:border-color .16s}
 .fields label{min-width:0}.fields select{padding-right:36px!important}
 .fields :is(input,select,textarea):focus,.formLabel input:focus{outline:3px solid #2563eb27;border-color:var(--blue)}
