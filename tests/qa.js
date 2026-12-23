@@ -226,6 +226,23 @@ async function run() {
           errors.push('cost')
         if (b.getAttribute('aria-pressed') !== 'true') errors.push('billing')
       }
+      if (d.querySelector('#landPlan')) {
+        const baseLabel = d.querySelector('.landBase')
+        const text = d.createRange()
+        text.selectNodeContents(baseLabel.childNodes[1])
+        if (text.getBoundingClientRect().bottom>d.querySelector('.landBadge').getBoundingClientRect().top)
+          errors.push('hero label overlap')
+        const choices = many('[data-land-choice]')
+        if (choices.length!==3) errors.push('industry packages')
+        const urls = new Set()
+        for (const choice of choices) {
+          choice.click()
+          urls.add(d.querySelector('#landPlan').href)
+          if (choice.getAttribute('aria-pressed')!=='true' || d.documentElement.scrollWidth>w) errors.push('package width')
+        }
+        if (urls.size!==3) errors.push('package destinations')
+        if (d.querySelector('.landOptions').scrollWidth>d.querySelector('.landOptions').clientWidth+1) errors.push('package card overflow')
+      }
       if (d.querySelector('#websitePlanner')) {
         const wp = selector => d.querySelector(selector)
         const go = step => wp('[data-wp-view]:not([hidden]) [data-wp-step="'+step+'"]').click()
@@ -433,8 +450,67 @@ async function run() {
     log.innerText += w + ' done\n'
   }
 }
+// Exercise real destination URLs rather than only checking the generated query strings.
+async function industryJourneys() {
+  const load = url => new Promise(resolve => {
+    frame.onload = () => resolve(frame.contentDocument)
+    frame.src = url
+  })
+  const pages = paths.filter(path=>/^industries\/.+\/$/.test(path))
+  if (pages.length !== 5) throw Error('Expected five industry websites')
+  for (const path of pages) {
+    const checks = []
+    frame.width = 375
+    const source = await load(path)
+    const data = JSON.parse(source.querySelector('#landData').textContent)
+    const hit = s => source.querySelector(s).click()
+    for (const [i,option] of data.options.entries()) {
+      hit('[data-land-choice="'+i+'"]')
+      for (const term of ['annual','monthly']) {
+        hit('[data-land-term="'+term+'"]')
+        for (const hosted of [false,true]) {
+          if (source.querySelector('#landHost').checked!==hosted) hit('#landHost')
+          const url = source.querySelector('#landPlan').href
+          const query = new URL(url).searchParams
+          if (query.get('industry')!==data.profile || query.get('focus')!==option.id ||
+            query.get('term')!==term || query.get('hosting')!==String(+hosted) ||
+            source.querySelector('[data-land-start]').href!==url) throw Error('Package link '+path)
+          const total = source.querySelector('#landTotal').textContent
+          const expected = data.design[option.goal===0?0:option.goal===1?1:2][term]+(hosted?data.hosting[1][term]:0)
+          if (!total.startsWith('₹'+expected.toLocaleString('en-IN')+' /')) throw Error('Package price '+path)
+          checks.push({url,option,total,hosted,term})
+        }
+      }
+    }
+    hit('.landPrep input')
+    hit('#landBrief')
+    if (!source.querySelector('#compose textarea').value.includes(source.querySelector('.landPrep label').textContent.trim())) throw Error('Checklist '+path)
+    for (const {url,option,total,hosted,term} of checks) {
+      frame.width = term==='annual' ? 1280 : 375
+      const d = await load(url)
+      const get = s=>d.querySelector(s)
+      const profiles = JSON.parse(get('#wpData').textContent).industries
+      if (profiles[get('#wpSector').selectedIndex].id!==data.profile ||
+          +get('[name=purpose]:checked').value!==option.goal ||
+          !get('#wpPreset').textContent.includes(option.title) ||
+          get('#wpExtra').checked!==option.extra ||
+          get('#wpHost').selectedIndex!==Number(hosted) ||
+          d.querySelectorAll('#wpPages input:checked').length!==(option.single?1:6)) throw Error('Planner preset '+url)
+      get('.wpFoot [data-wp-step="1"]').click()
+      get('.wpBill [data-wp-step="2"]').click()
+      get('#wpEnquire').click()
+      const message=get('#compose textarea').value
+      if (![option.title,option.action,total].every(t=>message.includes(t)) ||
+          message.includes(data.extra)!==option.extra ||
+          message.includes('Live checkout')!==(option.goal===3)) throw Error('Enquiry '+url)
+      get('#close').click()
+    }
+    log.innerText += path+' · '+checks.length+' passed\n'
+  }
+  log.innerText += '60 industry journeys passed\n'
+}
 const review = new URLSearchParams(location.search)
 if (paths.includes(review.get('page'))) {
   frame.width = Math.max(320, Math.min(1920, Number(review.get('w')) || 390))
   frame.src = review.get('page')
-} else run().catch((e) => (log.innerText += e.message + e.stack))
+} else (review.has("industry") ? industryJourneys() : run()).catch((e) => (log.innerText += e.message + e.stack))

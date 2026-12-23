@@ -1,4 +1,12 @@
-# Veehoster Studio v23
+# Veehoster Studio v24
+
+## Industry websites
+
+Visit `/industries/` for the full directory. The dedicated pages are `/industries/schools/`, `/industries/healthcare/`, `/industries/real-estate/`, `/industries/restaurants/` and `/industries/e-commerce/`. Each includes three starting packages, billing and hosting choices, an enquiry checklist and a link to the Website Planner.
+
+The links carry only public catalogue identifiers for industry, focus, billing term and hosting. The planner matches the focus against the selected industry and recalculates the estimate from the same INR catalogue as the landing page. Portals, calendar connections, listing feeds, live reservations and checkout require separate pricing.
+
+To edit the options and page copy, use `src/components/industry-content.mjs`. The landing layouts and illustrations are in `src/pages/industry-sites.mjs` and `src/components/industry-art.mjs`. Run `/qa.html?industry` in the QA build for all 60 combinations, including planner summaries and draft enquiries. The test does not send messages.
 
 ## Website Planner
 
@@ -20,7 +28,7 @@ The header uses task-based menus. Domain lookup, guide search and lead filtering
 
 ## Repository layout
 
-The root contains a static preview of the 42 pages. For the partner portal and its API, run the local server below. The static files alone cannot handle sign-in, referral records or payments. The old single-page assets remain available for reference. Edit the source in `src/`, then rebuild. The build writes to `dist/`. Use `npm run refresh:static` to regenerate the root preview after editing source.
+The root contains a static preview of the 47 pages. For the partner portal and its API, run the local server below. The static files alone cannot handle sign-in, referral records or payments. The old single-page assets remain available for reference. Edit the source in `src/`, then rebuild. The build writes to `dist/`. Use `npm run refresh:static` to regenerate the root preview after editing source.
 
 This repository excludes hosted project identifiers, secrets and databases. To deploy the Worker independently, configure a D1 binding named `DB`, apply the schema in `drizzle/` and deploy the generated `dist/server/index.js` with your hosting provider.
 

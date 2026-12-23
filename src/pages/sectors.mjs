@@ -1,9 +1,10 @@
+import { industryDirectory } from './industry-sites.mjs'
 import {sectorFocus,communityTool} from '../components/tools.mjs'
 import {industryNav,community} from '../components/experiences.mjs'
 import {sectors,work,routes} from '../config.mjs'
 import {solo,href,intro,btn,ask,section,split,head,featuresGrid,guide,builder,common,brands} from '../ui.mjs'
 export function industries(){
- return intro('industries','Start with your industry. |Plan around your customers.','A café needs an easy way to share its menu. A manufacturer needs the right specifications in each enquiry. Start with your sector.',true,btn('#industryList','Find your industry')+btn('#brands','Specialist brands','outline'))+industryNav()+brands()+
+ return intro('industries','Start with your industry. |Plan around your customers.','A café needs an easy way to share its menu. A manufacturer needs the right specifications in each enquiry. Start with your sector.',true,btn('#industryWebsites','Explore websites')+btn('#industryList','All industries','outline'))+industryDirectory()+industryNav()+brands()+
  guide('general','Explore solutions for your sector.','Select an industry',sectors.map(([n,h,w,s,m])=>[n,h,'An approach for '+n.toLowerCase()+'.',['Website · '+w,'Software · '+s,'Marketing · '+m]]),'Discuss my industry')+
  sectorFocus()+
  split(head('Cross-industry services','Have a more specialised brief?','Describe a recent customer enquiry or an internal task that takes too long. We’ll help you decide if a simpler page or a dedicated application is the better fit.'),'<div class="actions">'+btn('software','Custom software')+btn('growth','Digital marketing','outline')+'</div>')

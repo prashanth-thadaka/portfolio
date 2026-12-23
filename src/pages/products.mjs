@@ -1,3 +1,4 @@
+import { industryDirectory } from './industry-sites.mjs'
 import {serviceCatalogue} from '../components/catalogue.mjs'
 import {launchPath,launchFAQ,renewal,migration,disk,inboxRoles} from '../components/tools.mjs'
 import {domainSearch as domain} from '../components/search.mjs'
@@ -17,6 +18,7 @@ export function home(){
  <nav class="paths wrap" aria-label="Start with your goal">${[['websiteplanner','PanelsTopLeft','Website Planner','Build a personalised package'],['host#hosting','Server','Find your hosting','Compare plans and resources'],['migrate','ArrowRightLeft','Move your website','Plan your transfer in six steps']].map(([key,i,title,detail])=>href(key,`[i:${i}]<span><strong>${title}</strong><small>${detail}</small></span>[i:ArrowUpRight]`)).join('')}</nav>
  ${domain()}
  ${serviceCatalogue()}
+ ${industryDirectory(true)}
  ${pricing('home')}${launchPath()}${offer()}${brands()}
  <section class="portfolio" id="portfolio"><div class="wrap grid"><div>${head('Selected work','See a project up close','Pick a project to see how the pages, forms and mobile layout work together. Ask us for a walkthrough.') }${href('portfolio','View our portfolio [i:GalleryHorizontalEnd]','link')}</div>${portfolio()}</div></section>
  <!--REFERRAL-->

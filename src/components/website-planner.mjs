@@ -1,3 +1,4 @@
+import { recommendations } from './industry-content.mjs'
 import { sectors } from '../config.mjs'
 import { catalogue, examplePricing } from '../pricing.mjs'
 
@@ -62,7 +63,7 @@ const prices = key => {
   return names.map((name, i) => ({ name, monthly: monthly[i], annual: annual[i], scope: rows[0][i+1], care: rows[4][i+1] }))
 }
 export const plannerData = {
-  industries, goals, examplePricing, design: prices('design'),
+  recommendations, industries, goals, examplePricing, design: prices('design'),
   hosting: [null, ...['shared','wordpress'].map(key => ({
     ...prices(key)[0], name: catalogue[key].label + ' Launch', storage: catalogue[key].rows[1][1],
   }))],

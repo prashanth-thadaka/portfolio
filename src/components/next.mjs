@@ -1,3 +1,4 @@
+import { industryRoutes } from './industry-content.mjs'
 import { btn, faqs, href, solo } from '../ui.mjs'
 
 // The destination and actions are specific to the reader's current task.
@@ -448,7 +449,7 @@ function stages() {
 }
 
 export function enrich(key, body) {
-  if (solo || key === 'websiteplanner' || key === 'cpanel') return body
+  if (solo || Object.hasOwn(industryRoutes,key) || key === 'websiteplanner' || key === 'cpanel') return body
   if (key === 'home') return body.replace('<!--REFERRAL-->', referrals())
   if (key === 'host') return body.replace('<!--SELECT-HOST-->', hostChoice())
   if (key === 'partners') return body.replace('<!--LEAD-STAGES-->', stages())

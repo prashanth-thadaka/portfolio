@@ -31,7 +31,7 @@ function preview() {
 
 function profileStep() {
   return `<div class="wpGrid" data-wp-view>
-    <div class="wpCard"><h2 tabindex="-1">Tell us about your project</h2>
+    <div class="wpCard"><h2 tabindex="-1">Tell us about your project</h2><p class="wpPreset" id="wpPreset" hidden></p>
       <div class="fields wpProfile">
         ${select('wpSector','Industry',model.industries.map(x=>x.name))}
         <label>Business name <small>(optional)</small><input id="wpName" autocomplete="organization" maxlength="70" placeholder="Your organisation"></label>

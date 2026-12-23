@@ -1,3 +1,4 @@
+import { industryRoutes } from './components/industry-content.mjs'
 export const brand={name:'Veehoster',url:'https://www.veehoster.com/',mail:'info@veehoster.com',phone:'+91 96404 69666',whatsapp:'919640469666',social:[]}
 export const features={planner:true,calculator:true}
 export const extensions=['.com','.in','.co.in','.org','.net']
@@ -20,6 +21,7 @@ export const sectors=[
  ['Professional services','Connect visitors with the right advisor.','Practice areas and consultation forms','Lead assignment','Expert articles']
 ]
 export const routes={
+ ...industryRoutes,
  websiteplanner:['website-planner/','Website Planner','PanelsTopLeft','Plan your website by industry, configure design and hosting, and download a personalised project brief'],
  pricing:['pricing/','Pricing','Tags','Compare monthly and yearly plans, resources and extras'],
  technology:['company/technologies/','Technologies','Layers','How we choose your website tools'],
@@ -63,7 +65,7 @@ export const routes={
  impact:['impactwebs/','ImpactWebs','HeartHandshake','Website support for nonprofits and community organisations'],
  lost:['404.html','Page not found','Map','Return to Veehoster']
 }
-export const groups={'Hosting':['host','vps','email'],'Services':['web','software','growth','branding','ai'],'Industries':['edu','impact','industries'],'Company':['about','brands','portfolio','cases','careers','blog','contact','faq']}
+export const groups={'Hosting':['host','vps','email'],'Services':['web','software','growth','branding','ai'],'Industries':['industries',...Object.keys(industryRoutes),'edu','impact'],'Company':['about','brands','portfolio','cases','careers','blog','contact','faq']}
 export const enquiries={general:'General enquiry',domains:'Domain registration or transfer',host:'Web hosting',vps:'VPS & cloud',email:'Email & security',web:'Website development',software:'Software development',growth:'Digital marketing',branding:'Branding & creative',ai:'AI & automation',edu:'EduWebs · Education',impact:'ImpactWebs · Nonprofits',partners:'Partnership',portfolio:'Project walkthrough',careers:'Career interest',registration:'New hosting account',access:'Account access help',support:'Existing customer support'}
 
 

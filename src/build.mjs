@@ -1,3 +1,5 @@
+import { industryPages } from './pages/industry-sites.mjs'
+import { sectorsByPage } from './components/industry-content.mjs'
 import { websiteplanner } from './pages/website-planner.mjs'
 import { advisor } from './components/advisor.mjs'
 import {enrich} from './components/next.mjs'
@@ -19,7 +21,7 @@ if(!['review','qa','production','offline','edu','impact'].includes(mode))throw E
 const output=['review','qa'].includes(mode)?'dist':'build/'+mode
 const site=solo?'https://'+mode+'webs.veehoster.com/':brand.url
 import {extraPages} from './pages/directory.mjs'
-const pages={websiteplanner,dashboard,...extraPages,...guides,...products,...sectors,...services,...company},web=mode!=='offline'
+const pages={...industryPages,websiteplanner,dashboard,...extraPages,...guides,...products,...sectors,...services,...company},web=mode!=='offline'
 const keys=solo?[mode]:Object.keys(routes)
 const read=file=>fs.readFileSync(file,'utf8'),write=(p,data)=>{p=path.join(output,p);fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,data)}
 const target=k=>(solo?'':routes[k][0])+(web||k==='lost'?'':'index.html')
@@ -29,7 +31,7 @@ for(const k of keys){
  const [route,n,,desc]=routes[k],canonical=site+(solo?'':route)
  const noindex=k==='dashboard'||review||k==='lost'
  const root=k==='lost'&&web?'/':solo?'':route.split('/').slice(1).map(()=> '../').join('')
- const title=k==='home'?'Web Design, Hosting & Software Development | Veehoster':(k==='partners'?'Referral & Agency Partner Programme':n)+' | '+brand.name
+ const title=k==='home'?'Web Design, Hosting & Software Development | Veehoster':(k==='partners'?'Referral & Agency Partner Programme':sectorsByPage[k]?.title||n)+' | '+brand.name
  const symbols=new Set()
  const body=shell(k,enrich(k,expandPage(k,pages[k]())),advisor)
  .replace(/href="~([a-z]+)([^"]*)"/g,(_,key,fragment)=>{
@@ -52,8 +54,8 @@ for(const k of keys){
  collectSymbols(body,symbols)
  const sprite=[...symbols].map(n=>{if(!icons[n])throw Error(n);return `<symbol id="i-${n}" viewBox="0 0 24 24">${icons[n].map(([tag,props])=>`<${tag} ${Object.entries(props).map(([a,b])=>a+'="'+b+'"').join(' ')}/>`).join('')}</symbol>`}).join('')
  const graph=[{'@type':'Organization',name:brand.name,url:brand.url,email:brand.mail,telephone:brand.phone,logo:brand.url+'assets/veehoster.svg'},{'@type':'WebPage',name:title,url:canonical,description}]
- if([...groups.Hosting,...groups.Services,'domains'].includes(k))
-   graph.push({'@type':'Service',name:n,description:desc,url:canonical,provider:{'@type':'Organization',name:brand.name,url:brand.url}})
+ if(sectorsByPage[k]||[...groups.Hosting,...groups.Services,'domains'].includes(k))
+   graph.push({'@type':'Service',name:sectorsByPage[k]?.title||n,description:desc,url:canonical,provider:{'@type':'Organization',name:brand.name,url:brand.url}})
  const html=`<!doctype html>
 <html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 
@@ -84,6 +86,7 @@ const app=read('src/scripts/app.js').replace('/*READERS*/',()=>read('src/scripts
   .replace('/*EXPERIENCES*/',()=>read('src/scripts/experiences.js'))
   .replace('/*PRICING*/',()=>read('src/scripts/pricing.js'))
   .replace('/*JOURNEYS*/',()=>read('src/scripts/journeys.js'))
+  .replace('/*INDUSTRY_SITES*/',()=>solo?'':read('src/scripts/industry-sites.js'))
   .replace('/*WEBSITE_PLANNER*/',()=>solo?'':read('src/scripts/planner-model.mjs').replace('export function','function')+'\n'+read('src/scripts/website-planner.js'))
   .replace('/*ADVISOR*/',()=>solo?'':read('src/scripts/advisor.js'))
 write('assets/main.js',app)

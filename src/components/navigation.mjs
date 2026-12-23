@@ -71,6 +71,7 @@ const sections = {
   },
 }
 const owner = {
+  schools:'Websites', healthcare:'Websites', realestate:'Websites', restaurants:'Websites', ecommerce:'Websites',
   websiteplanner: 'Websites',
   portfolio: 'Resources',
   technology: 'Company',

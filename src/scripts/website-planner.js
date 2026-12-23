@@ -26,8 +26,9 @@
   }
   const inr = n => '₹' + n.toLocaleString('en-IN')
   const profile = () => model.industries[sector.selectedIndex]
-  let manualTier, message, download, step = 0, reached = 0
+  let startingPackage, manualTier, message, download, step = 0, reached = 0
   function selectIndustry() {
+    startingPackage = null
     const p = profile()
     all('[name=purpose]',root)[p.goal].checked = true
     custom.value = ''
@@ -44,7 +45,7 @@
     const name = org.value.trim() || p.name
     const goal = checked('purpose')
     const [,purpose,feature,fallback] = model.goals[goal]
-    const action = goal === p.goal ? p.action : fallback
+    const action = startingPackage?.action || (goal === p.goal ? p.action : fallback)
     const pages = ['Home', ...pageInputs.filter(el=>el.checked).map(el=>el.nextElementSibling.textContent)]
     const extraPages = custom.value.split(',').map(v=>v.trim()).filter(Boolean)
     const unique = new Set(pages.map(page=>page.toLowerCase()))
@@ -68,6 +69,14 @@
     const amount = n => inr(n)+' / '+cycle
     const pageLabel = pages.length === 1 ? 'One landing page' : pages.length + ' pages'
     const note = (model.examplePricing ? 'Example prices in INR. ' : '') + 'Confirm scope, taxes, setup charges and renewals before ordering.'
+    const originLabel = startingPackage?.title
+    $('#wpPreset').hidden = !originLabel
+    if (originLabel) {
+      const hostingText = host ? ' with '+host.name+' hosting' : ''
+      const additions = separate.filter(item=>!item.startsWith('Domain'))
+      const extraNote = additions.length ? ' Priced separately · '+additions.join(', ')+'.' : ''
+      text('Preset',originLabel+' · '+design.name+' design'+hostingText+' · '+amount(invoice)+'.'+extraNote)
+    }
     text('DemoName',name)
     text('DemoHeading',p.pages[0]+' & '+p.pages[1].toLowerCase())
     text('DemoAction',action)
@@ -104,6 +113,7 @@
       ['Industry',p.name],['Project',stage],['Preferred launch',$('#wpWhen').value],
       ['Goal',purpose+' · '+action],['Pages',pages.join(', ')],['Domain',$('#wpDomain').value],
     ]
+    if (originLabel) brief.splice(1,0,['Starting package',originLabel])
     const costs = [...charges,['Included',(goal === 1 && chosen === 2 ? 'Product enquiries' : feature)+' · '+design.care],
       ['Package total',amount(invoice)]]
     if (term === 'monthly') costs.push(['12-month cost',inr(year)])
@@ -140,7 +150,10 @@
   root.addEventListener('change',event=>{
     const field = event.target
     if (field === sector) selectIndustry()
-    if (field.name === 'purpose') manualTier = null
+    if (field.name === 'purpose') {
+      manualTier = null
+      startingPackage = null
+    }
     if (field.name === 'designTier') manualTier = +field.value
     refresh()
   })
@@ -169,7 +182,15 @@
   }
   selectIndustry()
   chooseValue($('#wpDomain'),2)
-  if (['0','1','2'].includes(params.get('design'))) {
+  const options = preset < 0 ? [] : model.recommendations[profile().id] || []
+  startingPackage = options.find(option => option.id === params.get('focus'))
+  if (startingPackage) {
+    all('[name=purpose]',root)[startingPackage.goal].checked = true
+    pageInputs.forEach(input=>input.checked=!startingPackage.single)
+    $('#wpExtra').checked = startingPackage.extra
+    all('[name=billing]',root)[params.get('term')==='monthly'?1:0].checked = true
+    chooseValue($('#wpHost'),params.get('hosting')==='1'?1:0)
+  } else if (['0','1','2'].includes(params.get('design'))) {
     const level = Number(params.get('design'))
     all('[name=purpose]',root)[level].checked = true
     if (!level) pageInputs.forEach(input=>input.checked=false)

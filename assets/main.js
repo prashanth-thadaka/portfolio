@@ -1545,8 +1545,9 @@ function websiteEstimate(data, state) {
   }
   const inr = n => '₹' + n.toLocaleString('en-IN')
   const profile = () => model.industries[sector.selectedIndex]
-  let manualTier, message, download, step = 0, reached = 0
+  let startingPackage, manualTier, message, download, step = 0, reached = 0
   function selectIndustry() {
+    startingPackage = null
     const p = profile()
     all('[name=purpose]',root)[p.goal].checked = true
     custom.value = ''
@@ -1563,7 +1564,7 @@ function websiteEstimate(data, state) {
     const name = org.value.trim() || p.name
     const goal = checked('purpose')
     const [,purpose,feature,fallback] = model.goals[goal]
-    const action = goal === p.goal ? p.action : fallback
+    const action = startingPackage?.action || (goal === p.goal ? p.action : fallback)
     const pages = ['Home', ...pageInputs.filter(el=>el.checked).map(el=>el.nextElementSibling.textContent)]
     const extraPages = custom.value.split(',').map(v=>v.trim()).filter(Boolean)
     const unique = new Set(pages.map(page=>page.toLowerCase()))
@@ -1587,6 +1588,14 @@ function websiteEstimate(data, state) {
     const amount = n => inr(n)+' / '+cycle
     const pageLabel = pages.length === 1 ? 'One landing page' : pages.length + ' pages'
     const note = (model.examplePricing ? 'Example prices in INR. ' : '') + 'Confirm scope, taxes, setup charges and renewals before ordering.'
+    const originLabel = startingPackage?.title
+    $('#wpPreset').hidden = !originLabel
+    if (originLabel) {
+      const hostingText = host ? ' with '+host.name+' hosting' : ''
+      const additions = separate.filter(item=>!item.startsWith('Domain'))
+      const extraNote = additions.length ? ' Priced separately · '+additions.join(', ')+'.' : ''
+      text('Preset',originLabel+' · '+design.name+' design'+hostingText+' · '+amount(invoice)+'.'+extraNote)
+    }
     text('DemoName',name)
     text('DemoHeading',p.pages[0]+' & '+p.pages[1].toLowerCase())
     text('DemoAction',action)
@@ -1623,6 +1632,7 @@ function websiteEstimate(data, state) {
       ['Industry',p.name],['Project',stage],['Preferred launch',$('#wpWhen').value],
       ['Goal',purpose+' · '+action],['Pages',pages.join(', ')],['Domain',$('#wpDomain').value],
     ]
+    if (originLabel) brief.splice(1,0,['Starting package',originLabel])
     const costs = [...charges,['Included',(goal === 1 && chosen === 2 ? 'Product enquiries' : feature)+' · '+design.care],
       ['Package total',amount(invoice)]]
     if (term === 'monthly') costs.push(['12-month cost',inr(year)])
@@ -1659,7 +1669,10 @@ function websiteEstimate(data, state) {
   root.addEventListener('change',event=>{
     const field = event.target
     if (field === sector) selectIndustry()
-    if (field.name === 'purpose') manualTier = null
+    if (field.name === 'purpose') {
+      manualTier = null
+      startingPackage = null
+    }
     if (field.name === 'designTier') manualTier = +field.value
     refresh()
   })
@@ -1688,7 +1701,15 @@ function websiteEstimate(data, state) {
   }
   selectIndustry()
   chooseValue($('#wpDomain'),2)
-  if (['0','1','2'].includes(params.get('design'))) {
+  const options = preset < 0 ? [] : model.recommendations[profile().id] || []
+  startingPackage = options.find(option => option.id === params.get('focus'))
+  if (startingPackage) {
+    all('[name=purpose]',root)[startingPackage.goal].checked = true
+    pageInputs.forEach(input=>input.checked=!startingPackage.single)
+    $('#wpExtra').checked = startingPackage.extra
+    all('[name=billing]',root)[params.get('term')==='monthly'?1:0].checked = true
+    chooseValue($('#wpHost'),params.get('hosting')==='1'?1:0)
+  } else if (['0','1','2'].includes(params.get('design'))) {
     const level = Number(params.get('design'))
     all('[name=purpose]',root)[level].checked = true
     if (!level) pageInputs.forEach(input=>input.checked=false)
@@ -1696,6 +1717,58 @@ function websiteEstimate(data, state) {
     if (['0','1','2'].includes(params.get('site'))) chooseValue($('#wpDomain'),params.get('site')==='0'?1:0)
   }
   show(0,false)
+})()
+
+;(() => {
+  const element = $('#landData')
+  if (!element) return
+  const info = JSON.parse(element.textContent)
+  const hosting = $('#landHost')
+  const link = $('#landPlan')
+  let details
+  function updatePackage() {
+    const choice = info.options[$('[data-land-choice][aria-pressed=true]').dataset.landChoice]
+    const term = $('[data-land-term][aria-pressed=true]').dataset.landTerm
+    const pages = choice.single ? ['Home'] : ['Home',...info.pages]
+    const state = { term, goal:choice.goal, hosting:Number(hosting.checked), pages:pages.length,
+      extras:choice.extra ? [info.extra] : [], domain:0 }
+    const {design, invoice, separate, year} = websiteEstimate(info,state)
+    const rate = term === 'annual' ? ' / year' : ' / month'
+    const amount = value => '₹'+value.toLocaleString('en-IN')+rate
+    const scope = design.name+' design · '+(choice.single?'1 page':pages.length+' pages')
+    const features = [info.goals[choice.goal], design.care, ...(hosting.checked ? ['Shared Launch hosting'] : [])]
+    $('#landTitle').textContent = separate.length ? 'Base website cost' : choice.title
+    $('#landExclusions').hidden = !separate.length
+    $('#landExclusions').textContent = separate.length ? 'Priced separately · '+separate.join(', ') : ''
+    $('#landTotal').textContent = amount(invoice)
+    $('#landScope').textContent = scope+(term==='monthly'?' · ₹'+year.toLocaleString('en-IN')+' over 12 months':'')
+    $('#landIncludes').replaceChildren(...features.map(value=>{
+      const node = document.createElement('li')
+      node.textContent = value
+      return node
+    }))
+    $('#landHostPrice').textContent = amount(info.hosting[1][term])+' · '+info.hosting[1].storage
+    $('#landSeparate').textContent = choice.single ? 'One page with the main action “'+choice.action+'”.' : 'Suggested pages · '+pages.join(', ')
+    const url = new URL(link.href)
+    url.search = new URLSearchParams({industry:info.profile,focus:choice.id,term,hosting:state.hosting})
+    link.href = url.href
+    $('[data-land-start]').href = url.href
+    details = [choice.title,scope,choice.action,'Pages · '+pages.join(', '),...features,'Estimated base cost · '+amount(invoice)]
+    if (separate.length) details.push('Please price separately · '+separate.join(', '))
+  }
+  click('[data-land-choice],[data-land-term]',button=>{press(button);updatePackage()})
+  hosting.onchange = updatePackage
+  const ready = () => all('.landPrep input:checked').map(item=>item.parentNode.textContent.trim())
+  on('.landPrep input','change',()=>{
+    const count=ready().length
+    $('.landProgress').textContent = count ? count+' of 3 ready. Your enquiry will list the items you ticked.' : 'Tick what you have ready to include it in your enquiry.'
+  })
+  $('#landBrief').onclick = () => {
+    const items = ready()
+    prepare('web',[$('.landCategory').textContent.trim(),...details,
+      items.length ? 'Ready to share · '+items.join(', ') : '', 'Please confirm costs and next steps.'].filter(Boolean).join('\n'))
+  }
+  updatePackage()
 })()
 
 // The catalogue and the first view are generated from the same price list.
