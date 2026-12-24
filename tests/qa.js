@@ -761,8 +761,24 @@ async function orderDeskJourney(){
       email:'sample@example.test',created:Date.now(),original:'New',brief:'Shared hosting',value:0,revision:0,reason:'',task:'',due:'',
       order:{channel:'preview',payment:'Paid',fulfillment:'Ready',total:199000,phone:'1234567890',revision:0,
         updates:[],attempts:[{txn:'V0000000000000000000',attempt:1,state:'Paid',created:Date.now()}]}}
+    const billingNow=Date.parse('2027-02-10T05:00Z')
     win.fetch=async(url,options)=>{
       if(url==='/api/partner/crm')return Response.json({rows:[row],hosted:true,live:false,services:['Hosting'],messages:{entries:[]}})
+      if(url==='/api/partner/crm-billing'){
+        const days=JSON.parse(options.body).days
+        const service={lead:row.id,hostname:'sample.example.test',kind:'hosting',bill:'R-0123456789AB',
+          total:199000,due:'2027-02-01',payment:'Unpaid',access:'Suspended',suspended:billingNow}
+        return Response.json({now:billingNow,channel:'preview',today:'2027-02-10',
+          revenue:{days,from:new Date(billingNow-(days-1)*86400000).toISOString().slice(0,10),total:199000,renewals:0,previous:100000},
+          payments:[{lead:row.id,kind:'New order',total:199000,checked:billingNow}],
+          overdue:[service],overdueTotal:service.total,suspended:[service],
+          upcoming:[{...service,due:'2027-02-20',bill:null,total:null,payment:'Unbilled',access:null}],checks:[]})
+      }
+      if(url==='/api/partner/crm-billing-history'){
+        const page=JSON.parse(options.body).page
+        return Response.json({channel:'preview',events:[{lead:row.id,ref:'R-0123456789AB',stamp:billingNow,
+          event:page?'Hosting setup':'Suspension warning · WhatsApp',state:'Simulated'}],more:!page})
+      }
       if(url==='/api/partner/crm-history')return Response.json({results:[]})
       if(url==='/api/partner/crm-order'){
         const data=JSON.parse(options.body)
@@ -782,7 +798,25 @@ async function orderDeskJourney(){
     }
     win.location.hash='crm'
     await until(()=>get('[data-tab="Orders"]'))
+    get('[data-tab="Billing"]').click()
+    await until(()=>get('#billingRecords'))
+    if(!get('#salesFilters').hidden||!get('#salesMain').textContent.includes('Simulated payments only'))throw Error('Billing context')
+    get('[data-period="7"]').click()
+    await until(()=>get('[data-period="7"][aria-pressed=true]'))
+    for(const [key,label] of Object.entries({overdue:'9 days past due',upcoming:'Unbilled',suspended:'Suspended since',
+      checks:'No records',payments:'New order',history:'Suspension warning · WhatsApp'})){
+      get('[data-queue="'+key+'"]').click()
+      await until(()=>get('#billingRecords').textContent.includes(label))
+      if(d.documentElement.scrollWidth>width+1)throw Error('Billing overflow '+width+' '+key)
+    }
+    get('[data-page="1"]').click()
+    await until(()=>get('#billingRecords').textContent.includes('Hosting setup'))
+    get('#billingRecords [data-lead]').click()
+    await until(()=>get('[data-order-action]'))
+    get('#salesClose').click()
+    log.innerText+=width+' owner billing journey passed\n'
     get('[data-tab="Orders"]').click()
+    if(get('#salesFilters').hidden)throw Error('Filters missing')
     get('[data-stage="Paid"]').click()
     get('.salesRow[data-lead]').click()
     await until(()=>get('[data-order-action]'))
@@ -790,6 +824,9 @@ async function orderDeskJourney(){
     if(dialog.scrollWidth>dialog.clientWidth+2 || d.documentElement.scrollWidth>width)throw Error('Orders overflow '+width)
     get('[data-order-action="In progress"]').click()
     await until(()=>get('[data-order-action="Completed"]'))
+    get('#salesClose').click()
+    get('[data-tab="Billing"]').click()
+    await until(()=>get('#billingRecords'))
     log.innerText+=width+' owner order journey passed\n'
   }
 }

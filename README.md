@@ -1,4 +1,8 @@
-# Veehoster Studio v39
+# Veehoster Studio v40
+
+## Owner billing dashboard
+
+Open **Lead management CRM → Billing** to compare verified payments, review overdue invoices and upcoming renewals, check suspended hosting accounts and inspect automation history. See the [owner billing guide](docs/Owner-Billing.md) for reporting rules and access. The dashboard uses the existing v39 tables.
 
 ## Billing updates
 

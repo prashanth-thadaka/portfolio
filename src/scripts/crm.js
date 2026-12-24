@@ -2,7 +2,7 @@
 function salesDesk(snapshot, request, current) {
   let {rows,services,hosted,live,messages} = snapshot
   let tab = 'Overview', board = true, stage = '', focusDay = salesDay()
-  const tabs = {Overview:'LayoutDashboard',Pipeline:'Columns3',Orders:'Wallet','Follow-ups':'CalendarClock',Messages:'MessageCircle',Analytics:'ChartColumn'}
+  const tabs = {Overview:'LayoutDashboard',Pipeline:'Columns3',Orders:'Wallet',Billing:'BadgeIndianRupee','Follow-ups':'CalendarClock',Messages:'MessageCircle',Analytics:'ChartColumn'}
   const filters = {query:'',days:0,service:'',source:''}
   const pick = (title,name,list,selected,any) => `<label>${title}<select data-enhance name="${name}">
     ${any?`<option value="">${any}</option>`:''}
@@ -235,6 +235,7 @@ function salesDesk(snapshot, request, current) {
     setTimeout(()=>URL.revokeObjectURL(a.href),1000)
   }
   /*MESSAGES*/
+  /*OWNER_BILLING*/
   function frame() {
     root.innerHTML=`<div id="salesDesk">
       <div class="salesLine salesHead"><div><p class="eyebrow">${ico('ShieldCheck')} Owner dashboard</p>
@@ -303,6 +304,8 @@ function salesDesk(snapshot, request, current) {
         if (count) b.insertAdjacentHTML('beforeend',`<b>${count}</b>`)
       }
     })
+    for(const selector of ['#salesFilterToggle','#salesFilters','#salesAdd'])$(selector).hidden=tab==='Billing'
+    if(tab==='Billing')return showBilling()
     $('#salesMain').innerHTML=({Overview:overview,Pipeline:pipeline,Orders:orders,'Follow-ups':reminders,Messages:communications,Analytics:analytics})[tab](list,salesMetrics(list))
     if ($('#manageCopy')) $('#manageCopy').onclick=templatesEditor
     if ($('#salesExport')) $('#salesExport').onclick=()=>exportMetrics(list)

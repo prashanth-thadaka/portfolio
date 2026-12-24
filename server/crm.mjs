@@ -49,6 +49,7 @@ async function salesRows(q, id) {
 }
 async function salesApi(op, data, q, now, env, hosted) {
   const live = env.HUB_LIVE==='true' && !hosted
+  if (op==='crm-billing'||op==='crm-billing-history') return ownerBilling(op,data,q,now,env)
   if (op==='crm') return reply({rows:await salesRows(q),services,hosted,live,messages:await messageOverview(q,env,now)})
   if (['crm-template','crm-messages','crm-schedule','crm-cancel','crm-stop'].includes(op))
     return messageApi(op,data,q,now,env)

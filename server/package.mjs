@@ -58,6 +58,7 @@ fs.writeFileSync(
     source('orders') + '\n' +
     source('registrar') + '\n' +
     source('messages') + '\n' +
+    source('owner-billing') + '\n' +
     source('crm') + '\n' +
     source('inquiries') + '\n' +
     source('api').replace('export async function handle', 'async function handle') +
