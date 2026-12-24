@@ -55,7 +55,7 @@ export function cartEstimate(catalog, cart, allowPreview = false) {
       'First invoice · '+format(first)+' · First year · '+format(year),
       (r?'Next package invoice · ':'Next invoice at current rates · ')+format(subtotal)+' / '+(cart.term==='annual'?'year':'month'),
     ] : []),
-    'Confirm separate fees, taxes and renewal rates before ordering.',
+    lines.some(l=>l.price===null)?'Unpriced items require confirmation before ordering.':'One-time payment including applicable taxes. Renewal prices are shown at current rates.',
   ].join('\n')
   return {lines,domainTotal,subtotal,discount,first,saving,year,summary}
 }

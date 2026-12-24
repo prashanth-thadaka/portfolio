@@ -60,7 +60,7 @@
     </article><article>
 
     <div class="roleBadge"><svg aria-hidden="true" class="ico"><use href="#i-ShieldCheck"/></svg></div>
-    <h2>Admin</h2><p>Manage leads, review follow-ups and track sales conversions as the owner.</p>
+    <h2>Admin</h2><p>Access your assigned sales, billing or support workspace.</p>
     <a href="../partners/dashboard/#crm" class="btn outline"><svg aria-hidden="true" class="ico"><use href="#i-ShieldCheck"/></svg> Admin sign in</a>
     </article><article>
 
@@ -72,7 +72,7 @@
       <div><h2><svg aria-hidden="true" class="ico"><use href="#i-Server"/></svg> Hosting control panel</h2><p>Open the cPanel link in your hosting welcome email. Use the hosting username in that message and your cPanel password.</p><a href="../hosting/cpanel/#tour" class="link" >Explore the cPanel guide <svg aria-hidden="true" class="ico"><use href="#i-ChevronRight"/></svg></a></div>
       <div><h2><svg aria-hidden="true" class="ico"><use href="#i-Mail"/></svg> Business email</h2><p>Use the webmail address from your mailbox setup message and sign in with your full email address and mailbox password.</p><a href="../company/contact/?service=access" class="link" ><svg aria-hidden="true" class="ico"><use href="#i-Headset"/></svg> Request access help</a></div>
     </div>
-    <div class="accessHelp"><button class="link" id="userAccess" aria-expanded="false" aria-controls="user-access">Hosting &amp; email access <svg aria-hidden="true" class="ico"><use href="#i-ChevronDown"/></svg></button><a href="../partners/dashboard/#join" class="link" ><svg aria-hidden="true" class="ico"><use href="#i-UserPlus"/></svg> Create a partner ID</a><a href="../partners/dashboard/#recover" class="link" ><svg aria-hidden="true" class="ico"><use href="#i-KeyRound"/></svg> Recover partner account</a><a href="../company/contact/?service=access" class="link" ><svg aria-hidden="true" class="ico"><use href="#i-Headset"/></svg> Get access help</a></div>
+    <div class="accessHelp"><button class="link" id="userAccess" aria-expanded="false" aria-controls="user-access">Hosting &amp; email access <svg aria-hidden="true" class="ico"><use href="#i-ChevronDown"/></svg></button><a href="../client-dashboard/?action=register" class="link" ><svg aria-hidden="true" class="ico"><use href="#i-UserPlus"/></svg> Create a client account</a><a href="../partners/dashboard/#join" class="link" ><svg aria-hidden="true" class="ico"><use href="#i-UserPlus"/></svg> Create a partner ID</a><a href="../partners/dashboard/#recover" class="link" ><svg aria-hidden="true" class="ico"><use href="#i-KeyRound"/></svg> Recover partner account</a><a href="../company/contact/?service=access" class="link" ><svg aria-hidden="true" class="ico"><use href="#i-Headset"/></svg> Get access help</a></div>
   </div></section><section class="block fineFaq "><div class="wrap split"><div><p class="eyebrow">Questions &amp; answers</p><h2>Getting back into your account</h2><a href="../company/contact/?service=support" class="link margin" >Ask for access help <svg aria-hidden="true" class="ico"><use href="#i-ChevronRight"/></svg></a></div><div><div class="accordion"><details><summary>Can my partner ID open cPanel?<svg aria-hidden="true" class="ico"><use href="#i-Plus"/></svg></summary><div><p>Your partner ID is for referrals. Your hosting welcome message identifies the separate control panel address and username.</p></div></details><details><summary>What if the welcome email is missing?<svg aria-hidden="true" class="ico"><use href="#i-Plus"/></svg></summary><div><p>Search the inbox used when ordering. If you still need help, give support the domain and order reference. Keep passwords private.</p></div></details></div></div></div></section></main><footer class="dark" id="company"><div class="wrap"><div class="footWrap"><div class="footerIntro"><a href="../" class="brand" ><img class="brandMark" src="../assets/mark.svg" alt="" width="52" height="48"><img class="brandType" alt="Veehoster" width="187" height="48" src="../assets/wordmark-light.svg"></a>
  <strong>Build. Host. Grow.</strong><p>Design, hosting and software for growing businesses.</p>
  <button data-advisor><svg aria-hidden="true" class="ico"><use href="#i-Compass"/></svg> Plan my project</button>
@@ -124,7 +124,7 @@
       </details>
       <div id="basketDomain" hidden><div class="fields"><label>Domain choice<select name="Domain choice"><option>I already own a domain</option><option>I need a new domain</option><option>Help me decide</option></select></label>
         <label><span id="domainCaption">Existing domain</span><input type="text" id="shortlistName" inputmode="url" autocapitalize="off" spellcheck="false" maxlength="253" aria-describedby="domainFeedback"><span id="domainFeedback" class="invalid" role="alert"></span></label>
-      </div><small>Optional. Availability and registration fees need confirmation.</small>
+      </div><small>Hosting checkout requires an existing domain or a new registration. Choose Help me decide to send an enquiry.</small>
         <div id="domainLookup" hidden>
           <button type="button" class="link" id="checkCartDomain"><svg aria-hidden="true" class="ico"><use href="#i-Search"/></svg> Check availability</button>
           <p role="status" id="cartAvailability"></p>
@@ -147,11 +147,11 @@
       <div id="cartBill" class="cartPanel" hidden aria-live="polite"></div>
       <small id="cartTerms"></small>
     </div>
-    <div class="actions" id="payCart" hidden>
-      <button type="button" class="btn outline" id="reviewPayment"><svg aria-hidden="true" class="ico"><use href="#i-LockKeyhole"/></svg> Secure checkout</button>
+    <div id="cartNext"><div class="actions" id="payCart" hidden>
+      <button type="button" class="btn primary" id="reviewPayment"><svg aria-hidden="true" class="ico"><use href="#i-LockKeyhole"/></svg> Proceed to checkout</button>
       <small>One-time payment via PayU</small>
     </div>
-    <div id="cartNext"><button class="btn primary" id="requestList">Continue as guest <svg aria-hidden="true" class="ico"><use href="#i-ArrowRight"/></svg></button></div>
+    <button class="link" id="requestList">Send an enquiry <svg aria-hidden="true" class="ico"><use href="#i-ArrowRight"/></svg></button></div>
     <div class="actions">
     <button class="link" id="cartKeep"><svg aria-hidden="true" class="ico"><use href="#i-Bookmark"/></svg> Save for 7 days</button>
     <button class="link" id="cartForget" hidden>Forget saved cart</button>
@@ -166,12 +166,16 @@
   </div><div id="checkoutView" hidden>
   <div class="cartPanel"><strong id="checkoutAmount"></strong><p class="requestBrief" id="checkoutLines"></p></div>
   <p class="note margin" id="checkoutMode" role="status"></p>
+  <div id="checkoutAccount" hidden></div>
   <form id="checkoutForm" hidden>
     <div class="fields">
       <label>Full name<input required name="buyer" autocomplete="name" minlength="2" maxlength="60"></label>
       <label>Phone number<input required name="phone" type="tel" autocomplete="tel-national" maxlength="10" pattern="[0-9]{10}" placeholder="10 digits"></label>
       <label class="full">Email address<input required name="email" type="email" autocomplete="email" maxlength="140"></label>
     </div>
+    <div id="billingBlock" hidden><h3>Billing details</h3><div class="fields" id="billingFields"></div>
+    <label class="requestPermission"><input type="checkbox" name="saveBilling">Save these billing details to my account</label></div>
+    <div class="actions"><a href="../policies/terms/" class="link" >Terms of use <svg aria-hidden="true" class="ico"><use href="#i-ChevronRight"/></svg></a><a href="../policies/refunds/" class="link" >Refund policy <svg aria-hidden="true" class="ico"><use href="#i-ChevronRight"/></svg></a><a href="../policies/privacy/" class="link" >Privacy <svg aria-hidden="true" class="ico"><use href="#i-ChevronRight"/></svg></a></div>
     <label class="requestPermission"><input type="checkbox" name="consent" required><span id="paymentConsent"></span></label>
     <button type="submit" class="btn primary" id="payNow"><svg aria-hidden="true" class="ico"><use href="#i-LockKeyhole"/></svg> <span>Continue</span></button>
     <p class="invalid" role="alert" id="checkoutError"></p>

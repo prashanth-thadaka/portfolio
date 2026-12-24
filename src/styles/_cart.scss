@@ -52,3 +52,17 @@
 #basketView details[open] summary::after {transform:rotate(225deg)}
 #basketView #cartBill > div:nth-last-child(3) {color:var(--blue-text)}
 #panel:has(#basketView:not([hidden])) {scroll-padding-bottom:84px}
+
+#identityMount {min-width:0;align-self:center}
+#checkoutAccount #checkoutIdentity {padding:var(--s3) 0}
+#checkoutAccount #checkoutIdentity .fields {margin-block:var(--s3)}
+#checkoutAccount #checkoutIdentity .btn {margin-block:var(--s3)}
+#checkoutAccount #checkoutIdentity h1 {font:inherit;font-weight:700;color:var(--navy)}
+#checkoutAccount #checkoutIdentity input {padding-inline:var(--s3);min-width:0;width:100%}
+#cartNext .actions {margin:0 0 var(--s2);gap:var(--s1)}
+#cartNext small {width:100%;text-align:center;color:var(--muted)}
+#basketItems .link {flex-basis:100%;text-align:left}
+#billingBlock,.salesBox :is(#profileEdit,#passwordEdit,#verificationEdit) {margin-block:var(--s4)}
+#billingBlock .fields,.salesBox form .fields {margin-block:var(--s3)}
+#panel:has(#basketView:not([hidden])) {scroll-padding-bottom:150px}
+@media(max-height:560px){#cartNext{position:static}}

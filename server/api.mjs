@@ -51,7 +51,7 @@ function decorate(row) {
   delete row.history
   return { ...row, ...current, commission: commission(current.quote), trail }
 }
-export async function handle(request, env) {
+export async function handle(request, env, ctx) {
   const url = new URL(request.url),
     op = url.pathname.split('/').at(-1)
   if (
@@ -67,10 +67,11 @@ export async function handle(request, env) {
   const db = env.DB,
     q = (sql, ...args) => db.prepare(sql).bind(...args),
     now = Date.now()
-  if(op.startsWith('demo-'))return demoSession(op,request,data,env,q,now)
+  if(op.startsWith('demo-'))return productionBuild?fail('Unknown action.',404):demoSession(op,request,data,env,q,now)
+  if(op==='account-code')return requestCode(request,env,q,now,data,ctx)
   if (op==='registrant-profile')return registrantProfile(request,env,q,now,data)
   if (op.startsWith('client-'))return clientApi(op,request,env,q,now,data)
-  if (op==='checkout-options') return reply({channel:(await checkoutSettings(request,env,q))?.channel || 'disabled'})
+  if (op==='checkout-options') return checkoutOptions(request,env,q,now,data)
   if (['checkout','order-status','order-simulate','order-retry'].includes(op))
     return customerOrders(op,request,env,q,now,data)
   if (op === 'domain-check') return checkDomain(request,env,q,now,data)
@@ -83,18 +84,25 @@ export async function handle(request, env) {
   )
   const cookie = (v) =>
     `vhPartner=${v}; Path=/; Max-Age=${v ? 43200 : 0}; SameSite=Lax; HttpOnly${url.protocol === 'https:' ? '; Secure' : ''}`
-  const viewer = await q(
+  let viewer = await q(
     'SELECT id,name,email,created FROM partners JOIN sessions ON id=partner WHERE expires>? AND token=?',
     now,
     token,
   ).first()
+  const live=env.HUB_LIVE==='true'
+  const grant=viewer&&staffGrant(env,viewer.id)
+  if(grant&&(productionBuild||env.VH_STAFF)){
+    const bound=await q('SELECT binding,password_hash FROM staff_sessions JOIN partners ON partners.id=? WHERE token=?',viewer.id,token).first()
+    if(!bound||bound.binding!==await staffBinding(bound,grant))viewer=null
+  }
   if (['register', 'login', 'recover'].includes(op)) {
+    if(!await intakeLimit(request,q,now,'partner-auth',30))return fail('Too many attempts. Try again later.',429)
     const loginId =
       op === 'login' && /^VH-[A-Fa-f0-9]{12}$/i.test(data.email) ? data.email.toUpperCase() : null
-    const addr = loginId || email(data.email)
-    if (!addr) return fail('Use a fictional address such as alex@example.test.')
+    const addr = loginId || identityEmail(data.email,clientChannel(env))
+    if (!addr) return fail(live?'Check your email address.':'Use a fictional address such as alex@example.test.')
     if (typeof data.password !== 'string' || data.password.length < 12 || data.password.length > 128)
-      return fail('Use a test password of 12 to 128 characters.')
+      return fail('Use a password of 12 to 128 characters.')
     const slot = Math.floor(now / 600000)
     const bucket = await digest([request.headers.get('cf-connecting-ip') || 'local', addr, slot].join('|'))
     const rate = await q(
@@ -109,11 +117,17 @@ export async function handle(request, env) {
     ).first()
     const id = member?.id || 'VH-' + key(6).toUpperCase()
     const pw = await passwordHash(data.password, id)
+    const access=staffGrant(env,id)
+    const protectedStaff=access&&(productionBuild||env.VH_STAFF)
+    if(productionBuild&&op!=='login'&&!await consumeCode(q,now,addr,op==='register'?'partner':'recover',data.recovery))
+      return fail('Check your verification code or request a new one.',401)
     let recovery
     if (op === 'login') {
-      if (data.admin === true && (!member || member.id !== env.OWNER_PARTNER_ID || member.password_hash !== pw))
+      if (data.admin === true && (!member || !access || member.password_hash !== pw))
         return fail('Check your owner ID and password. Admin access is restricted to the site owner.', 403)
       if (!member || member.password_hash !== pw) return fail('Check your email and password.', 401)
+      if(protectedStaff&&!await staffFactor(q,id,access.secret,data.otp,now))
+        return fail('Enter a current authenticator code on the admin sign-in page.',401)
     } else {
       recovery = key(16)
       const proof = await digest(recovery)
@@ -131,7 +145,7 @@ export async function handle(request, env) {
         ).run()
         if (!result.meta.changes) return fail('That account could not be created. Try signing in.', 409)
       } else {
-        const old = await digest(text(data.recovery, 32, 32))
+        const old = productionBuild?member?.recovery_hash:await digest(text(data.recovery, 32, 32))
         if (!member || old !== member.recovery_hash) return fail('Check the email and recovery key.')
         const updated = await q(
           'UPDATE partners SET password_hash=?,recovery_hash=? WHERE id=? AND recovery_hash=?',
@@ -144,11 +158,13 @@ export async function handle(request, env) {
         await q('DELETE FROM sessions WHERE partner=?', id).run()
       }
     }
-    const sid = key()
+    if(productionBuild&&op!=='login')return reply({id,signIn:true})
+    const sid = key(), sessionToken=await digest(sid)
     await db.batch([
       q('DELETE FROM sessions WHERE expires<=? OR token=?', now, token),
       q('DELETE FROM attempts WHERE expires<=?', now),
-      q('INSERT INTO sessions VALUES(?,?,?)', await digest(sid), id, now + 43200000),
+      q('INSERT INTO sessions VALUES(?,?,?)',sessionToken,id,now+(protectedStaff?28800000:43200000)),
+      ...protectedStaff?[q('INSERT INTO staff_sessions VALUES(?,?)',sessionToken,await staffBinding(member,access)),recordAccess(q,id,'staff-login')]:[],
     ])
     return reply({ id, recovery }, 200, cookie(sid))
   }
@@ -157,7 +173,8 @@ export async function handle(request, env) {
     return reply({}, 200, cookie(''))
   }
   if (op==='crm' || op.startsWith('crm-')) {
-    const hosted = !viewer && !env.OWNER_PARTNER_ID && await hostedSalesOwner(request)
+    if(viewer&&grant&&grant.role!=='Owner')return staffDesk(op,data,q,now,env,viewer,grant)
+    const hosted = !productionBuild && !viewer && !env.OWNER_PARTNER_ID && await hostedSalesOwner(request)
     if (!hosted && (!viewer || viewer.id!==env.OWNER_PARTNER_ID))
       return fail('Owner access required.',viewer?403:401)
     return salesApi(op,data,q,now,env,hosted)
@@ -187,12 +204,12 @@ export async function handle(request, env) {
  (SELECT json_group_array(json_object('stage',stage,'revision',revision,'quote',quote,'created',created,'note',note,'receipt',receipt)) FROM events WHERE lead=leads.id) AS history
  FROM leads JOIN partners ON leads.partner=partners.id ${management ? '' : 'WHERE partner=?'} ORDER BY submitted DESC`
     const { results } = await q(sql, ...(management ? [] : [viewer.id])).all()
-    return reply({ user: { ...viewer, owner }, leads: results.map(decorate), services, management })
+    return reply({ live,user: { ...viewer, owner }, leads: results.map(decorate), services, management })
   }
   if (op === 'submit') {
     const client = text(data.client, 90, 2),
       brief = text(data.brief, 800, 10),
-      addr = email(data.email)
+      addr = identityEmail(data.email,clientChannel(env))
     if (
       !client ||
       !brief ||
@@ -201,7 +218,7 @@ export async function handle(request, env) {
       addr === viewer.email ||
       data.consent !== true
     )
-      return fail('Check the client name, separate .test address, service, project details and permission.')
+      return fail('Check the client name, separate email address, service, project details and permission.')
     const id = 'L-' + key(5).toUpperCase()
     const added = await q(
       'INSERT OR IGNORE INTO leads VALUES(?,?,?,?,?,?,?)',

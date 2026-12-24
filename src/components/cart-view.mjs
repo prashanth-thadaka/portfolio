@@ -19,7 +19,7 @@ export function cartView({field,href,solo,review}) {
       </details>
       <div id="basketDomain" hidden><div class="fields">${field('Domain choice','I already own a domain|I need a new domain|Help me decide')}
         <label><span id="domainCaption">Existing domain</span><input type="text" id="shortlistName" inputmode="url" autocapitalize="off" spellcheck="false" maxlength="253" aria-describedby="domainFeedback"><span id="domainFeedback" class="invalid" role="alert"></span></label>
-      </div><small>Optional. Availability and registration fees need confirmation.</small>
+      </div><small>Hosting checkout requires an existing domain or a new registration. Choose Help me decide to send an enquiry.</small>
         <div id="domainLookup" hidden>
           <button type="button" class="link" id="checkCartDomain">[i:Search] Check availability</button>
           <p role="status" id="cartAvailability"></p>
@@ -42,11 +42,11 @@ export function cartView({field,href,solo,review}) {
       <div id="cartBill" class="cartPanel" hidden aria-live="polite"></div>
       <small id="cartTerms"></small>
     </div>
-    <div class="actions" id="payCart" hidden>
-      <button type="button" class="btn outline" id="reviewPayment">[i:LockKeyhole] Secure checkout</button>
+    <div id="cartNext"><div class="actions" id="payCart" hidden>
+      <button type="button" class="btn primary" id="reviewPayment">[i:LockKeyhole] Proceed to checkout</button>
       <small>One-time payment via PayU</small>
     </div>
-    <div id="cartNext"><button class="btn primary" id="requestList">Continue as guest [i:ArrowRight]</button></div>
+    <button class="link" id="requestList">Send an enquiry [i:ArrowRight]</button></div>
     <div class="actions">
     <button class="link" id="cartKeep">[i:Bookmark] Save for 7 days</button>
     <button class="link" id="cartForget" hidden>Forget saved cart</button>
@@ -60,12 +60,16 @@ export function cartView({field,href,solo,review}) {
 export const requestViews = `<div id="checkoutView" hidden>
   <div class="cartPanel"><strong id="checkoutAmount"></strong><p class="requestBrief" id="checkoutLines"></p></div>
   <p class="note margin" id="checkoutMode" role="status"></p>
+  <div id="checkoutAccount" hidden></div>
   <form id="checkoutForm" hidden>
     <div class="fields">
       <label>Full name<input required name="buyer" autocomplete="name" minlength="2" maxlength="60"></label>
       <label>Phone number<input required name="phone" type="tel" autocomplete="tel-national" maxlength="10" pattern="[0-9]{10}" placeholder="10 digits"></label>
       <label class="full">Email address<input required name="email" type="email" autocomplete="email" maxlength="140"></label>
     </div>
+    <div id="billingBlock" hidden><h3>Billing details</h3><div class="fields" id="billingFields"></div>
+    <label class="requestPermission"><input type="checkbox" name="saveBilling">Save these billing details to my account</label></div>
+    <!--POLICIES-->
     <label class="requestPermission"><input type="checkbox" name="consent" required><span id="paymentConsent"></span></label>
     <button type="submit" class="btn primary" id="payNow">[i:LockKeyhole] <span>Continue</span></button>
     <p class="invalid" role="alert" id="checkoutError"></p>

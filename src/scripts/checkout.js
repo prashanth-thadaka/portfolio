@@ -1,4 +1,4 @@
-// Keep contact fields out of browser storage. Only this tab can resume or retry its payment.
+// Store only opaque references locally. Verified clients can also resume from another device.
 const checkoutForm=$('#checkoutForm'), orderFinder=$('#findOrderForm')
 const orderKey='vee.checkout.v33'
 const sessionOrder=()=>{
@@ -27,6 +27,12 @@ click('#reviewPayment',async()=>{
   checkoutDraft=null
   checkoutForm.hidden=true
   checkoutForm.reset()
+  const gate=$('#checkoutAccount')
+  gate.hidden=true
+  gate.replaceChildren()
+  $('#billingFields').replaceChildren()
+  $('#billingBlock').hidden=true
+  checkoutForm.elements.email.readOnly=false
   $('#registrationChoice')?.remove()
   $('#checkoutError').textContent=''
   $('#checkoutAmount').textContent='One-time total · '+formatINR(result.first)
@@ -41,11 +47,33 @@ click('#reviewPayment',async()=>{
   mode.textContent='Checking payment options…'
   view($('#checkoutView'),'Review checkout')
   try {
-    const {channel}=await requestAPI('checkout-options',{})
+    const hostingDomain=cart.choice===0 && cart.domain && result.lines.some(line=>line.service==='host')?parseDomain(cart.domain).name:''
+    const {channel,requireLogin,profile:client,prices,resume}=await requestAPI('checkout-options',{cart:cartSelection(),hostingDomain})
     if(rev!==viewNumber || !panel.open || $('#checkoutView').hidden)return
     if(!['preview','sandbox','live'].includes(channel))throw Error()
     const stamp=await cartStamp(), saved=sessionOrder()
-    if(saved.stamp===stamp && saved.id && saved.ticket){
+    if(prices?.total!==Math.round(result.first*100))throw Error()
+    const info=['Services before tax · '+formatINR(prices.net/100),'Included tax ('+prices.rate/100+'%) · '+formatINR(prices.tax/100),'Setup fee · '+formatINR(0)]
+    lines.splice(result.lines.length+(result.discount?1:0),0,...info)
+    $('#checkoutLines').textContent=lines.join('\n')
+    if((requireLogin||!data.preview)&&result.lines.some(l=>l.service==='host')&&!cart.registration&&!hostingDomain){
+      mode.textContent='Choose an existing domain or check and add a new domain before buying hosting.'
+      return
+    }
+    if((requireLogin||!data.preview)&&!client){
+      mode.textContent='Sign in or create your account to continue. Your cart will stay here.'
+      gate.hidden=false
+      identityForm(gate,requestAPI,async()=>{
+        if(panel.open&&!$('#checkoutView').hidden&&rev===viewNumber)$('#reviewPayment').click()
+      },data.preview)
+      return
+    }
+    if(resume){
+      rememberOrder({id:resume,stamp})
+      await readOrder({id:resume,authenticated:true},true)
+      return
+    }
+    if(!client && saved.stamp===stamp && saved.id && saved.ticket){
       await readOrder({id:saved.id,ticket:saved.ticket})
       return
     }
@@ -60,7 +88,15 @@ click('#reviewPayment',async()=>{
     $('#paymentConsent').textContent=simulation?'Save my fictional order in the private preview.':
       'I agree to Veehoster saving this order and sharing my contact details and payment amount with PayU for this transaction.'
     $('#payNow span').textContent=simulation?'Start payment simulation':'Continue to PayU · '+formatINR(result.first)
-    const hostingDomain=cart.choice===0 && cart.domain && result.lines.some(line=>line.service==='host')?parseDomain(cart.domain).name:''
+    if(client){
+      const f=checkoutForm.elements
+      f.email.value=client.email
+      f.email.readOnly=true
+      f.buyer.value=client.name||''
+      f.phone.value=client.phone||''
+      billingInputs($('#billingFields'),client,false)
+      $('#billingBlock').hidden=false
+    }
     let profile
     if(cart.registration){
       const registration=cart.registration
@@ -84,9 +120,9 @@ click('#reviewPayment',async()=>{
       }
       checkoutForm.querySelector('.requestPermission').before(choice)
     }
-    checkoutDraft={stamp,channel,proof:profile?.proof,cart:cartSelection(),summary:result.summary,context:note,hostingDomain}
+    checkoutDraft={stamp,channel,authenticated:!!client,revision:client?.revision,taxRate:prices.rate,total:prices.total,proof:profile?.proof,cart:cartSelection(),summary:result.summary,context:note,hostingDomain}
     checkoutForm.hidden=false
-  }catch{mode.textContent='Online checkout is unavailable. Return to the cart to send a guest enquiry.'}
+  }catch{mode.textContent='Checkout could not be confirmed. Check your orders or return to the cart to send an enquiry.'}
 })
 checkoutForm.onsubmit=async event=>{
   event.preventDefault()
@@ -100,14 +136,24 @@ checkoutForm.onsubmit=async event=>{
     const previous=sessionOrder()
     const ticket=previous.stamp===draft.stamp && !previous.id && previous.ticket || randomTicket()
     rememberOrder({ticket,stamp:draft.stamp})
-    const {stamp,proof,...order}=draft
+    const {stamp,proof,revision,...order}=draft
+    if(draft.authenticated){
+      order.billing=Object.fromEntries(Array.from($('#billingFields').querySelectorAll('input'),input=>[input.name,input.value.trim()]))
+      order.billing.name=f.buyer.value.trim()
+      order.billing.phone=f.phone.value.trim()
+      if(f.saveBilling.checked){
+        const saved=await requestAPI('client-save-profile',{...order.billing,revision})
+        draft.revision=saved.revision
+        f.saveBilling.checked=false
+      }
+    }
     if(f.approveRegistration?.checked)order.registrationApproval={approved:true,proof}
     const response=await requestAPI('checkout',{...order,ticket,name:f.buyer.value.trim(),email:f.email.value.trim(),
       phone:f.phone.value.trim(),consent:f.consent.checked})
     rememberOrder({ticket,stamp,id:response.id})
     checkoutForm.reset()
     if(!panel.open || $('#checkoutView').hidden || draft!==checkoutDraft){toast('Order saved · '+response.id);return}
-    await presentOrder(response,{id:response.id,ticket})
+    await presentOrder(response,{id:response.id,ticket,authenticated:draft.authenticated})
   }catch(err){error.textContent=err.message||'Unable to start checkout. Check your order before retrying.'}
   finally{checkoutBusy=submit.disabled=false}
 }
@@ -135,12 +181,12 @@ async function presentOrder(info,credentials){
   $('#paymentInfo').textContent=[label+' · '+formatINR(total),'Payment · '+payment,
     'Fulfilment · '+fulfillment,'Attempt '+attempt,...(info.items||[])].join('\n')
   const preview=channel==='preview'
-  $('#simulateActions').hidden=!(preview && payment==='Pending' && credentials.ticket)
-  $('#retryOrder').hidden=!(credentials.ticket && payment==='Failed' && attempt<4)
+  if($('#simulateActions'))$('#simulateActions').hidden=!(preview && payment==='Pending' && credentials.ticket)
+  $('#retryOrder').hidden=!((credentials.ticket||credentials.authenticated) && payment==='Failed' && attempt<4)
   $('#paymentNote').textContent=(channel==='live'?'':'Test order only. No money was collected. ')+({
     Paid:fulfillment==='Completed'?'Your order is complete.':'Payment confirmed. Open Client Dashboard to check setup and domain verification.',
     Pending:preview?'Choose a simulated result.':'Awaiting verification. Check the status before trying another payment.',
-    Failed:attempt<4 && credentials.ticket?'Payment failed. You can retry this order.':'Payment failed. Contact us with your reference.',
+    Failed:attempt<4 && (credentials.ticket||credentials.authenticated)?'Payment failed. You can retry this order.':'Payment failed. Contact us with your reference.',
     Review:'Payment needs review. Keep this reference and contact us before paying again.'
   }[payment])
   $('#paymentError').textContent=''
@@ -189,7 +235,7 @@ function findOrder(id=''){
 click('#trackOrder',()=>findOrder())
 click('#resumeOrder',async()=>{
   const {id,ticket}=sessionOrder()
-  try{await readOrder({id,ticket},true)}catch(err){$('#findError').textContent=err.message}
+  try{await readOrder({id,ticket,authenticated:!ticket},true)}catch(err){$('#findError').textContent=err.message}
 })
 orderFinder.onsubmit=async event=>{
   event.preventDefault()
@@ -202,4 +248,5 @@ if(/^#order=O-[A-F0-9]{12}$/.test(location.hash)){
   history.replaceState(null,'',location.pathname+location.search)
   findOrder(returned)
   if(sessionOrder().id===returned)$('#resumeOrder').click()
+  else readOrder({id:returned,authenticated:true},true).catch(()=>{$('#findError').textContent='Sign in to your client dashboard or check your order below.'})
 }

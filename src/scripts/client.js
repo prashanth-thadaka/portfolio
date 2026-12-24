@@ -32,33 +32,16 @@
       if(notice)notice.textContent=err.message
     }finally{busy=false}
   }
-  function signIn(activate=false){
+  function signIn(resetToken=''){
     account=null
     tab=landing
     ticket=''
-    const field=(label,name,icon,attrs)=>`<div><label for="auth-${name}">${label}</label>
-      <div class="authControl">${ico(icon)}<input id="auth-${name}" name="${name}" required ${attrs}></div></div>`
     root.innerHTML=`<div class="pAuth"><aside class="passPane">${document.querySelector('#clientBrand').innerHTML}
       <h2>Client Dashboard</h2><p>Manage your hosting and domains, review payments and plan renewals in one place.</p>
-      ${links[3]||''}</aside><form id="authPortal">
-      <h1>${activate?'Set your password':'Client sign in'}</h1>
-      <p>${activate?'Ask Veehoster to verify your checkout email and issue a one-time code. It expires in 30 minutes.':'Use the email you entered at checkout.'}</p>
-      <div class="authInputs fields">
-      ${field('Email','email','Mail','type="email" maxlength="140" autocomplete="username"')}
-      ${activate?field('One-time code','code','KeyRound','autocomplete="one-time-code" minlength="32" maxlength="32"'):''}
-      ${field(activate?'New password':'Password','password','LockKeyhole',`type="password" autocomplete="${activate?'new':'current'}-password" minlength="12" maxlength="128" placeholder="At least 12 characters"`)}
-      </div><div role="alert" class="portalError"></div>
-      <button type="submit" class="btn primary">${activate?'Save and sign in':'Sign in'} ${ico('LogIn')}</button>
-      <div class="authLink"><button type="button" class="link" id="switchAuth">${activate?'Back to sign in':'Activate account or reset password'}</button></div>
-      <div class="authNotice">${ico('ShieldCheck')}<span>${links[3]?'Private preview. Use fictional details and a .test email.':'Need help with access?'} ${links[1]}</span></div>
-      </form></div>`
-    $('#switchAuth').onclick=()=>signIn(!activate)
-    $('#authPortal').onsubmit=e=>{
-      e.preventDefault()
-      const body=Object.fromEntries(new FormData(e.target))
-      run(async()=>{await api(activate?'client-activate':'client-login',body);await refresh()})
-    }
+      ${links[3]||''} ${links[1]}</aside><div id="identityMount"></div></div>`
+    identityForm($('#identityMount'),api,()=>refresh(),!!links[3],(new URLSearchParams(location.search).get('action')==='register'||location.hash==='#register')?'join':location.hash==='#reset'?'reset':'login','',resetToken,ico)
   }
+  /*ACCOUNT*/
   const wrap=value=>esc(value).replace(/([a-zA-Z0-9._@-]{13})/g,'$1<wbr>')
   const badge=(label,tone=0)=>`<span class="salesBadge tone${tone}">${esc(label)}</span>`
   const status=o=>badge(o.payment,{Paid:4,Failed:5,Pending:3}[o.payment]||0)
@@ -92,6 +75,7 @@
     const payments=orders.flatMap(o=>o.attempts.map(a=>({o,a}))).sort((a,b)=>b.a.created-a.a.created)
     const open=orders.reduce((n,o)=>n+o.requests.filter(r=>r.state==='Open').length,0)
     const list=(rows,render,msg)=>rows.map(render).join('')||empty(msg)
+    if(tab==='Profile'&&account.profile)return accountSettings()
     if(tab==='Orders')return section('Order history',list(orders,orderRow,'No orders yet.'))
     if(tab==='Hosting'||tab==='Domains')return section(tab==='Hosting'?'Hosting plans':'Domain names',
       list(services.filter(r=>r.s.kind===(tab==='Hosting'?'hosting':'domain')),serviceRow,'No matching services yet.'))
@@ -129,8 +113,8 @@
   }
   function render(message=''){
     const {limited,orders,channel}=account
-    const name=orders[0]?.name||'Client'
-    const nav=Object.entries(tabs).map(([key,icon])=>
+    const name=account.profile?.name||orders[0]?.name||'Client'
+    const nav=Object.entries(account.profile?{...tabs,Profile:'Shield'}:tabs).map(([key,icon])=>
       `<button data-tab="${key}" aria-pressed="${key===tab}">${ico(icon)} ${key}</button>`).join('')
     root.innerHTML=workspace({role:limited?'Guest':'Client',name,nav,demo:demo||channel!=='live',
       title:limited?'Order overview':tab==='Overview'?'Welcome, '+name.split(' ')[0]:tab,
@@ -139,6 +123,7 @@
       exit:button('exit',demo?'Exit demo':limited?'Sign in':'Sign out',limited?'LogIn':'LogOut'),
       links:links[1],content:`<div id="salesNotice" role="status">${esc(message)}</div><div class="portalError" role="alert"></div>
       ${content()}<dialog id="salesDialog" aria-labelledby="dialogTitle"></dialog>`})
+    if(tab==='Profile'&&account.profile)setupAccount()
     const serviceRecords=orders.flatMap(o=>o.services.map(s=>[s.hostname||s.label,s.kind+' · '+o.id,()=>show(o,s.kind)]))
     const notices=orders.flatMap(o=>o.services.filter(s=>s.bill&&s.bill.payment!=='Paid').map(s=>
       [s.hostname,'Renewal · '+day(s.renewal),()=>show(o,s.kind)]))
@@ -166,7 +151,7 @@
       <p>${o.channel!=='live'?'Sample invoice · No live payment · ':''}${day(o.invoice.issued)} · Paid in INR</p>
       ${o.email?'<p>Billed to '+esc(o.name)+' · '+esc(o.email)+'</p>':''}<p>Order ${esc(o.id)}</p>
       <ul>${o.lines.map(line=>`<li>${esc(line)}</li>`).join('')}</ul>
-      <h3>Total paid · ${cash(o.total)}</h3><p>Transaction ${esc(o.attempts[0].txn)}</p>`
+      ${invoiceContact(o)}<h3>Total paid · ${cash(o.total)}</h3><p>Transaction ${esc(o.attempts[0].txn)}</p>`
   }
   function setupView(o){
     return [o?.registrationJob,o?.setup].filter(Boolean).map(jobView).join('')
@@ -191,10 +176,16 @@
     return `<div class="salesLine"><h3>${cash(o.total)}</h3>${status(o)}</div>
       <p>${day(o.created)} · ${esc(o.fulfillment)}</p>
       <ul>${o.lines.map(line=>`<li>${esc(line)}</li>`).join('')}</ul>
+      ${invoiceContact(o)}
+      <p>${({Pending:'Awaiting confirmation. Check the status before paying again.',Review:'Your payment needs review. Contact support with the order reference.',
+        Paid:o.fulfillment==='Completed'?'Service setup completed.':'Payment confirmed. Follow the service setup details below.',
+        Failed:'Payment failed. A retry keeps the same order reference.'})[o.payment]||''}</p>
       ${setupView(o)}<div class="salesDetail"><b>Payment timeline</b>
       ${o.attempts.map(a=>`<p>${day(a.created)} · Attempt ${a.attempt} · ${esc(a.state)}<br>
       ${esc(a.txn)}${a.provider?' · '+esc(a.provider):''}</p>`).join('')}</div>
       <div class="actions">${o.invoice?button('invoice','View invoice','ReceiptText','btn primary'):''}
+      ${!demo&&!account.limited&&o.id.startsWith('O-')&&o.payment==='Failed'&&o.attempts[0]?.attempt<4?
+        button('retry','Retry payment · '+cash(o.total),'Wallet','btn primary'):''}
       ${o.payment==='Pending'&&!account.limited?button('verify','Check payment','RefreshCw','btn outline'):''}
       ${o.services.map(s=>button(s.kind,s.kind==='domain'?'Domain':'Hosting',s.kind==='domain'?'Globe':'Server')).join('')}</div>`
   }
@@ -243,6 +234,10 @@
   async function renew(o,s,outcome){
     const b=s.bill,restoring=b.access==='Suspended'
     const result=await api('client-renew',{id:o.id,kind:s.kind,bill:b.id,total:b.total,attempt:b.attempt,confirm:true,outcome})
+    if(result.gateway)return launchPayment(result)
+    else await refresh('',o.id,s.kind,demo&&result.payment==='Paid'?'Paid · Payment confirmed. '+(s.kind==='domain'?'Domain renewed for one year.':restoring?'Hosting reactivated for one year.':'Hosting renewed for one year.'):'Preview payment · '+result.payment)
+  }
+  function launchPayment(result){
     if(result.gateway){
       const target={sandbox:'https://test.payu.in/_payment',live:'https://secure.payu.in/_payment'}[account.channel]
       if(!target||result.gateway.action!==target||demo)throw Error('Check the payment destination.')
@@ -259,7 +254,7 @@
       document.body.append(form)
       form.submit()
       form.remove()
-    }else await refresh('',o.id,s.kind,demo&&result.payment==='Paid'?'Paid · Payment confirmed. '+(s.kind==='domain'?'Domain renewed for one year.':restoring?'Hosting reactivated for one year.':'Hosting renewed for one year.'):'Preview payment · '+result.payment)
+    }
   }
   function serviceView(o,s){
     const due=s.renewal&&s.renewal<dateKey(Date.now())
@@ -324,6 +319,11 @@
         await refresh('',o.id,s.kind,'Payment status refreshed.')
       })
       else if(action==='calendar')calendar(o,s)
+      else if(action==='retry')run(async()=>{
+        const result=await api('order-retry',{id:o.id,attempt:o.attempts[0].attempt})
+        if(result.gateway)return launchPayment(result)
+        await refresh('Payment attempt created.',o.id,'order')
+      })
       else if(action==='verify')run(async()=>{
         await api('client-refresh',{id:o.id})
         await refresh('',o.id,'order','Payment status refreshed.')
@@ -373,6 +373,11 @@
   }
   window.addEventListener('pageshow',e=>{if(e.persisted&&!demo)location.reload()})
   run(async()=>{
+    if(!demo&&/^#reset=[a-f0-9]{32}$/.test(location.hash)){
+      const token=location.hash.slice(7)
+      history.replaceState(null,'',location.pathname)
+      return signIn(token)
+    }
     if(demoRoute&&await demoAccess()!=='Client')return
     try{await refresh()}catch(err){signIn();if(err.status!==401)throw err}
   })

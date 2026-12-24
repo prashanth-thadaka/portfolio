@@ -1,19 +1,30 @@
+function runtimeReady(env){
+  if(fixtureBuild)return true
+  if(!productionBuild)return env.HUB_LIVE!=='true'&&env.PAYU_MODE!=='live'&&env.RC_MODE!=='live'&&
+    env.SERVICE_AUTOMATION!=='live'&&env.MESSAGING_MODE!=='live'&&env.HOSTING_ACCESS!=='live'
+  return env.HUB_LIVE==='true'&&env.PAYU_MODE==='live'&&!env.VH_DEMO_USERS&&(!env.RC_MODE||env.RC_MODE==='live')&&
+    /^https:\/\/[a-z0-9.-]+$/.test(env.PAYU_PUBLIC_ORIGIN||'')
+}
 const redirects = /*ALIASES*/ {}
 export default {
   async scheduled(event,env) {
     const now=Date.now()
+    if(!runtimeReady(env))return
     // Resolve captures and service transitions before deciding which billing messages are current.
     await Promise.all([processMessages(env,now),reconcilePayments(env,now)
       .then(()=>processServices(env,now)).then(()=>processRenewals(env,Date.now()))])
   },
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     try {
       let path = new URL(request.url).pathname
+      if((path.startsWith('/api/')||path.startsWith('/follow-up/'))&&
+        (!runtimeReady(env)||productionBuild&&new URL(request.url).origin!==env.PAYU_PUBLIC_ORIGIN))
+        return fail('Service unavailable. Contact support.',503)
       if (path==='/api/payu/return' || path==='/api/payu/webhook')
         return await payuCallback(request,env,path.endsWith('/webhook'))
       if (path.startsWith('/follow-up/unsubscribe/')) return await emailStop(request,env)
       if (path==='/api/whatsapp/events') return await whatsappEvents(request,env)
-      if (path.startsWith('/api/partner/')) return await handle(request, env)
+      if (path.startsWith('/api/partner/')) return await handle(request, env, ctx)
       if (Object.hasOwn(redirects, path)) {
         const [dest, section] = redirects[path].split('#')
         return new Response(null, {
@@ -43,7 +54,7 @@ export default {
           'Cache-Control': 'private, no-cache',
           'Referrer-Policy': 'same-origin',
           'X-Content-Type-Options': 'nosniff',
-          'X-Robots-Tag': 'noindex',
+          ...(productionBuild&&!['/partners/dashboard/index.html','/client-dashboard/index.html','/404.html'].includes(path)?{}:{'X-Robots-Tag':'noindex'}),
           'Content-Security-Policy':
             "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; object-src 'none'; form-action 'self'" +
             (payuSettings(env)?.action?' '+new URL(payuSettings(env).action).origin:'') + "; frame-ancestors 'self'",

@@ -34,7 +34,7 @@ export function domains(){
  ]))+
  split(head('Domain ownership','Keep control of your name.','Use your organisation’s details for the registrant and a recovery address you can access independently of the domain.')+href('host','Find hosting for your site','link'),checks(['Nameservers tell the internet where to find your DNS records.','DNS records connect the name to your website and mail provider.','Hosting stores the application or files that visitors see.']),'tint')+
  renewal()+
- common('Planning a domain purchase',[['Can I check availability here?','Search a name to see its status. Preview checks are simulated. Add an available name to your cart and choose a term. We verify availability, price and your approval before registration.'],['Can I keep my current registrar?','Yes. You can usually point your existing DNS records to a new hosting provider. Check email settings before making changes.'],['Which extension should I choose?','Consider .in for an Indian audience and .com for broader recognition. Choose a name people can spell after hearing it once.']])
+ common('Planning a domain purchase',[['Can I check availability here?','Search a name to see its status. Add an available name to your cart and choose a term. We verify availability, price and your approval before registration.'],['Can I keep my current registrar?','Yes. You can usually point your existing DNS records to a new hosting provider. Check email settings before making changes.'],['Which extension should I choose?','Consider .in for an Indian audience and .com for broader recognition. Choose a name people can spell after hearing it once.']])
 }
 function platform(){
 const panels=[

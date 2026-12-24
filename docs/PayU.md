@@ -1,8 +1,10 @@
-# PayU India hosted checkout in v33
+# PayU India hosted checkout
+
+Follow the [v42 production guide](Production-Foundation.md) before enabling payments. Only verified customers can check out in production. The sandbox and production builds require separate databases.
 
 ## Try the private preview
 
-1. Open **Pricing**, add a package and choose **Secure checkout**. Optional domain registrations must have a matching simulator, sandbox or live quote. A cart containing any unpriced service stays on the guest enquiry path.
+1. Open **Pricing**, add a package and choose **Proceed to checkout**. Optional domain registrations must have a matching simulator, sandbox or live quote. A cart containing any unpriced service stays on the guest enquiry path.
 2. Review the one-time INR amount and renewal terms. Use a fictional name, ten digits and an email such as buyer@example.test. Choose **Start payment simulation**. The simulator never calls PayU or asks for a payment instrument.
 3. Try **Simulate failure**, **Retry payment** and **Simulate success**. A retry keeps the order reference and creates a fresh transaction. The private preview labels test orders and excludes them from live totals.
 4. Save the order summary. Use **Track an order** in the cart. The current tab can resume its latest order. The reference and matching email provide limited status on another device. Only the original checkout session can retry. Preserve the order reference before leaving the site.

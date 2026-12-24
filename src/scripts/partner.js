@@ -65,11 +65,11 @@
       reset = view === 'recover'
     const admin = view === 'manage' || view === 'crm'
     const [title, subtitle, action] = admin
-      ? ['Admin sign in', 'Use your authorised owner account.', 'Admin sign in']
+      ? ['Admin sign in', 'Use your authorised staff account.', 'Admin sign in']
       : join
         ? ['Create a partner ID', 'Register once to keep all your referrals together.', 'Create partner ID']
         : reset
-          ? ['Recover your account', 'Use the recovery key you saved when you registered.', 'Reset password']
+          ? ['Recover your account', 'Enter your email and verification code.', 'Reset password']
           : [
               'Partner sign in',
               view === 'new' ? 'Sign in to add a new referral.' : 'Welcome back. Sign in to your dashboard.',
@@ -89,15 +89,27 @@
     <h1>${title}</h1><p>${subtitle}</p>
     <div class="authInputs fields">
     ${join ? accountField('Your name', 'name', 'UserRound', 'minlength="2" maxlength="64" autocomplete="name" placeholder="Full name"') : ''}
-    ${accountField(join || reset ? 'Test email' : admin ? 'Owner ID or test email' : 'Partner ID or test email', 'email', join || reset ? 'Mail' : 'UserRound', `maxlength="140" autocomplete="${join || reset ? 'email' : 'username'}" placeholder="${join || reset ? 'alex@example.test' : 'ID or alex@example.test'}" autocapitalize="none" spellcheck="false" ${join || reset ? 'type="email"' : ''}`)}
-    ${reset ? accountField('Recovery key', 'recovery', 'KeyRound', 'autocomplete="off" spellcheck="false"') : ''}
-    ${accountField(reset ? 'New test password' : 'Test password', 'password', 'LockKeyhole', `type="password" minlength="12" maxlength="128" autocomplete="${join || reset ? 'new' : 'current'}-password" placeholder="${join || reset ? 'At least 12 characters' : 'Enter your password'}"`)}
+    ${accountField(join || reset ? 'Email' : admin ? 'Staff ID or email' : 'Partner ID or email', 'email', join || reset ? 'Mail' : 'UserRound', `maxlength="140" autocomplete="${join || reset ? 'email' : 'username'}" placeholder="${join || reset ? 'Your email' : 'ID or email'}" autocapitalize="none" spellcheck="false" ${join || reset ? 'type="email"' : ''}`)}
+    ${admin&&!reviewBuild?accountField('Authenticator code','otp','KeyRound','inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code"'):''}
+    ${(join||reset)&&!reviewBuild?'<button type="button" class="link" id="partnerVerify">Email verification code</button><span role="status"></span>':''}
+    ${(reset||join&&!reviewBuild) ? accountField(reviewBuild?'Recovery key':'Email code', 'recovery', 'KeyRound', 'autocomplete="off" spellcheck="false"') : ''}
+    ${accountField(reset ? 'New password' : 'Password', 'password', 'LockKeyhole', `type="password" minlength="12" maxlength="128" autocomplete="${join || reset ? 'new' : 'current'}-password" placeholder="${join || reset ? 'At least 12 characters' : 'Enter your password'}"`)}
     </div>
     ${!admin && !join && !reset ? '<a class="recoverLink" href="#recover">Forgot password?</a>' : ''}
     ${submit(action, join ? 'UserPlus' : reset ? 'KeyRound' : 'LogIn')}
     <div class="authLink">${admin ? '<a href="/sign-in/">Choose another account</a>' : join || reset ? '<a href="#login">Back to partner sign in</a>' : 'New to Veehoster? <a href="#join">Create a partner ID</a>'}</div>
-    <div class="authNotice">${ico('Info')}<span>Private preview. Use fictional details and a .test email. No real payouts.</span></div>
+    <div class="authNotice">${ico('Info')}<span>${reviewBuild?'Private preview. Use fictional details and a .test email. No real payouts.':'Use only the email associated with your account.'}</span></div>
     </form></div>`
+    if($('#partnerVerify'))$('#partnerVerify').onclick=async e=>{
+      const send=e.currentTarget
+      send.disabled=true
+      const status=$('[role=status]')
+      status.textContent='Requesting code…'
+      try{
+        await api('account-code',{email:$('#auth-email').value,purpose:join?'partner':'recover'})
+        status.textContent='If eligible, check your email. The code expires in 15 minutes.'
+      }catch(err){status.textContent=err.message}finally{send.disabled=false}
+    }
     const toggle = $('.showPassword')
     toggle.onclick = () => {
       const password = $('#auth-password')
@@ -112,6 +124,7 @@
           join ? 'register' : reset ? 'recover' : 'login',
           admin ? { ...data, admin: true } : data,
         )
+        if(result.signIn){auth('login');$('#auth-email').value=result.id;$('#authPortal p').textContent='Your account is ready. Sign in with your ID or email.';return}
         if (!result.recovery) return goto(admin ? view : destination)
         root.innerHTML = `<div class="pCard keyBox"><h1>${join ? 'Partner ID created' : 'Password updated'}</h1><p>Partner ID</p><strong>${esc(result.id)}</strong><p>Save this recovery key in a safe place. It is shown only once. You need it to reset your test password.</p><code>${esc(result.recovery)}</code><button type="button" class="btn primary">${ico('CircleCheck')} I saved my key</button></div>`
         $('.keyBox button').onclick = () => goto(destination)
@@ -138,7 +151,7 @@
   function newLead() {
     return `<form id="newClient" class="pCard"><h2>Client introduction</h2><p>Tell us what the client wants to achieve. Leave passwords, documents and financial details out.</p>
  <div class="fields">${input('Client or business name', 'client', 'minlength="2" maxlength="90"')}
- ${input('Client test email', 'email', 'type="email" placeholder="client@example.test" maxlength="140"')}
+ ${input('Client email', 'email', 'type="email" placeholder="Client email" maxlength="140"')}
  <label class="full">Service<select name="service" data-enhance>${opts(state.services)}</select></label>
  <label class="full">Project brief<textarea name="brief" rows="4" required minlength="10" maxlength="800" placeholder="What do they need, and when would they like to start?"></textarea></label></div>
  <label class="permission"><input type="checkbox" name="consent" required>I have permission to make this introduction and share these details with Veehoster.</label>
@@ -292,7 +305,7 @@
       actions:`<button id="copyId" class="btn outline">${ico('Copy')} Copy ID</button>
         ${view!=='new'?`<a href="#new" class="btn primary">${ico('Plus')} Refer a client</a>`:''}`,
       exit:`<button id="logOff">${ico('LogOut')} Sign out</button>`,
-      content:`<div class="pLine hint"><small>${demoRoute?'Sample referrals · Changes stay in this tab.':preview}</small><button class="link" id="refresh">${ico('RefreshCw')} Refresh</button></div>
+      content:`<div class="pLine hint"><small>${demoRoute?'Sample referrals · Changes stay in this tab.':state.live?'Only refer clients who gave permission.':preview}</small><button class="link" id="refresh">${ico('RefreshCw')} Refresh</button></div>
         <div role="status" class="pStatus">${esc(notice)}</div>
         ${view==='new'?newLead():stats()+summary+'<div class="pCard ledger"></div>'}`})
     bindWorkspace(state.leads.filter(l=>l.stage==='Approved').map(l=>[l.client,'Commission approved · '+money(l.commission),()=>goto('payments')]),

@@ -101,7 +101,7 @@ async function runRegistration(env,q,now,config,j){
         WHERE lead=? AND state='Requested' AND EXISTS(SELECT 1 FROM registration_jobs
           WHERE id=? AND claim=? AND state='Checking' AND submitted IS NULL AND ${registrationGuard}
           AND EXISTS(SELECT 1 FROM client_accounts a WHERE a.channel=registration_jobs.channel
-            AND a.email=? AND a.password_hash IS NOT NULL))`,
+            AND a.email=? AND a.password_hash IS NOT NULL AND NOT EXISTS(SELECT 1 FROM account_security WHERE account=a.id AND locked=1)))`,
         j.customer_hash,now,j.claim,j.id,j.id,j.claim,j.email),
       q(`UPDATE registration_jobs SET state='Verifying',submitted=?,updated=?,next_check=?,note='Confirming registration.'
         WHERE id=? AND claim=? AND state='Checking' AND submitted IS NULL
@@ -151,7 +151,7 @@ async function processRegistrations(env,q,channel,now){
       claim,now,now+120000,id,now).run()
     if(!won.meta.changes)continue
     const j=await q(`SELECT j.*,o.cart,i.email,d.domain,d.years,d.price,d.renewal,d.channel domain_channel,
-      d.state domain_state,d.customer_hash,d.order_id,a.password_hash IS NOT NULL active
+      d.state domain_state,d.customer_hash,d.order_id,a.password_hash IS NOT NULL AND NOT EXISTS(SELECT 1 FROM account_security WHERE account=a.id AND locked=1) active
       FROM registration_jobs j JOIN shop_orders o ON o.id=j.id JOIN inquiries i ON i.id=j.id
       JOIN domain_registrations d ON d.lead=j.id LEFT JOIN client_accounts a ON a.channel=j.channel AND a.email=i.email
       WHERE j.id=? AND j.claim=?`,id,claim).first()

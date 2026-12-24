@@ -25,19 +25,25 @@ const types = {
   txt: 'text/plain',
   xml: 'application/xml',
 }
+const production = process.argv[2]==='production'
+const fixture = process.argv[2]==='test'
+if(fixture)fs.mkdirSync('build/test',{recursive:true})
+const dir=production?'build/production':'dist'
 const files = {}
-for (const name of fs.readdirSync('dist', { recursive: true })) {
+for (const name of fs.readdirSync(dir, { recursive: true })) {
   const type = types[name.split('.').at(-1)]
-  if (type && fs.statSync('dist/' + name).isFile())
-    files['/' + name] = [type, gzipSync(fs.readFileSync('dist/' + name), { level: 9 }).toString('base64')]
+  if (!name.startsWith('server/')&&!name.startsWith('.openai/')&&type && fs.statSync(dir+'/' + name).isFile())
+    files['/' + name] = [type, gzipSync(fs.readFileSync(dir+'/' + name), { level: 9 }).toString('base64')]
 }
 const source = (name) => fs.readFileSync('server/' + name + '.mjs', 'utf8')
-fs.mkdirSync('dist/server', { recursive: true })
-fs.mkdirSync('dist/.openai', { recursive: true })
-if (fs.existsSync('.openai/hosting.json')) fs.copyFileSync('.openai/hosting.json', 'dist/.openai/hosting.json')
-fs.cpSync('drizzle', 'dist/.openai/drizzle', { recursive: true })
+fs.mkdirSync(dir+'/server', { recursive: true })
+fs.mkdirSync(dir+'/.openai', { recursive: true })
+if (!production&&fs.existsSync('.openai/hosting.json')) fs.copyFileSync('.openai/hosting.json', 'dist/.openai/hosting.json')
+fs.cpSync('drizzle', dir+'/.openai/drizzle', { recursive: true })
 fs.writeFileSync(
-  'dist/server/index.js',
+  fixture?'build/test/index.mjs':dir+'/server/index.js',
+  'const fixtureBuild='+fixture+'\n'+
+  'const productionBuild='+production+'\n'+
   'const files=' +
     JSON.stringify(files) +
     '\n' +
@@ -61,7 +67,8 @@ fs.writeFileSync(
     source('owner-billing') + '\n' +
     source('crm') + '\n' +
     source('inquiries') + '\n' +
-    source('demo') + '\n' +
+    source('foundation')+'\n'+
+    (production?'':source('demo')) + '\n' +
     source('api').replace('export async function handle', 'async function handle') +
     '\n' +
     source('worker').replace(/\/\*ALIASES\*\/\s*\{\}/, () => JSON.stringify(redirects)),

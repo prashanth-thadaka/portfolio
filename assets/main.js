@@ -1286,7 +1286,7 @@ function cartEstimate(catalog, cart, allowPreview = false) {
       'First invoice · '+format(first)+' · First year · '+format(year),
       (r?'Next package invoice · ':'Next invoice at current rates · ')+format(subtotal)+' / '+(cart.term==='annual'?'year':'month'),
     ] : []),
-    'Confirm separate fees, taxes and renewal rates before ordering.',
+    lines.some(l=>l.price===null)?'Unpriced items require confirmation before ordering.':'One-time payment including applicable taxes. Renewal prices are shown at current rates.',
   ].join('\n')
   return {lines,domainTotal,subtotal,discount,first,saving,year,summary}
 }
@@ -1463,7 +1463,7 @@ function row(label,price){
 function renderCart(){
   const estimate=costOf(cart)
   const filled=!!estimate, priced=!!estimate?.subtotal
-  $('#cartIntro').textContent=filled?'Review your project. Guest enquiries are free.':'Start with a plan or add a service. You can ask for advice before choosing a package.'
+  $('#cartIntro').textContent=filled?'Review your services and choose how to continue.':'Start with a plan or add a service. You can ask for advice before choosing a package.'
   $('#cartBilling').hidden=!priced
   all('[data-cycle]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cycle===cart.term))
   const list=$('#basketItems')
@@ -1489,6 +1489,21 @@ function renderCart(){
       ;(all('button',list)[index]||$('summary',$('#cartAdd'))).focus()
     }
     li.append(row(line.label,line.price===null?'Confirm price':formatINR(line.price)),remove)
+    const plan=data.cart.plans[cart.items[index].key], next=cart.items[index].tier+1
+    if(plan&&plan.names[next]){
+      const upgrade=document.createElement('button')
+      upgrade.className='link'
+      upgrade.type='button'
+      upgrade.textContent='Upgrade to '+plan.names[next]+' · '+formatINR(plan[cart.term][next])
+      upgrade.onclick=()=>{
+        cart.items[index].tier=next
+        if(['host','web'].includes(line.service)){cart.planner='';cart.plannerHost=false}
+        saveCart()
+        renderCart()
+        $('#basketInfo').textContent='Updated to '+plan.names[next]+'. Review your new total.'
+      }
+      li.firstElementChild.append(upgrade)
+    }
     list.append(li)
   }
   const domain=cart.items.some(i=>['web','host','domains'].includes(itemService(i)))
@@ -1521,7 +1536,9 @@ function renderCart(){
   }
   const payable=filled && estimate.lines.every(line=>line.price!==null)
   $('#payCart').hidden=!payable || location.protocol==='file:'
-  $('#cartTerms').textContent=payable?'Checkout covers only the first invoice and any selected domain term. No automatic charges. You can also continue as a guest to enquire.':cart.registration?
+  $('#requestList').className=$('#payCart').hidden?'btn primary':'link'
+  $('#payCart small').textContent=payable?'Due today · '+formatINR(estimate.first):''
+  $('#cartTerms').textContent=payable?'One-time payment. The total includes applicable taxes and the selected domain term. No automatic charges.':cart.registration?
     'The full registration term is included up front. Taxes, setup and unpriced services are separate. No reservation, payment or automatic renewal.':filled?'Domain fees, setup, taxes and unpriced services are separate. We’ll confirm renewal rates. Request confirmation for unpriced items.':''
   $('#cartNext').hidden=$('#requestList').hidden=$('#cartKeep').hidden=!filled
   $('#cartForget').hidden=!hasBackup
@@ -1769,7 +1786,87 @@ lookup.onsubmit=async ev=>{
   finally{button.disabled=false}
 }
 
-// Keep contact fields out of browser storage. Only this tab can resume or retry its payment.
+// The checkout and the client portal share the same verification steps.
+// Only the email survives between steps, in this closure, never in local storage.
+function identityForm(node,request,done,preview,start='login',message='',resetToken='',glyph=null){
+  let address='',phase=resetToken?'complete':start,purpose=resetToken?'reset':'',pending=false
+  const display=()=>{
+    const sending=phase==='join'||phase==='reset'
+    const proof=['complete','activate','challenge'].includes(phase)
+    const title={login:'Client sign in',join:'Create an account',reset:'Reset password',
+      complete:purpose==='join'?'Verify your email':'Set a new password',activate:'Use an access code',challenge:'Verify your sign-in'}[phase]
+    const input=(label,key,type,attributes)=>{
+      const field=`<input id="${glyph?'auth':'checkout'}-${key}" name="${key}" type="${type}" required ${attributes}>`
+      return glyph?`<div><label for="auth-${key}">${label}</label><div class="authControl">${glyph({email:'Mail',code:'KeyRound',password:'LockKeyhole'}[key])}${field}</div></div>`:
+        `<label class="full">${label}${field}</label>`
+    }
+    const link=(action,caption)=>`<button type="button" data-phase="${action}" class="link">${caption}</button>`
+    node.innerHTML=`<form id="${glyph?'authPortal':'checkoutIdentity'}">
+      <h1>${title}</h1>
+      <p>${sending?'Enter your email to request a single-use verification code.':proof&&phase!=='activate'?'If eligible, you’ll receive a code by email. Enter it within 15 minutes.':'Use your verified email to manage your services.'}</p>
+      <div class="fields authInputs">
+      ${input('Email','email','email','maxlength="140" autocomplete="username" autocapitalize="none"')}
+      ${proof?input('One-time code','code','text','autocomplete="one-time-code" minlength="32" maxlength="32" autocapitalize="none"'):''}
+      ${sending?'':input(phase==='login'||phase==='challenge'?'Password':'New password','password','password',
+        'autocomplete="'+(phase==='login'||phase==='challenge'?'current':'new')+'-password" minlength="12" maxlength="128" placeholder="At least 12 characters"')}
+      </div>
+      <p class="portalError" role="alert"></p><p role="status"></p>
+      <button class="btn primary" type="submit">${sending?'Email verification code':phase==='complete'&&purpose==='reset'?'Save password':proof?'Verify and sign in':'Sign in'}</button>
+      <div class="authLink actions">${phase==='login'?link('join','Create an account')+link('reset','Forgot password?')+(preview?link('activate','Use owner code'):''):
+        link('login','Back to sign in')+(phase==='complete'?link(purpose,'Request another code'):'')}</div>
+      ${preview?'<p class="note">Private preview · Use fictional .test details only. No live email is sent.</p>':''}</form>`
+    const f=node.querySelector('form'), error=f.querySelector('[role=alert]'),status=f.querySelector('[role=status]')
+    f.elements.email.value=address
+    if(resetToken){f.elements.code.value=resetToken;resetToken=""}
+    status.textContent=message
+    message=''
+    f.onclick=e=>{
+      const step=e.target.closest('[data-phase]')
+      if(step&&!pending){address=f.elements.email.value;phase=step.dataset.phase;display()}
+    }
+    f.onsubmit=async e=>{
+      e.preventDefault()
+      if(pending)return
+      pending=true
+      const body=Object.fromEntries(new FormData(f))
+      address=body.email.trim()
+      const submit=f.querySelector('[type=submit]')
+      submit.disabled=true
+      error.textContent=''
+      status.textContent=sending?'Requesting your code…':'Checking your details…'
+      try{
+        if(sending){
+          purpose=phase
+          await request('account-code',{email:address,purpose})
+          phase='complete'
+          display()
+          node.querySelector('[name=code]').focus()
+          return
+        }
+        const result=await request(phase==='complete'?'client-complete':phase==='activate'?'client-activate':'client-login',{...body,purpose})
+        if(result.challenge){phase='challenge';display();return}
+        if(result.signIn){message='Your password was updated. Sign in to continue.';phase='login';display();return}
+        f.reset()
+        await done()
+      }catch(err){error.textContent=err.message;status.textContent=''}
+      finally{pending=false;submit.disabled=false}
+    }
+  }
+  display()
+}
+
+function billingInputs(container,profile={},includeContact=true){
+  const fields=[['name','Full name','name',60],['phone','Phone number','tel-national',10],
+    ['company','Company (optional)','organization',90],['tax_id','Tax ID (optional)','off',24],
+    ['address','Street address','street-address',180],['city','City','address-level2',60],
+    ['region','State or region','address-level1',60],['postal','Postal code','postal-code',16],['country','Country','country-name',60]]
+  container.innerHTML=fields.slice(includeContact?0:2).map(([key,label,auto,max])=>
+    `<label ${key==='address'?'class="full"':''}>${label}<input name="${key}" autocomplete="${auto}" maxlength="${max}"
+      ${key==='phone'?'type="tel" pattern="[0-9]{10}"':''} ${['company','tax_id'].includes(key)?'':'required'}></label>`).join('')
+  for(const input of container.querySelectorAll('input'))input.value=profile[input.name]||''
+}
+
+// Store only opaque references locally. Verified clients can also resume from another device.
 const checkoutForm=$('#checkoutForm'), orderFinder=$('#findOrderForm')
 const orderKey='vee.checkout.v33'
 const sessionOrder=()=>{
@@ -1798,6 +1895,12 @@ click('#reviewPayment',async()=>{
   checkoutDraft=null
   checkoutForm.hidden=true
   checkoutForm.reset()
+  const gate=$('#checkoutAccount')
+  gate.hidden=true
+  gate.replaceChildren()
+  $('#billingFields').replaceChildren()
+  $('#billingBlock').hidden=true
+  checkoutForm.elements.email.readOnly=false
   $('#registrationChoice')?.remove()
   $('#checkoutError').textContent=''
   $('#checkoutAmount').textContent='One-time total · '+formatINR(result.first)
@@ -1812,11 +1915,33 @@ click('#reviewPayment',async()=>{
   mode.textContent='Checking payment options…'
   view($('#checkoutView'),'Review checkout')
   try {
-    const {channel}=await requestAPI('checkout-options',{})
+    const hostingDomain=cart.choice===0 && cart.domain && result.lines.some(line=>line.service==='host')?parseDomain(cart.domain).name:''
+    const {channel,requireLogin,profile:client,prices,resume}=await requestAPI('checkout-options',{cart:cartSelection(),hostingDomain})
     if(rev!==viewNumber || !panel.open || $('#checkoutView').hidden)return
     if(!['preview','sandbox','live'].includes(channel))throw Error()
     const stamp=await cartStamp(), saved=sessionOrder()
-    if(saved.stamp===stamp && saved.id && saved.ticket){
+    if(prices?.total!==Math.round(result.first*100))throw Error()
+    const info=['Services before tax · '+formatINR(prices.net/100),'Included tax ('+prices.rate/100+'%) · '+formatINR(prices.tax/100),'Setup fee · '+formatINR(0)]
+    lines.splice(result.lines.length+(result.discount?1:0),0,...info)
+    $('#checkoutLines').textContent=lines.join('\n')
+    if((requireLogin||!data.preview)&&result.lines.some(l=>l.service==='host')&&!cart.registration&&!hostingDomain){
+      mode.textContent='Choose an existing domain or check and add a new domain before buying hosting.'
+      return
+    }
+    if((requireLogin||!data.preview)&&!client){
+      mode.textContent='Sign in or create your account to continue. Your cart will stay here.'
+      gate.hidden=false
+      identityForm(gate,requestAPI,async()=>{
+        if(panel.open&&!$('#checkoutView').hidden&&rev===viewNumber)$('#reviewPayment').click()
+      },data.preview)
+      return
+    }
+    if(resume){
+      rememberOrder({id:resume,stamp})
+      await readOrder({id:resume,authenticated:true},true)
+      return
+    }
+    if(!client && saved.stamp===stamp && saved.id && saved.ticket){
       await readOrder({id:saved.id,ticket:saved.ticket})
       return
     }
@@ -1831,7 +1956,15 @@ click('#reviewPayment',async()=>{
     $('#paymentConsent').textContent=simulation?'Save my fictional order in the private preview.':
       'I agree to Veehoster saving this order and sharing my contact details and payment amount with PayU for this transaction.'
     $('#payNow span').textContent=simulation?'Start payment simulation':'Continue to PayU · '+formatINR(result.first)
-    const hostingDomain=cart.choice===0 && cart.domain && result.lines.some(line=>line.service==='host')?parseDomain(cart.domain).name:''
+    if(client){
+      const f=checkoutForm.elements
+      f.email.value=client.email
+      f.email.readOnly=true
+      f.buyer.value=client.name||''
+      f.phone.value=client.phone||''
+      billingInputs($('#billingFields'),client,false)
+      $('#billingBlock').hidden=false
+    }
     let profile
     if(cart.registration){
       const registration=cart.registration
@@ -1855,9 +1988,9 @@ click('#reviewPayment',async()=>{
       }
       checkoutForm.querySelector('.requestPermission').before(choice)
     }
-    checkoutDraft={stamp,channel,proof:profile?.proof,cart:cartSelection(),summary:result.summary,context:note,hostingDomain}
+    checkoutDraft={stamp,channel,authenticated:!!client,revision:client?.revision,taxRate:prices.rate,total:prices.total,proof:profile?.proof,cart:cartSelection(),summary:result.summary,context:note,hostingDomain}
     checkoutForm.hidden=false
-  }catch{mode.textContent='Online checkout is unavailable. Return to the cart to send a guest enquiry.'}
+  }catch{mode.textContent='Checkout could not be confirmed. Check your orders or return to the cart to send an enquiry.'}
 })
 checkoutForm.onsubmit=async event=>{
   event.preventDefault()
@@ -1871,14 +2004,24 @@ checkoutForm.onsubmit=async event=>{
     const previous=sessionOrder()
     const ticket=previous.stamp===draft.stamp && !previous.id && previous.ticket || randomTicket()
     rememberOrder({ticket,stamp:draft.stamp})
-    const {stamp,proof,...order}=draft
+    const {stamp,proof,revision,...order}=draft
+    if(draft.authenticated){
+      order.billing=Object.fromEntries(Array.from($('#billingFields').querySelectorAll('input'),input=>[input.name,input.value.trim()]))
+      order.billing.name=f.buyer.value.trim()
+      order.billing.phone=f.phone.value.trim()
+      if(f.saveBilling.checked){
+        const saved=await requestAPI('client-save-profile',{...order.billing,revision})
+        draft.revision=saved.revision
+        f.saveBilling.checked=false
+      }
+    }
     if(f.approveRegistration?.checked)order.registrationApproval={approved:true,proof}
     const response=await requestAPI('checkout',{...order,ticket,name:f.buyer.value.trim(),email:f.email.value.trim(),
       phone:f.phone.value.trim(),consent:f.consent.checked})
     rememberOrder({ticket,stamp,id:response.id})
     checkoutForm.reset()
     if(!panel.open || $('#checkoutView').hidden || draft!==checkoutDraft){toast('Order saved · '+response.id);return}
-    await presentOrder(response,{id:response.id,ticket})
+    await presentOrder(response,{id:response.id,ticket,authenticated:draft.authenticated})
   }catch(err){error.textContent=err.message||'Unable to start checkout. Check your order before retrying.'}
   finally{checkoutBusy=submit.disabled=false}
 }
@@ -1906,12 +2049,12 @@ async function presentOrder(info,credentials){
   $('#paymentInfo').textContent=[label+' · '+formatINR(total),'Payment · '+payment,
     'Fulfilment · '+fulfillment,'Attempt '+attempt,...(info.items||[])].join('\n')
   const preview=channel==='preview'
-  $('#simulateActions').hidden=!(preview && payment==='Pending' && credentials.ticket)
-  $('#retryOrder').hidden=!(credentials.ticket && payment==='Failed' && attempt<4)
+  if($('#simulateActions'))$('#simulateActions').hidden=!(preview && payment==='Pending' && credentials.ticket)
+  $('#retryOrder').hidden=!((credentials.ticket||credentials.authenticated) && payment==='Failed' && attempt<4)
   $('#paymentNote').textContent=(channel==='live'?'':'Test order only. No money was collected. ')+({
     Paid:fulfillment==='Completed'?'Your order is complete.':'Payment confirmed. Open Client Dashboard to check setup and domain verification.',
     Pending:preview?'Choose a simulated result.':'Awaiting verification. Check the status before trying another payment.',
-    Failed:attempt<4 && credentials.ticket?'Payment failed. You can retry this order.':'Payment failed. Contact us with your reference.',
+    Failed:attempt<4 && (credentials.ticket||credentials.authenticated)?'Payment failed. You can retry this order.':'Payment failed. Contact us with your reference.',
     Review:'Payment needs review. Keep this reference and contact us before paying again.'
   }[payment])
   $('#paymentError').textContent=''
@@ -1960,7 +2103,7 @@ function findOrder(id=''){
 click('#trackOrder',()=>findOrder())
 click('#resumeOrder',async()=>{
   const {id,ticket}=sessionOrder()
-  try{await readOrder({id,ticket},true)}catch(err){$('#findError').textContent=err.message}
+  try{await readOrder({id,ticket,authenticated:!ticket},true)}catch(err){$('#findError').textContent=err.message}
 })
 orderFinder.onsubmit=async event=>{
   event.preventDefault()
@@ -1973,6 +2116,7 @@ if(/^#order=O-[A-F0-9]{12}$/.test(location.hash)){
   history.replaceState(null,'',location.pathname+location.search)
   findOrder(returned)
   if(sessionOrder().id===returned)$('#resumeOrder').click()
+  else readOrder({id:returned,authenticated:true},true).catch(()=>{$('#findError').textContent='Sign in to your client dashboard or check your order below.'})
 }
 
 // The guide only adds the recommendation and answer labels on request.
@@ -2671,7 +2815,7 @@ if ($('#toolkit')) {
         receipt.textContent = 'Request saved · '+id+'. Keep this reference for follow-up.'
       }
     } catch (err) {
-      if (version === revision) receipt.textContent = err.message.includes('JSON')?'Could not confirm delivery. Retry or open a draft.':err.message
+      if (version === revision) receipt.textContent = err.message.includes('JSON')?'Could not confirm delivery. Check your details and try again.':err.message
     } finally { button.disabled = false }
   }
 }

@@ -152,7 +152,7 @@ function dialogs(target,guide){
  return `<dialog id="panel" aria-labelledby="panelTitle"><div class="dialogHead"><h2 id="panelTitle" tabindex="-1">Your enquiry</h2><button id="close" aria-label="Close dialog">[i:X]</button></div>
  <div id="panelBody">${projectGuide(guide)}<div id="compose"><div class="cartPanel" id="orderReview" hidden><strong></strong><button type="button" class="link" id="editBasket">[i:PenLine] Edit cart</button></div>${quoteForm('modal',target)}<button class="link" id="returnGuide" hidden>[i:ArrowLeft] Back to recommendation</button></div>
  <div id="zoom" hidden><div></div><div class="actions"><button class="btn outline" id="prev">[i:ChevronLeft] Previous</button><button class="btn outline" id="next">Next [i:ChevronRight]</button></div></div>
- ${cartView({field,href,solo,review})}${requestViews.replace('<!--CLIENT-->',solo?'':href('client?recent=1','[i:LayoutDashboard] Client Dashboard','link'))}</div></dialog>
+ ${cartView({field,href,solo,review})}${requestViews.replace('<!--POLICIES-->',solo?'':'<div class="actions">'+href('terms','Terms of use','link')+href('refunds','Refund policy','link')+href('privacy','Privacy','link')+'</div>').replace(/<div class="actions" id="simulateActions"[\s\S]*?<\/div>/,block=>review?block:'').replace('<!--CLIENT-->',solo?'':href('client?recent=1','[i:LayoutDashboard] Client Dashboard','link'))}</div></dialog>
  <template id="removeIcon">[i:Trash2]</template><div id="toast" role="status"></div>`
 }
 export function shell(k,body,guide){

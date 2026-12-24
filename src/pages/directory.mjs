@@ -149,7 +149,7 @@ const transfer = () =>
 const account = () => {
   const options = [
     ['Handshake','Partner','Refer clients, review their quotations and track your commission.','dashboard#login','Partner sign in'],
-    ['ShieldCheck','Admin','Manage leads, review follow-ups and track sales conversions as the owner.','dashboard#crm','Admin sign in'],
+    ['ShieldCheck','Admin','Access your assigned sales, billing or support workspace.','dashboard#crm','Admin sign in'],
     ['CircleUserRound','Client','Manage your hosting, domains, invoices and renewals.','client','Client sign in'],
   ]
   return `<section class="accessHub"><div class="wrap">
@@ -164,7 +164,7 @@ const account = () => {
       <div><h2>[i:Server] Hosting control panel</h2><p>Open the cPanel link in your hosting welcome email. Use the hosting username in that message and your cPanel password.</p>${href('cpanel#tour', 'Explore the cPanel guide', 'link')}</div>
       <div><h2>[i:Mail] Business email</h2><p>Use the webmail address from your mailbox setup message and sign in with your full email address and mailbox password.</p>${href('contact?service=access', 'Request access help', 'link')}</div>
     </div>
-    <div class="accessHelp"><button class="link" id="userAccess" aria-expanded="false" aria-controls="user-access">Hosting &amp; email access [i:ChevronDown]</button>${href('dashboard#join', '[i:UserPlus] Create a partner ID', 'link')}${href('dashboard#recover', '[i:KeyRound] Recover partner account', 'link')}${href('contact?service=access', 'Get access help', 'link')}</div>
+    <div class="accessHelp"><button class="link" id="userAccess" aria-expanded="false" aria-controls="user-access">Hosting &amp; email access [i:ChevronDown]</button>${href('client?action=register', '[i:UserPlus] Create a client account', 'link')}${href('dashboard#join', '[i:UserPlus] Create a partner ID', 'link')}${href('dashboard#recover', '[i:KeyRound] Recover partner account', 'link')}${href('contact?service=access', 'Get access help', 'link')}</div>
   </div></section>`
 }
 
@@ -269,27 +269,27 @@ const policies = {
   privacy: [
     [
       'Enquiries',
-      'Review your draft first. Direct submission saves your name, email, message and selected package summary for owner follow-up. It does not authorise automated messages. Keep your reference to check progress with the same email or request deletion.',
+      'Check your enquiry before submitting. Direct submission saves your name, email, message and selected package summary for owner follow-up. It does not authorise automated messages. Keep your reference to check progress with the same email or request deletion.',
     ],
     [
       'Client Dashboard',
-      'Client sessions use a separate sign-in cookie. Verified clients can see their orders, download invoices and manage renewal reminders. For automatic setup we check domain ownership using public DNS or registrar records and share the domain, hosting plan and contact email with the hosting provider. We send domain renewal instructions to the registrar after payment verification. If you opt in, we use your account email or verified WhatsApp number to send renewal notices. You can change your preferences in Renewals, unsubscribe by email or reply STOP on WhatsApp. We retain the service details, dates, requests and responses needed to support your account. Never share a password or activation code in a request.',
+      'Client sign-in uses a separate session cookie. We use email codes for verification and recovery, and keep a record of account security changes. Verified clients can see their orders, download invoices and manage renewal reminders. For automatic setup we check domain ownership using public DNS or registrar records and share the domain, hosting plan and contact email with the hosting provider. We send domain renewal instructions to the registrar after payment verification. If you opt in, we use your account email or verified WhatsApp number to send renewal notices. You can change your preferences in Renewals, unsubscribe by email or reply STOP on WhatsApp. We retain the service details, dates, requests and responses needed to support your account. Never share a password or activation code in a request.',
     ],
     [
       'Checkout and orders',
-      'Checkout stores the selected services, order reference, name, phone, email and transaction status for payment verification and fulfilment. PayU collects payment credentials on its own page. Our website does not ask for card details, PINs or one-time codes. The simulated checkout uses fictional details only. The current browser tab retains a private order reference for status checks.',
+      'Checkout stores the selected services, order reference, name, phone, email and transaction status for payment verification and fulfilment. PayU collects payment credentials on its own page. We never request card PINs or bank verification codes. Billing details are saved with each order and can be saved separately for future checkout. The current browser tab retains a private order reference for status checks.',
     ],
     [
       'Domain checks',
-      'When connected, a search sends the preferred domain to ResellerClub to check availability. Simulated results stay within this website. A direct registration request saves the name, term, quoted rates and status with your enquiry. We verify registrant details and approval separately before placing a real order. Never send passwords or identity documents in a draft.',
+      'When connected, a search sends the preferred domain to ResellerClub to check availability. A direct registration request saves the name, term, quoted rates and status with your enquiry. We verify registrant details and approval separately before placing a real order. Keep passwords and identity documents out of enquiries.',
     ],
     [
       'Website Toolkit',
-      'Page files stay on your device. Sending a direct request stores your name, email, selected results and timing for owner follow-up. Use the request reference to ask for deletion. During private review, use fictional details only.',
+      'Page files stay on your device. Sending a direct request stores your name, email, selected results and timing for owner follow-up. Use the request reference to ask for deletion.',
     ],
     [
       'Partner records',
-      'The owner CRM stores contact details, sales stages, deal values, reminders, communication history, channel permissions and private notes. Automated follow-ups require separate permission. You can unsubscribe from email or reply STOP on WhatsApp. We retain a fingerprint of blocked destinations to prevent further automated messages. The partner dashboard stores account information, referrals, status changes and payment references on the server. Use fictional records during private review. Never submit passwords or payment credentials in a project description.',
+      'The owner CRM stores contact details, sales stages, deal values, reminders, communication history, channel permissions and private notes. Automated follow-ups require separate permission. You can unsubscribe from email or reply STOP on WhatsApp. We retain a fingerprint of blocked destinations to prevent further automated messages. The partner dashboard stores account information, referrals, status changes and payment references on the server. Never submit passwords or payment credentials in a project description.',
     ],
     [
       'Questions about your data',

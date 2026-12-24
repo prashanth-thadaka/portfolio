@@ -236,7 +236,7 @@ if ($('#toolkit')) {
         receipt.textContent = 'Request saved · '+id+'. Keep this reference for follow-up.'
       }
     } catch (err) {
-      if (version === revision) receipt.textContent = err.message.includes('JSON')?'Could not confirm delivery. Retry or open a draft.':err.message
+      if (version === revision) receipt.textContent = err.message.includes('JSON')?'Could not confirm delivery. Check your details and try again.':err.message
     } finally { button.disabled = false }
   }
 }

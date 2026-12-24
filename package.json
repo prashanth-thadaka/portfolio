@@ -4,7 +4,10 @@
   "scripts": {
     "build": "node src/build.mjs && node server/package.mjs",
     "dev": "node server/local.mjs",
-    "test": "node --test tests/referrals.mjs && node tests/prices.mjs && node tests/domain.mjs && node tests/planner.mjs",
+    "build:production": "node src/build.mjs production && node server/package.mjs production",
+    "check:release": "npm run build && npm test && npm run build:production && node --test tests/production.mjs && python3 tests/static.py dist build/production",
+    "check:launch": "node tests/preflight.mjs",
+    "test": "node server/package.mjs test && node --test tests/referrals.mjs tests/foundation.mjs && node tests/prices.mjs && node tests/domain.mjs && node tests/planner.mjs",
     "refresh:static": "npm run build && node server/static-preview.mjs"
   },
   "devDependencies": {

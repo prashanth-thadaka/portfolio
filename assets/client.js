@@ -11,7 +11,8 @@
   let demo=false,sampleApi,account,tab='Overview',ticket='',busy=false
   const landing=new URLSearchParams(location.search).get('renewals')==='1'?'Renewals':'Overview'
   tab=landing
-    // Shared by the client, partner and owner portals. The sidebar uses their native routes.
+  const reviewBuild=true
+  // Shared by the client, partner and owner portals. The sidebar uses their native routes.
   const demoRoute=typeof demoAccess==='function'&&new URLSearchParams(location.search).get('demo')==='workspace'
   const partnerPage=!!document.getElementById('portalIcons')
   const basePath=partnerPage?'../../':'../'
@@ -346,33 +347,158 @@ if(demoRoute || new URLSearchParams(location.search).get('demo')==='1' || locati
       if(notice)notice.textContent=err.message
     }finally{busy=false}
   }
-  function signIn(activate=false){
+  function signIn(resetToken=''){
     account=null
     tab=landing
     ticket=''
-    const field=(label,name,icon,attrs)=>`<div><label for="auth-${name}">${label}</label>
-      <div class="authControl">${ico(icon)}<input id="auth-${name}" name="${name}" required ${attrs}></div></div>`
     root.innerHTML=`<div class="pAuth"><aside class="passPane">${document.querySelector('#clientBrand').innerHTML}
       <h2>Client Dashboard</h2><p>Manage your hosting and domains, review payments and plan renewals in one place.</p>
-      ${links[3]||''}</aside><form id="authPortal">
-      <h1>${activate?'Set your password':'Client sign in'}</h1>
-      <p>${activate?'Ask Veehoster to verify your checkout email and issue a one-time code. It expires in 30 minutes.':'Use the email you entered at checkout.'}</p>
-      <div class="authInputs fields">
-      ${field('Email','email','Mail','type="email" maxlength="140" autocomplete="username"')}
-      ${activate?field('One-time code','code','KeyRound','autocomplete="one-time-code" minlength="32" maxlength="32"'):''}
-      ${field(activate?'New password':'Password','password','LockKeyhole',`type="password" autocomplete="${activate?'new':'current'}-password" minlength="12" maxlength="128" placeholder="At least 12 characters"`)}
-      </div><div role="alert" class="portalError"></div>
-      <button type="submit" class="btn primary">${activate?'Save and sign in':'Sign in'} ${ico('LogIn')}</button>
-      <div class="authLink"><button type="button" class="link" id="switchAuth">${activate?'Back to sign in':'Activate account or reset password'}</button></div>
-      <div class="authNotice">${ico('ShieldCheck')}<span>${links[3]?'Private preview. Use fictional details and a .test email.':'Need help with access?'} ${links[1]}</span></div>
-      </form></div>`
-    $('#switchAuth').onclick=()=>signIn(!activate)
-    $('#authPortal').onsubmit=e=>{
+      ${links[3]||''} ${links[1]}</aside><div id="identityMount"></div></div>`
+    identityForm($('#identityMount'),api,()=>refresh(),!!links[3],(new URLSearchParams(location.search).get('action')==='register'||location.hash==='#register')?'join':location.hash==='#reset'?'reset':'login','',resetToken,ico)
+  }
+  // The checkout and the client portal share the same verification steps.
+// Only the email survives between steps, in this closure, never in local storage.
+function identityForm(node,request,done,preview,start='login',message='',resetToken='',glyph=null){
+  let address='',phase=resetToken?'complete':start,purpose=resetToken?'reset':'',pending=false
+  const display=()=>{
+    const sending=phase==='join'||phase==='reset'
+    const proof=['complete','activate','challenge'].includes(phase)
+    const title={login:'Client sign in',join:'Create an account',reset:'Reset password',
+      complete:purpose==='join'?'Verify your email':'Set a new password',activate:'Use an access code',challenge:'Verify your sign-in'}[phase]
+    const input=(label,key,type,attributes)=>{
+      const field=`<input id="${glyph?'auth':'checkout'}-${key}" name="${key}" type="${type}" required ${attributes}>`
+      return glyph?`<div><label for="auth-${key}">${label}</label><div class="authControl">${glyph({email:'Mail',code:'KeyRound',password:'LockKeyhole'}[key])}${field}</div></div>`:
+        `<label class="full">${label}${field}</label>`
+    }
+    const link=(action,caption)=>`<button type="button" data-phase="${action}" class="link">${caption}</button>`
+    node.innerHTML=`<form id="${glyph?'authPortal':'checkoutIdentity'}">
+      <h1>${title}</h1>
+      <p>${sending?'Enter your email to request a single-use verification code.':proof&&phase!=='activate'?'If eligible, you’ll receive a code by email. Enter it within 15 minutes.':'Use your verified email to manage your services.'}</p>
+      <div class="fields authInputs">
+      ${input('Email','email','email','maxlength="140" autocomplete="username" autocapitalize="none"')}
+      ${proof?input('One-time code','code','text','autocomplete="one-time-code" minlength="32" maxlength="32" autocapitalize="none"'):''}
+      ${sending?'':input(phase==='login'||phase==='challenge'?'Password':'New password','password','password',
+        'autocomplete="'+(phase==='login'||phase==='challenge'?'current':'new')+'-password" minlength="12" maxlength="128" placeholder="At least 12 characters"')}
+      </div>
+      <p class="portalError" role="alert"></p><p role="status"></p>
+      <button class="btn primary" type="submit">${sending?'Email verification code':phase==='complete'&&purpose==='reset'?'Save password':proof?'Verify and sign in':'Sign in'}</button>
+      <div class="authLink actions">${phase==='login'?link('join','Create an account')+link('reset','Forgot password?')+(preview?link('activate','Use owner code'):''):
+        link('login','Back to sign in')+(phase==='complete'?link(purpose,'Request another code'):'')}</div>
+      ${preview?'<p class="note">Private preview · Use fictional .test details only. No live email is sent.</p>':''}</form>`
+    const f=node.querySelector('form'), error=f.querySelector('[role=alert]'),status=f.querySelector('[role=status]')
+    f.elements.email.value=address
+    if(resetToken){f.elements.code.value=resetToken;resetToken=""}
+    status.textContent=message
+    message=''
+    f.onclick=e=>{
+      const step=e.target.closest('[data-phase]')
+      if(step&&!pending){address=f.elements.email.value;phase=step.dataset.phase;display()}
+    }
+    f.onsubmit=async e=>{
       e.preventDefault()
-      const body=Object.fromEntries(new FormData(e.target))
-      run(async()=>{await api(activate?'client-activate':'client-login',body);await refresh()})
+      if(pending)return
+      pending=true
+      const body=Object.fromEntries(new FormData(f))
+      address=body.email.trim()
+      const submit=f.querySelector('[type=submit]')
+      submit.disabled=true
+      error.textContent=''
+      status.textContent=sending?'Requesting your code…':'Checking your details…'
+      try{
+        if(sending){
+          purpose=phase
+          await request('account-code',{email:address,purpose})
+          phase='complete'
+          display()
+          node.querySelector('[name=code]').focus()
+          return
+        }
+        const result=await request(phase==='complete'?'client-complete':phase==='activate'?'client-activate':'client-login',{...body,purpose})
+        if(result.challenge){phase='challenge';display();return}
+        if(result.signIn){message='Your password was updated. Sign in to continue.';phase='login';display();return}
+        f.reset()
+        await done()
+      }catch(err){error.textContent=err.message;status.textContent=''}
+      finally{pending=false;submit.disabled=false}
     }
   }
+  display()
+}
+
+function billingInputs(container,profile={},includeContact=true){
+  const fields=[['name','Full name','name',60],['phone','Phone number','tel-national',10],
+    ['company','Company (optional)','organization',90],['tax_id','Tax ID (optional)','off',24],
+    ['address','Street address','street-address',180],['city','City','address-level2',60],
+    ['region','State or region','address-level1',60],['postal','Postal code','postal-code',16],['country','Country','country-name',60]]
+  container.innerHTML=fields.slice(includeContact?0:2).map(([key,label,auto,max])=>
+    `<label ${key==='address'?'class="full"':''}>${label}<input name="${key}" autocomplete="${auto}" maxlength="${max}"
+      ${key==='phone'?'type="tel" pattern="[0-9]{10}"':''} ${['company','tax_id'].includes(key)?'':'required'}></label>`).join('')
+  for(const input of container.querySelectorAll('input'))input.value=profile[input.name]||''
+}
+
+  function accountSettings(){
+    const p=account.profile
+    return section('Billing profile',`<p>Verified account · ${esc(p.email)}</p>
+      <form id="profileEdit"><div class="fields"></div>
+      <button class="btn primary">Save billing details</button></form>`)+
+      section('Sign-in security',`<p>Sign-in email · ${esc(p.login)}</p>
+        <details><summary>Change sign-in email</summary><p>Verify both addresses. Your order, renewal and domain contacts stay the same.</p>
+        <form id="changeEmail"><div class="fields"><label>New sign-in email<input name="email" type="email" autocomplete="email" maxlength="140" required></label>
+        <label>Current password<input name="current" type="password" autocomplete="current-password" required maxlength="128"></label></div>
+        <div class="fields" id="emailCodes"></div><button class="btn outline">Send codes to both addresses</button></form></details>
+        <form id="passwordEdit">
+        <div class="fields"><label>Current password<input type="password" name="current" required maxlength="128" autocomplete="current-password"></label>
+        <label>New password<input type="password" name="password" minlength="12" required maxlength="128" autocomplete="new-password"></label></div>
+        <button class="btn outline">Change password</button></form>
+        <form id="verificationEdit">
+        <label class="salesCheck"><input type="checkbox" name="extra" ${p.extra?'checked':''}>Require an email code when signing in</label>
+        <div class="fields"><label>Confirm password<input type="password" name="current" maxlength="128" required autocomplete="current-password"></label></div>
+        <button class="btn outline">Update sign-in security</button></form>
+        <p>Changing your password or security settings signs out other devices.</p>`)+
+      section('Active sessions','<div id="sessionList" role="status">Checking sessions…</div>')
+  }
+  function setupAccount(){
+    billingInputs($('#profileEdit .fields'),account.profile)
+    for(const [form,op,label] of [['#profileEdit','client-save-profile','Billing details saved.'],['#passwordEdit','client-password','Password changed.'],
+      ['#verificationEdit','client-security','Sign-in preference saved.']]){
+      $(form).onsubmit=e=>{
+        e.preventDefault()
+        const body=Object.fromEntries(new FormData(e.target))
+        run(async()=>{
+          await api(op,{...body,revision:account.profile.revision,extra:!!body.extra})
+          await refresh(label)
+        })
+      }
+    }
+    $('#changeEmail').onsubmit=e=>{
+      e.preventDefault()
+      const f=e.target
+      run(async()=>{
+        const result=await api('client-change-email',Object.fromEntries(new FormData(f)))
+        if(!result.challenge)return refresh('Sign-in email updated.')
+        f.elements.email.readOnly=true
+        $('#emailCodes').innerHTML=['old','new'].map(k=>`<label>Code sent to ${k} address<input required name="${k}Code" minlength="32" maxlength="32"></label>`).join('')
+        f.querySelector('button').textContent='Confirm sign-in email'
+      })
+    }
+    const list=$('#sessionList')
+    api('client-sessions').then(({sessions})=>{
+      list.innerHTML=sessions.map(s=>`<div class="salesLine"><span>${s.current?'This device':'Other session'} · Expires ${esc(new Date(s.expires).toLocaleString())}</span>
+        ${s.current?'':`<button class="link" data-remove="${esc(s.id)}">Sign out session</button>`}</div>`).join('')
+      list.onclick=e=>{
+        const id=e.target.dataset.remove
+        if(id)run(async()=>{await api('client-remove-session',{id});await refresh('Session signed out.')})
+      }
+    }).catch(()=>{list.textContent='Could not load sessions. Refresh to try again.'})
+  }
+  function invoiceContact(o){
+    const b=o.billing,p=o.prices
+    if(!b||!p)return ''
+    const parts=[b.company,b.address,b.city,b.region,b.postal,b.country].filter(Boolean)
+    return `<p>${esc(parts.join(', '))}${b.tax_id?' · Tax ID '+esc(b.tax_id):''}</p>
+      <p>Before tax · ${cash(p.net)} · Included tax (${p.rate/100}%) · ${cash(p.tax)} · Setup · ${cash(p.setup)}</p>`
+  }
+
   const wrap=value=>esc(value).replace(/([a-zA-Z0-9._@-]{13})/g,'$1<wbr>')
   const badge=(label,tone=0)=>`<span class="salesBadge tone${tone}">${esc(label)}</span>`
   const status=o=>badge(o.payment,{Paid:4,Failed:5,Pending:3}[o.payment]||0)
@@ -406,6 +532,7 @@ if(demoRoute || new URLSearchParams(location.search).get('demo')==='1' || locati
     const payments=orders.flatMap(o=>o.attempts.map(a=>({o,a}))).sort((a,b)=>b.a.created-a.a.created)
     const open=orders.reduce((n,o)=>n+o.requests.filter(r=>r.state==='Open').length,0)
     const list=(rows,render,msg)=>rows.map(render).join('')||empty(msg)
+    if(tab==='Profile'&&account.profile)return accountSettings()
     if(tab==='Orders')return section('Order history',list(orders,orderRow,'No orders yet.'))
     if(tab==='Hosting'||tab==='Domains')return section(tab==='Hosting'?'Hosting plans':'Domain names',
       list(services.filter(r=>r.s.kind===(tab==='Hosting'?'hosting':'domain')),serviceRow,'No matching services yet.'))
@@ -443,8 +570,8 @@ if(demoRoute || new URLSearchParams(location.search).get('demo')==='1' || locati
   }
   function render(message=''){
     const {limited,orders,channel}=account
-    const name=orders[0]?.name||'Client'
-    const nav=Object.entries(tabs).map(([key,icon])=>
+    const name=account.profile?.name||orders[0]?.name||'Client'
+    const nav=Object.entries(account.profile?{...tabs,Profile:'Shield'}:tabs).map(([key,icon])=>
       `<button data-tab="${key}" aria-pressed="${key===tab}">${ico(icon)} ${key}</button>`).join('')
     root.innerHTML=workspace({role:limited?'Guest':'Client',name,nav,demo:demo||channel!=='live',
       title:limited?'Order overview':tab==='Overview'?'Welcome, '+name.split(' ')[0]:tab,
@@ -453,6 +580,7 @@ if(demoRoute || new URLSearchParams(location.search).get('demo')==='1' || locati
       exit:button('exit',demo?'Exit demo':limited?'Sign in':'Sign out',limited?'LogIn':'LogOut'),
       links:links[1],content:`<div id="salesNotice" role="status">${esc(message)}</div><div class="portalError" role="alert"></div>
       ${content()}<dialog id="salesDialog" aria-labelledby="dialogTitle"></dialog>`})
+    if(tab==='Profile'&&account.profile)setupAccount()
     const serviceRecords=orders.flatMap(o=>o.services.map(s=>[s.hostname||s.label,s.kind+' · '+o.id,()=>show(o,s.kind)]))
     const notices=orders.flatMap(o=>o.services.filter(s=>s.bill&&s.bill.payment!=='Paid').map(s=>
       [s.hostname,'Renewal · '+day(s.renewal),()=>show(o,s.kind)]))
@@ -480,7 +608,7 @@ if(demoRoute || new URLSearchParams(location.search).get('demo')==='1' || locati
       <p>${o.channel!=='live'?'Sample invoice · No live payment · ':''}${day(o.invoice.issued)} · Paid in INR</p>
       ${o.email?'<p>Billed to '+esc(o.name)+' · '+esc(o.email)+'</p>':''}<p>Order ${esc(o.id)}</p>
       <ul>${o.lines.map(line=>`<li>${esc(line)}</li>`).join('')}</ul>
-      <h3>Total paid · ${cash(o.total)}</h3><p>Transaction ${esc(o.attempts[0].txn)}</p>`
+      ${invoiceContact(o)}<h3>Total paid · ${cash(o.total)}</h3><p>Transaction ${esc(o.attempts[0].txn)}</p>`
   }
   function setupView(o){
     return [o?.registrationJob,o?.setup].filter(Boolean).map(jobView).join('')
@@ -505,10 +633,16 @@ if(demoRoute || new URLSearchParams(location.search).get('demo')==='1' || locati
     return `<div class="salesLine"><h3>${cash(o.total)}</h3>${status(o)}</div>
       <p>${day(o.created)} · ${esc(o.fulfillment)}</p>
       <ul>${o.lines.map(line=>`<li>${esc(line)}</li>`).join('')}</ul>
+      ${invoiceContact(o)}
+      <p>${({Pending:'Awaiting confirmation. Check the status before paying again.',Review:'Your payment needs review. Contact support with the order reference.',
+        Paid:o.fulfillment==='Completed'?'Service setup completed.':'Payment confirmed. Follow the service setup details below.',
+        Failed:'Payment failed. A retry keeps the same order reference.'})[o.payment]||''}</p>
       ${setupView(o)}<div class="salesDetail"><b>Payment timeline</b>
       ${o.attempts.map(a=>`<p>${day(a.created)} · Attempt ${a.attempt} · ${esc(a.state)}<br>
       ${esc(a.txn)}${a.provider?' · '+esc(a.provider):''}</p>`).join('')}</div>
       <div class="actions">${o.invoice?button('invoice','View invoice','ReceiptText','btn primary'):''}
+      ${!demo&&!account.limited&&o.id.startsWith('O-')&&o.payment==='Failed'&&o.attempts[0]?.attempt<4?
+        button('retry','Retry payment · '+cash(o.total),'Wallet','btn primary'):''}
       ${o.payment==='Pending'&&!account.limited?button('verify','Check payment','RefreshCw','btn outline'):''}
       ${o.services.map(s=>button(s.kind,s.kind==='domain'?'Domain':'Hosting',s.kind==='domain'?'Globe':'Server')).join('')}</div>`
   }
@@ -557,6 +691,10 @@ if(demoRoute || new URLSearchParams(location.search).get('demo')==='1' || locati
   async function renew(o,s,outcome){
     const b=s.bill,restoring=b.access==='Suspended'
     const result=await api('client-renew',{id:o.id,kind:s.kind,bill:b.id,total:b.total,attempt:b.attempt,confirm:true,outcome})
+    if(result.gateway)return launchPayment(result)
+    else await refresh('',o.id,s.kind,demo&&result.payment==='Paid'?'Paid · Payment confirmed. '+(s.kind==='domain'?'Domain renewed for one year.':restoring?'Hosting reactivated for one year.':'Hosting renewed for one year.'):'Preview payment · '+result.payment)
+  }
+  function launchPayment(result){
     if(result.gateway){
       const target={sandbox:'https://test.payu.in/_payment',live:'https://secure.payu.in/_payment'}[account.channel]
       if(!target||result.gateway.action!==target||demo)throw Error('Check the payment destination.')
@@ -573,7 +711,7 @@ if(demoRoute || new URLSearchParams(location.search).get('demo')==='1' || locati
       document.body.append(form)
       form.submit()
       form.remove()
-    }else await refresh('',o.id,s.kind,demo&&result.payment==='Paid'?'Paid · Payment confirmed. '+(s.kind==='domain'?'Domain renewed for one year.':restoring?'Hosting reactivated for one year.':'Hosting renewed for one year.'):'Preview payment · '+result.payment)
+    }
   }
   function serviceView(o,s){
     const due=s.renewal&&s.renewal<dateKey(Date.now())
@@ -638,6 +776,11 @@ if(demoRoute || new URLSearchParams(location.search).get('demo')==='1' || locati
         await refresh('',o.id,s.kind,'Payment status refreshed.')
       })
       else if(action==='calendar')calendar(o,s)
+      else if(action==='retry')run(async()=>{
+        const result=await api('order-retry',{id:o.id,attempt:o.attempts[0].attempt})
+        if(result.gateway)return launchPayment(result)
+        await refresh('Payment attempt created.',o.id,'order')
+      })
       else if(action==='verify')run(async()=>{
         await api('client-refresh',{id:o.id})
         await refresh('',o.id,'order','Payment status refreshed.')
@@ -687,6 +830,11 @@ if(demoRoute || new URLSearchParams(location.search).get('demo')==='1' || locati
   }
   window.addEventListener('pageshow',e=>{if(e.persisted&&!demo)location.reload()})
   run(async()=>{
+    if(!demo&&/^#reset=[a-f0-9]{32}$/.test(location.hash)){
+      const token=location.hash.slice(7)
+      history.replaceState(null,'',location.pathname)
+      return signIn(token)
+    }
     if(demoRoute&&await demoAccess()!=='Client')return
     try{await refresh()}catch(err){signIn();if(err.status!==401)throw err}
   })

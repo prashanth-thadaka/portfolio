@@ -76,7 +76,7 @@ export function hub() {
           <button class="link" id="kitSave">[i:Download] Download plan</button>
           <div id="kitReview" hidden>
             <h3>Details to share</h3><p id="kitBrief"></p>
-            <button id="kitDraft" class="btn outline">[i:Mail] Open editable draft</button>
+            <button id="kitDraft" class="btn outline">[i:Mail] Review enquiry</button>
             <p id="kitMode" role="status"></p>
             <form id="kitSend" hidden>
               <label class="formLabel">Name<input name="name" minlength="2" maxlength="70" required></label>

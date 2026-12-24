@@ -4,7 +4,7 @@ function clientChannel(env){
   const mode=env.PAYU_MODE||'preview'
   return (env.HUB_LIVE==='true'?mode==='live':['preview','sandbox'].includes(mode))?mode:null
 }
-async function clientAuth(op,request,q,now,data,channel){
+async function clientAuth(op,request,q,now,data,channel,env){
   const cookie=value=>'vhClient='+value+'; HttpOnly; SameSite=Strict; Path=/api/partner/; Max-Age='+
     (value?28800:0)+(request.url.startsWith('https:')?'; Secure':'')
   const token=await digest(request.headers.get('cookie')?.match(/(?:^|;\s*)vhClient=([a-f0-9]{64})\b/)?.[1]||'')
@@ -13,18 +13,20 @@ async function clientAuth(op,request,q,now,data,channel){
     return reply({ok:true},200,cookie(''))
   }
   if(op!=='client-login' && op!=='client-activate')
-    return q(`SELECT a.email FROM client_sessions s JOIN client_accounts a ON s.account=a.id
-      WHERE s.token=? AND s.expires>? AND s.revision=a.revision AND a.channel=?`,token,now,channel).first()
+    return q(`SELECT a.id,a.email,a.revision,s.token session FROM client_sessions s JOIN client_accounts a ON s.account=a.id
+      WHERE s.token=? AND s.expires>? AND s.revision=a.revision AND a.channel=? AND NOT EXISTS (SELECT 1 FROM account_security WHERE account=a.id AND locked=1)`,token,now,channel).first()
   const email=text(data.email,140).toLowerCase()
   if (!await intakeLimit(request,q,now,'client-login',10) ||
       !await intakeLimit(request,q,now,'client-login:'+email,6))return fail('Too many attempts. Try again in ten minutes.',429)
   if(typeof data.password!=='string' || data.password.length<12 || data.password.length>128)
     return fail('Use a password of 12 to 128 characters.')
-  const account=await q('SELECT * FROM client_accounts WHERE channel=? AND email=?',channel,email).first()
+  const account=await byLogin(q,channel,email)
   const activate=op==='client-activate', salt=activate?key(16):account?.salt||key(16)
   const hash=await passwordHash(data.password,salt)
   const denied=()=>fail('Check your email and credentials or request a new activation code.',401)
   if(!account)return denied()
+  const security=await q('SELECT * FROM account_security WHERE account=?',account.id).first()
+  if(security?.locked||activate&&productionBuild)return denied()
   if(activate){
     const proof=await digest(text(data.code,32,32).toLowerCase())
     const used=await q(`UPDATE client_accounts SET salt=?,password_hash=?,revision=revision+1,code_hash=NULL,code_expiry=NULL
@@ -32,10 +34,14 @@ async function clientAuth(op,request,q,now,data,channel){
     if(!used.meta.changes)return denied()
     account.revision++
   }else if(!account.password_hash || account.password_hash!==hash)return denied()
-  const session=key()
-  await q('DELETE FROM client_sessions WHERE expires<=? OR token=?',now,token).run()
-  await q('INSERT INTO client_sessions VALUES(?,?,?,?)',await digest(session),account.id,account.revision,now+28800000).run()
-  return reply({ok:true},200,cookie(session))
+  if(security?.second_factor){
+    if(!data.code){
+      await issueCode(env,q,now,email,'login')
+      return reply({challenge:true})
+    }
+    if(!await consumeCode(q,now,email,'login',data.code))return denied()
+  }
+  return clientSession(request,q,now,account)
 }
 
 function clientServices(row,cart,records) {
@@ -93,6 +99,8 @@ function clientRecord(row){
 }
 async function clientOrders(q,channel,account,proof) {
   const {results}=await q(clientSelect.replace('FROM shop_orders o',`,
+    (SELECT billing FROM order_billing WHERE lead=o.id) billingProfile,
+    (SELECT prices FROM order_billing WHERE lead=o.id) priceSummary,
     (SELECT json_group_array(json_object('attempt',a.attempt,'txn',a.txn,'state',a.state,'provider',a.provider_id,
       'created',a.created,'checked',a.checked)) FROM payment_attempts a WHERE a.lead=o.id) AS attempts
     FROM shop_orders o`)+
@@ -104,6 +112,7 @@ async function clientOrders(q,channel,account,proof) {
     const attempts=JSON.parse(row.attempts).sort((a,b)=>b.attempt-a.attempt)
     const invoice=payment==='Paid'?{number:id.startsWith('R-')?id:'INV-'+id.slice(2),issued:attempts[0].checked||created}:null
     return {id,created,total,payment,fulfillment,name,email,channel,attempts,invoice,
+      ...account&&row.billingProfile?{billing:JSON.parse(row.billingProfile),prices:JSON.parse(row.priceSummary)}:{},
       lines:cart.invoiceLines,...clientRecord(row)}
   })
 }
@@ -114,10 +123,13 @@ function panelOrigin(env){
 async function clientApi(op,request,env,q,now,data){
   const channel=clientChannel(env)
   if(!channel && op!=='client-logout')return fail('Client access is unavailable.',503)
-  const account=await clientAuth(op,request,q,now,data,channel)
+  if(op==='client-complete')return completeClient(request,env,q,now,data,channel)
+  const account=await clientAuth(op,request,q,now,data,channel,env)
   if(account instanceof Response)return account
   const proof=!account && typeof data.ticket==='string' && /^[a-f0-9]{64}$/.test(data.ticket)?await digest(data.ticket):''
-  if(!account && !proof)return fail('Sign in to see your orders.',401)
+  if(!account && (!proof||productionBuild))return fail('Sign in to see your orders.',401)
+  if(account&&['client-profile','client-save-profile','client-password','client-security','client-change-email','client-sessions','client-remove-session'].includes(op))
+    return accountTools(op,request,env,q,now,account,data)
   if(account && op==='client-dashboard')await issueRenewals(env,q,now,account.email)
   const orders=await clientOrders(q,channel,account,proof)
   if(account)for(const order of orders)for(const s of order.services){
@@ -143,7 +155,7 @@ async function clientApi(op,request,env,q,now,data){
     if(order.setup)delete order.setup.username
     for(const a of order.attempts)delete a.provider
   }
-  if(op==='client-dashboard')return reply({orders,channel,limited:!account,panel:account?panelOrigin(env):''})
+  if(op==='client-dashboard')return reply({orders,channel,...account?{profile:await profileFor(q,account)}:{},limited:!account,panel:account?panelOrigin(env):''})
   if(!account)return fail('Sign in to manage your services.',403)
   const order=orders.find(o=>o.id===data.id)
   if(!order)return fail('Order unavailable.',404)
@@ -179,12 +191,19 @@ async function clientApi(op,request,env,q,now,data){
   return fail('Unknown action.',404)
 }
 
-// Only reached through the authenticated owner CRM gate. No billing or infrastructure changes.
+// The owner manages accounts. Assigned support staff may only resolve service requests.
 async function ownerClient(op,data,before,q,now,env,hosted){
   const {id,order,email}=before
   if(!order || order.channel!==clientChannel(env) || hosted && order.channel!=='preview')return fail('Order unavailable.',403)
   if(op==='crm-client-access'){
     if(data.confirm!==email)return fail('Confirm the verified account email.')
+    if(productionBuild){
+      const updated=await q(`INSERT INTO account_security(account,locked) SELECT id,? FROM client_accounts WHERE email=? AND channel=?
+        ON CONFLICT(account) DO UPDATE SET locked=excluded.locked`,data.revoke?1:0,email,order.channel).run()
+      if(!updated.meta.changes)return fail('No registered account for this order.',404)
+      await q('UPDATE client_accounts SET revision=revision+1 WHERE email=? AND channel=?',email,order.channel).run()
+      return reply({revoked:!!data.revoke,restored:!data.revoke})
+    }
     if(data.revoke===true){
       await env.DB.batch([
         q(`UPDATE client_accounts SET revision=revision+1,password_hash=NULL,salt=NULL,code_hash=NULL,code_expiry=NULL

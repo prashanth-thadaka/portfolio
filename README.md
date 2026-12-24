@@ -1,4 +1,9 @@
-# Veehoster Studio v41
+# Veehoster Studio v42
+
+## Production Foundation and Unified Checkout
+
+See the [v42 release guide](docs/Production-Foundation.md) for verified client registration, role assignments, account security, billing snapshots, order recovery and production packaging. Run `npm run check:release` for isolated tests and `npm run check:launch` in the intended deployment environment to identify missing settings. Live checkout stays closed while pricing is provisional.
+
 
 ## Dashboard review
 
@@ -38,7 +43,7 @@ Open `/client-dashboard/?demo=1` for a sample account in the private preview. Fo
 
 ## PayU checkout and orders
 
-Choose a priced package, open **Secure checkout** and test the one-time payment simulation. Use **Track an order** in the cart or **Orders** in the owner CRM. The default preview uses fictional details and never moves money. See [PayU configuration, verification and release checks](docs/PayU.md) before connecting the standalone Worker. Apply all migrations through `drizzle/0011_billing_alerts.sql`.
+Choose a priced package, open **Proceed to checkout** and test the one-time payment simulation. Use **Track an order** in the cart or **Orders** in the owner CRM. The default preview uses fictional details and never moves money. See [PayU configuration, verification and release checks](docs/PayU.md) before connecting the standalone Worker. Apply all migrations through `drizzle/0011_billing_alerts.sql`.
 
 ## ResellerClub and the Smart Cart
 
@@ -50,7 +55,7 @@ This private preview uses the original v27 design and type system restored in v3
 
 1. Start with a service, project guide, pricing card, industry Website Planner or Toolkit assessment. Choose **Add to cart**. The bag in the header reopens the cart on another page. Choosing a different hosting or design tier replaces that selection. The billing switch applies to the whole project.
 2. Review the package subtotal, first invoice, annual cost or saving and next invoice at current rates. Unpriced work, taxes and setup need separate confirmation. The private preview's optional PREVIEW10 code applies only to the package portion of the first example invoice. Live intake rejects it. Full invoice prices come from src/pricing.mjs and the Worker recomputes the cart before saving.
-3. Pick an existing domain, request a new name, or ask for help. **Continue as guest** opens the existing enquiry flow. Use fictional details such as Alex and alex@example.test. Review the message and package summary. Enter the reply email, give consent and submit. The review Worker accepts only fictional .test addresses.
+3. Pick an existing domain, request a new name, or ask for help. **Send an enquiry** opens the existing enquiry flow. Use fictional details such as Alex and alex@example.test. Review the message and package summary. Enter the reply email, give consent and submit. The review Worker accepts only fictional .test addresses.
 4. Save the confirmation and reference. **Track an enquiry** in the cart or Contact page needs the matching email and reference. Only the public milestone is returned. The owner can review the source, scope and history in **Lead management** and update the stage. Estimated spend does not count as a sale. Message scheduling still requires separate channel permission.
 5. Apply the domain and order migrations after the v27 schema. The existing owner, preview and HUB_LIVE settings apply. Direct enquiries need the Worker and database. The static export supports local cart calculations and downloads. Identical submissions are deduplicated. Status checks and intake have separate request limits.
 
@@ -123,7 +128,7 @@ Apply `drizzle/0001_inquiries.sql` after the original migration. Local SQLite ap
 
 The Worker recomputes the brief with `src/scripts/hub-model.mjs`. Hosting takes priority for moves, then website work for missing checks, then domains. A one-week timeline or hosting expiry within seven days raises urgency. Identical email, brief and mode combinations return the existing reference while retained. The service limits direct saves to eight per ten-minute window per network address on Cloudflare. No automatic deletion schedule is enabled.
 
-Before accepting real enquiries, replace the review login with approved production authentication, confirm privacy and retention procedures and configure the verified owner as described below. Enable `HUB_LIVE=true` on the server only after these steps. Live capture requires an existing account matching `OWNER_PARTNER_ID`. If unavailable, visitors can still prepare a draft.
+Before accepting real enquiries, configure production verification and staff authentication, confirm privacy and retention procedures and configure the verified owner as described below. Enable `HUB_LIVE=true` on the server only after these steps. Live capture requires an existing account matching `OWNER_PARTNER_ID`. If unavailable, visitors can still prepare a draft.
 
 Use `/qa.html?hub` in a QA build to exercise both audit paths, changing migration inputs, shortlisting, domain validation and the enquiry form across six viewport sizes. The browser checks do not send leads. Run `npm run build && npm test` to test submission and owner controls with isolated databases.
 
@@ -157,7 +162,7 @@ The header uses task-based menus. Domain lookup, guide search and lead filtering
 
 The root contains a static preview of the 49 pages. For the partner portal and its API, run the local server below. The static files alone cannot handle sign-in, referral records or payments. The old single-page assets remain available for reference. Edit the source in `src/`, then rebuild. The build writes to `dist/`. Use `npm run refresh:static` to regenerate the root preview after editing source.
 
-This repository excludes hosted project identifiers, secrets and databases. To deploy the Worker independently, configure a D1 binding named `DB`, apply the schema in `drizzle/` and deploy the generated `dist/server/index.js` with your hosting provider.
+This repository excludes hosted project identifiers, secrets and databases. To deploy the Worker independently, configure a D1 binding named `DB`, apply the schema in `drizzle/` and deploy the production build at `build/production/server/index.js` with your hosting provider.
 
 ## Local review
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { database } from '../server/db.mjs'
-import worker from '../dist/server/index.js'
+import worker from '../build/test/index.mjs'
 import { legacy, routes, webRedirects } from '../src/config.mjs'
 function harness() {
   const env = { DB: database() }
@@ -1430,8 +1430,11 @@ for(const scenario of ['monthly','annual','suspended','wrong owner'])test('hosti
 
 test('two captured carts for one domain share a single registrar claim',async t=>{
   const {f,input,tick,capture,writes,view}=await registrationFixture(t)
-  const other=await f.visitor.call('checkout',{...input,ticket:randomBytes(32).toString('hex')})
+  // Block a duplicate unresolved checkout, then exercise registrar deduplication
+  // for separate paid orders after the first charge has settled.
+  await f.visitor.call('checkout',{...input,ticket:randomBytes(32).toString('hex')},409)
   await capture()
+  const other=await f.visitor.call('checkout',{...input,ticket:randomBytes(32).toString('hex')})
   const amt=other.gateway.fields.amount
   f.set({status:'success',unmappedstatus:'captured',amt,transaction_amount:amt,mihpayid:'7003'})
   await f.callback(other.gateway.fields,{mihpayid:'7003'})

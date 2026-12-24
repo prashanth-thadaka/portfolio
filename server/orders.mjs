@@ -24,10 +24,15 @@ async function startOrder(request,env,q,now,data,ticketHash) {
   const context=text(data.context,1600,0)
   if (context!==data.context || /[\x00-\x09\x0b-\x1f]/.test(context))return fail('Review your project details.')
   const cart=data.cart
-  const host=cart?.registration?.domain || data.hostingDomain || ''
-  if(host && (typeof host!=='string'||parseDomain(host).name!==host||host.startsWith('xn--')||
-     data.hostingDomain && data.hostingDomain!==host))return fail('Check your hosting domain.')
-  const fingerprint=await digest(JSON.stringify([channel,name,addr,phone,cart,context,data.summary,...(data.hostingDomain?[host]:[]),...(data.registrationApproval?[data.registrationApproval]:[])]))
+  const host=cartHost(cart,data.hostingDomain)
+  if(host===null)return fail('Check your hosting domain.')
+  const required=channel==='live'||env.VH_REQUIRE_ACCOUNT==='true'
+  const account=await clientAuth('client-profile',request,q,now,{},channel)
+  if((required||data.authenticated)&&!account)return fail('Sign in again before paying.',401)
+  if(account&&addr!==account.email)return fail('Use the verified email for this account.',409)
+  const billing=account&&billingFields({...data.billing,name,phone})
+  if(required&&!billing)return fail('Complete your billing details before payment.')
+  const fingerprint=await digest(JSON.stringify([channel,name,addr,phone,billing||null,cart,context,data.summary,...(data.hostingDomain?[host]:[]),...(data.registrationApproval?[data.registrationApproval]:[])]))
   const id='O-'+ticketHash.slice(0,12).toUpperCase()
   const existing=await lastOrder(q,id)
   if (existing) {
@@ -38,7 +43,11 @@ async function startOrder(request,env,q,now,data,ticketHash) {
   const estimate=await payableCart(cart,env,channel)
   if (!estimate || data.summary!==estimate.summary)
     return fail('Review your selection, prices and domain availability before paying.',409)
-  const total=Math.round(estimate.first*100)
+  if(required&&estimate.lines.some(l=>l.service==='host')&&!host)return fail('Add a domain or enter your existing domain first.')
+  const prices=breakdown(estimate,taxRate(env,channel),cart)
+  if(required&&(data.total!==prices.total||data.taxRate!==prices.rate))
+    return fail('The total or tax rate changed. Review your cart again.',409)
+  const total=prices.total
   const items=estimate.lines.map(line=>line.label+' · '+cartINR(line.price))
   if (estimate.discount)items.push('Package discount · −'+cartINR(estimate.discount))
   const service=estimate.lines[0].service
@@ -57,6 +66,10 @@ async function startOrder(request,env,q,now,data,ticketHash) {
     q('INSERT INTO payment_attempts(txn,lead,attempt,created) VALUES(?,?,1,?)',txnId(),id,now),
     ...hostingJob(env,q,id,channel,cart,host,now)
   ]
+  if(account){
+    statements.push(q(`INSERT INTO order_billing(lead,account,billing,prices,created,selection)
+      VALUES(?,?,?,?,?,?)`,id,account.id,JSON.stringify(billing||{name,phone}),JSON.stringify(prices),now,await selectionKey(cart,host)))
+  }
   if(cart.registration){
     const r=cart.registration
     statements.push(q(`INSERT INTO domain_registrations(lead,domain,years,price,renewal,channel,updated)
@@ -88,7 +101,10 @@ async function customerOrders(op,request,env,q,now,data) {
   if(op==='checkout' && ticketHash)return startOrder(request,env,q,now,data,ticketHash)
   const id=text(data.id,14).toUpperCase()
   const o=/^O-[A-F0-9]{12}$/.test(id)?await lastOrder(q,id):null
-  const privateAccess=o && ticketHash===o.ticket_hash
+  const account=o&&await clientAuth('client-profile',request,q,now,{},o.channel)
+  const authorized=account&&o.email===account.email
+  const privateAccess=o && (authorized||(!productionBuild&&ticketHash===o.ticket_hash))
+  if(o&&o.channel!==clientChannel(env))return fail('Order not available.',404)
   if(!o || (!privateAccess && (op!=='order-status' || o.email!==text(data.email,140).toLowerCase())))
     return fail('No matching order. Check your reference and email.',404)
   const config=payuSettings(env)
@@ -106,8 +122,13 @@ async function customerOrders(op,request,env,q,now,data) {
     await applyPayment(env,q,o,{state:data.outcome})
     return orderResponse(config,await lastOrder(q,id))
   }
-  if(op==='order-retry' && o.payment==='Failed' && o.attempt<4 && await checkoutSettings(request,env,q)){
+  if(op==='order-retry' && (o.channel!=='live'||authorized) && o.payment==='Failed' && o.attempt<4 && await checkoutSettings(request,env,q)){
     const estimate=await payableCart(JSON.parse(o.cart),env,o.channel)
+    if(o.channel==='live'){
+      const billing=await q('SELECT prices FROM order_billing WHERE lead=?',o.id).first()
+      if(!billing||JSON.parse(billing.prices).rate!==taxRate(env,o.channel))
+        return fail('The invoice needs review before retrying. Contact support with the order reference.',409)
+    }
     if(!estimate || Math.round(estimate.first*100)!==o.total)
       return fail('Price or availability changed. Request a fresh review.',409)
     const txn=txnId()
@@ -161,4 +182,47 @@ async function manageOrder(data,env,q,now,before,hosted) {
        WHERE id=? AND state IN ('Queued','Review') AND EXISTS(SELECT 1 FROM shop_orders WHERE id=? AND fulfillment<>'Ready')`,now,id,id)
   ])
   return updated.meta.changes?reply({id}):fail('Refresh and review the current order.',409)
+}
+
+// The catalogue contains invoice totals. A separately approved inclusive tax rate
+// splits that amount in paise without adding an extra charge at the gateway.
+function taxRate(env,channel){
+  if(channel!=='live')return 0
+  if(!/^(0|[1-9]\d{0,3}|10000)$/.test(env.VH_TAX_BPS||''))return null
+  return Number(env.VH_TAX_BPS)
+}
+function breakdown(estimate,rate,cart){
+  const total=Math.round(estimate.first*100)
+  const net=Math.round(total*10000/(10000+rate))
+  return {total,net,rate,tax:total-net,setup:0,term:cart.term,renewal:estimate.subtotal*100,
+    domainRenewal:(cart.registration?.renewal||0)*100}
+}
+function cartHost(cart,host){
+  const name=cart?.registration?.domain || host || ''
+  if(!name)return ''
+  const parsed=typeof name==='string'&&parseDomain(name)
+  return parsed?.valid&&parsed.name===name&&!name.startsWith('xn--')&&(!host||host===name)?name:null
+}
+async function selectionKey(cart,host){
+  return digest(JSON.stringify([cart.term,cart.items.map(i=>[i.key,i.tier]).sort(),host,cart.registration?.years]))
+}
+async function checkoutOptions(request,env,q,now,data){
+  const config=await checkoutSettings(request,env,q)
+  if(!config)return reply({channel:'disabled'})
+  const {channel}=config
+  const account=await clientAuth('client-profile',request,q,now,{},channel)
+  const result={channel,requireLogin:channel==='live'||env.VH_REQUIRE_ACCOUNT==='true'}
+  if(account)result.profile=await profileFor(q,account)
+  if(!data.cart)return reply(result)
+  const estimate=cartEstimate(cartCatalog,data.cart,channel==='preview')
+  const host=cartHost(data.cart,data.hostingDomain)
+  if(!estimate||estimate.lines.some(l=>l.price===null)||host===null)return fail('Review your cart first.')
+  result.prices=breakdown(estimate,taxRate(env,channel),data.cart)
+  if(account){
+    const row=await q(`SELECT lead FROM order_billing b JOIN shop_orders o ON o.id=b.lead
+      WHERE b.account=? AND b.selection=? AND o.channel=? AND o.payment IN ('Pending','Review','Failed')
+      ORDER BY b.created DESC LIMIT 1`,account.id,await selectionKey(data.cart,host),channel).first()
+    if(row)result.resume=row.lead
+  }
+  return reply(result)
 }

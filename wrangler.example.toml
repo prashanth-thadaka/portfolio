@@ -1,6 +1,6 @@
 # Standalone Worker deployment example. Runtime credentials stay in the host's secret store.
 name = "veehoster-crm"
-main = "dist/server/index.js"
+main = "build/production/server/index.js"
 compatibility_date = "2026-01-01"
 
 [triggers]

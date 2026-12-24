@@ -102,7 +102,7 @@ function row(label,price){
 function renderCart(){
   const estimate=costOf(cart)
   const filled=!!estimate, priced=!!estimate?.subtotal
-  $('#cartIntro').textContent=filled?'Review your project. Guest enquiries are free.':'Start with a plan or add a service. You can ask for advice before choosing a package.'
+  $('#cartIntro').textContent=filled?'Review your services and choose how to continue.':'Start with a plan or add a service. You can ask for advice before choosing a package.'
   $('#cartBilling').hidden=!priced
   all('[data-cycle]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cycle===cart.term))
   const list=$('#basketItems')
@@ -128,6 +128,21 @@ function renderCart(){
       ;(all('button',list)[index]||$('summary',$('#cartAdd'))).focus()
     }
     li.append(row(line.label,line.price===null?'Confirm price':formatINR(line.price)),remove)
+    const plan=data.cart.plans[cart.items[index].key], next=cart.items[index].tier+1
+    if(plan&&plan.names[next]){
+      const upgrade=document.createElement('button')
+      upgrade.className='link'
+      upgrade.type='button'
+      upgrade.textContent='Upgrade to '+plan.names[next]+' · '+formatINR(plan[cart.term][next])
+      upgrade.onclick=()=>{
+        cart.items[index].tier=next
+        if(['host','web'].includes(line.service)){cart.planner='';cart.plannerHost=false}
+        saveCart()
+        renderCart()
+        $('#basketInfo').textContent='Updated to '+plan.names[next]+'. Review your new total.'
+      }
+      li.firstElementChild.append(upgrade)
+    }
     list.append(li)
   }
   const domain=cart.items.some(i=>['web','host','domains'].includes(itemService(i)))
@@ -160,7 +175,9 @@ function renderCart(){
   }
   const payable=filled && estimate.lines.every(line=>line.price!==null)
   $('#payCart').hidden=!payable || location.protocol==='file:'
-  $('#cartTerms').textContent=payable?'Checkout covers only the first invoice and any selected domain term. No automatic charges. You can also continue as a guest to enquire.':cart.registration?
+  $('#requestList').className=$('#payCart').hidden?'btn primary':'link'
+  $('#payCart small').textContent=payable?'Due today · '+formatINR(estimate.first):''
+  $('#cartTerms').textContent=payable?'One-time payment. The total includes applicable taxes and the selected domain term. No automatic charges.':cart.registration?
     'The full registration term is included up front. Taxes, setup and unpriced services are separate. No reservation, payment or automatic renewal.':filled?'Domain fees, setup, taxes and unpriced services are separate. We’ll confirm renewal rates. Request confirmation for unpriced items.':''
   $('#cartNext').hidden=$('#requestList').hidden=$('#cartKeep').hidden=!filled
   $('#cartForget').hidden=!hasBackup

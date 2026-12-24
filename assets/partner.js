@@ -65,11 +65,11 @@
       reset = view === 'recover'
     const admin = view === 'manage' || view === 'crm'
     const [title, subtitle, action] = admin
-      ? ['Admin sign in', 'Use your authorised owner account.', 'Admin sign in']
+      ? ['Admin sign in', 'Use your authorised staff account.', 'Admin sign in']
       : join
         ? ['Create a partner ID', 'Register once to keep all your referrals together.', 'Create partner ID']
         : reset
-          ? ['Recover your account', 'Use the recovery key you saved when you registered.', 'Reset password']
+          ? ['Recover your account', 'Enter your email and verification code.', 'Reset password']
           : [
               'Partner sign in',
               view === 'new' ? 'Sign in to add a new referral.' : 'Welcome back. Sign in to your dashboard.',
@@ -89,15 +89,27 @@
     <h1>${title}</h1><p>${subtitle}</p>
     <div class="authInputs fields">
     ${join ? accountField('Your name', 'name', 'UserRound', 'minlength="2" maxlength="64" autocomplete="name" placeholder="Full name"') : ''}
-    ${accountField(join || reset ? 'Test email' : admin ? 'Owner ID or test email' : 'Partner ID or test email', 'email', join || reset ? 'Mail' : 'UserRound', `maxlength="140" autocomplete="${join || reset ? 'email' : 'username'}" placeholder="${join || reset ? 'alex@example.test' : 'ID or alex@example.test'}" autocapitalize="none" spellcheck="false" ${join || reset ? 'type="email"' : ''}`)}
-    ${reset ? accountField('Recovery key', 'recovery', 'KeyRound', 'autocomplete="off" spellcheck="false"') : ''}
-    ${accountField(reset ? 'New test password' : 'Test password', 'password', 'LockKeyhole', `type="password" minlength="12" maxlength="128" autocomplete="${join || reset ? 'new' : 'current'}-password" placeholder="${join || reset ? 'At least 12 characters' : 'Enter your password'}"`)}
+    ${accountField(join || reset ? 'Email' : admin ? 'Staff ID or email' : 'Partner ID or email', 'email', join || reset ? 'Mail' : 'UserRound', `maxlength="140" autocomplete="${join || reset ? 'email' : 'username'}" placeholder="${join || reset ? 'Your email' : 'ID or email'}" autocapitalize="none" spellcheck="false" ${join || reset ? 'type="email"' : ''}`)}
+    ${admin&&!reviewBuild?accountField('Authenticator code','otp','KeyRound','inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code"'):''}
+    ${(join||reset)&&!reviewBuild?'<button type="button" class="link" id="partnerVerify">Email verification code</button><span role="status"></span>':''}
+    ${(reset||join&&!reviewBuild) ? accountField(reviewBuild?'Recovery key':'Email code', 'recovery', 'KeyRound', 'autocomplete="off" spellcheck="false"') : ''}
+    ${accountField(reset ? 'New password' : 'Password', 'password', 'LockKeyhole', `type="password" minlength="12" maxlength="128" autocomplete="${join || reset ? 'new' : 'current'}-password" placeholder="${join || reset ? 'At least 12 characters' : 'Enter your password'}"`)}
     </div>
     ${!admin && !join && !reset ? '<a class="recoverLink" href="#recover">Forgot password?</a>' : ''}
     ${submit(action, join ? 'UserPlus' : reset ? 'KeyRound' : 'LogIn')}
     <div class="authLink">${admin ? '<a href="/sign-in/">Choose another account</a>' : join || reset ? '<a href="#login">Back to partner sign in</a>' : 'New to Veehoster? <a href="#join">Create a partner ID</a>'}</div>
-    <div class="authNotice">${ico('Info')}<span>Private preview. Use fictional details and a .test email. No real payouts.</span></div>
+    <div class="authNotice">${ico('Info')}<span>${reviewBuild?'Private preview. Use fictional details and a .test email. No real payouts.':'Use only the email associated with your account.'}</span></div>
     </form></div>`
+    if($('#partnerVerify'))$('#partnerVerify').onclick=async e=>{
+      const send=e.currentTarget
+      send.disabled=true
+      const status=$('[role=status]')
+      status.textContent='Requesting code…'
+      try{
+        await api('account-code',{email:$('#auth-email').value,purpose:join?'partner':'recover'})
+        status.textContent='If eligible, check your email. The code expires in 15 minutes.'
+      }catch(err){status.textContent=err.message}finally{send.disabled=false}
+    }
     const toggle = $('.showPassword')
     toggle.onclick = () => {
       const password = $('#auth-password')
@@ -112,6 +124,7 @@
           join ? 'register' : reset ? 'recover' : 'login',
           admin ? { ...data, admin: true } : data,
         )
+        if(result.signIn){auth('login');$('#auth-email').value=result.id;$('#authPortal p').textContent='Your account is ready. Sign in with your ID or email.';return}
         if (!result.recovery) return goto(admin ? view : destination)
         root.innerHTML = `<div class="pCard keyBox"><h1>${join ? 'Partner ID created' : 'Password updated'}</h1><p>Partner ID</p><strong>${esc(result.id)}</strong><p>Save this recovery key in a safe place. It is shown only once. You need it to reset your test password.</p><code>${esc(result.recovery)}</code><button type="button" class="btn primary">${ico('CircleCheck')} I saved my key</button></div>`
         $('.keyBox button').onclick = () => goto(destination)
@@ -138,7 +151,7 @@
   function newLead() {
     return `<form id="newClient" class="pCard"><h2>Client introduction</h2><p>Tell us what the client wants to achieve. Leave passwords, documents and financial details out.</p>
  <div class="fields">${input('Client or business name', 'client', 'minlength="2" maxlength="90"')}
- ${input('Client test email', 'email', 'type="email" placeholder="client@example.test" maxlength="140"')}
+ ${input('Client email', 'email', 'type="email" placeholder="Client email" maxlength="140"')}
  <label class="full">Service<select name="service" data-enhance>${opts(state.services)}</select></label>
  <label class="full">Project brief<textarea name="brief" rows="4" required minlength="10" maxlength="800" placeholder="What do they need, and when would they like to start?"></textarea></label></div>
  <label class="permission"><input type="checkbox" name="consent" required>I have permission to make this introduction and share these details with Veehoster.</label>
@@ -277,7 +290,8 @@
       .querySelectorAll('select[data-enhance]:not([hidden])')
       .forEach((s) => s.dispatchEvent(new Event('studio-picker', { bubbles: true })))
   }
-    // Shared by the client, partner and owner portals. The sidebar uses their native routes.
+  const reviewBuild=true
+  // Shared by the client, partner and owner portals. The sidebar uses their native routes.
   const demoRoute=typeof demoAccess==='function'&&new URLSearchParams(location.search).get('demo')==='workspace'
   const partnerPage=!!document.getElementById('portalIcons')
   const basePath=partnerPage?'../../':'../'
@@ -645,13 +659,14 @@ function contactHours(ms) {
 // Included only on the dashboard. The Worker authorises every read and write.
 function salesDesk(snapshot, request, current) {
   let {rows,services,hosted,live,messages} = snapshot
-  const role=snapshot.role||'Owner'
-  let tab = role==='CRM'?'Overview':role==='Billing'?'Billing':'Home', board = true, stage = '', focusDay = salesDay()
+  const role=snapshot.role||'Owner', limitedStaff=role!=='Owner'&&!snapshot.example
+  const canSell=['Owner','CRM','Admin'].includes(role)
+  let tab = role==='Support'?'Orders':role==='Admin'||role==='CRM'?'Overview':role==='Billing'?'Billing':'Home', board = true, stage = '', focusDay = salesDay()
   const tabs = {Home:'LayoutDashboard',Overview:'UsersRound',Pipeline:'Columns3',Orders:'Wallet',Billing:'BadgeIndianRupee','Follow-ups':'CalendarClock',Messages:'MessageCircle',Analytics:'ChartColumn'}
   const headings={Home:'Business overview',Overview:'Lead management',Billing:'Billing overview',Orders:'Order management',
     Pipeline:'Sales pipeline',Analytics:'Sales analytics',Messages:'Communications','Follow-ups':'Follow-ups'}
   const labels={Home:'Overview',Overview:'CRM',Billing:'Billing',Analytics:'Analytics'}
-  const allowed=key=>!snapshot.example||(key!=='Messages'&&(role==='Owner'||(role==='CRM'?!['Home','Billing','Orders'].includes(key):['Billing','Orders'].includes(key))))
+  const allowed=key=>limitedStaff?({CRM:['Overview','Pipeline','Follow-ups','Analytics'],Billing:['Billing','Orders'],Admin:['Overview','Pipeline','Orders','Billing','Follow-ups','Analytics'],Support:['Orders']}[role]||[]).includes(key):!snapshot.example||(key!=='Messages'&&(role==='Owner'||(role==='CRM'?!['Home','Billing','Orders'].includes(key):['Billing','Orders'].includes(key))))
   function navTo(key){$('.salesNav [data-tab="'+key+'"]')?.click()}
   function bindSales(report){
     const tasks=role==='Billing'?[]:rows.filter(r=>salesOpen(r)&&r.due&&r.due<=focusDay).map(r=>[r.name,'Follow-up · '+day(r.due),()=>editor(r)])
@@ -770,8 +785,8 @@ function salesDesk(snapshot, request, current) {
     if(!client)return ''
     const act=(op,title,kind='',key='')=>`<button type="button" class="link" data-client="${op}" data-kind="${kind}" data-key="${key}">${title}</button>`
     return `<details class="salesDetail"><summary>Client access &amp; services · ${openRequests(r)} open requests</summary>
-      <p>Verify control of ${esc(r.email)} first. The one-time code grants access to every ${esc(r.order.channel)} order for this email.</p>
-      <div class="actions">${act('issue','Issue access code')}${act('revoke','Revoke client access')}</div>
+      <p>${reviewBuild?'Issue a code only after verifying ownership of the preview address.':'Changes affect every order linked to this email.'} ${esc(r.email)}</p>
+      <div class="actions">${act('issue',reviewBuild?'Issue access code':'Restore account access')}${act('revoke','Revoke client access')}</div>
       <p id="rcCode" role="status"></p>
       ${client.services.filter(s=>s.eligible).map(s=>`<h3>${esc(s.label)}</h3>
         <div class="fields"><label>Hostname<input id="rcHost${s.kind}" maxlength="253" value="${esc(s.hostname)}" ${s.kind==='domain'?'readonly':''}></label>
@@ -799,7 +814,7 @@ function salesDesk(snapshot, request, current) {
       const body={id:r.id,revision:r.revision,kind}
       let op='resolve'
       if(action==='issue'||action==='revoke'){
-        if(!confirm((action==='issue'?'I verified ownership of this email and will deliver the code only to that address. ':'Revoke all client sessions and credentials for ')+r.email+'?'))return
+        if(!confirm((action==='issue'?'Confirm account access for ':'Revoke all client sessions and credentials for ')+r.email+'?'))return
         op='access'
         Object.assign(body,{confirm:r.email,revoke:action==='revoke'})
         $('#rcCode').textContent=''
@@ -819,7 +834,7 @@ function salesDesk(snapshot, request, current) {
         if(current!==version||!form.isConnected)return
         notice.textContent=''
         if(op==='access'){
-          $('#rcCode').textContent=result.code?'One-time code (30 minutes) · '+result.code:'Access revoked.'
+          $('#rcCode').textContent=result.code?'One-time code (30 minutes) · '+result.code:result.restored?'Access restored.':'Access revoked.'
           return
         }
         modal.close()
@@ -1248,7 +1263,7 @@ function salesDesk(snapshot, request, current) {
       title:headings[tab],subtitle:'',nav,demo:!live,
       actions:`<button class="btn outline" id="salesRefresh">${ico('RefreshCw')} Refresh</button>
         <button class="btn primary" id="salesAdd">${ico('Plus')} Add lead</button>`,
-      links:hosted?'':`<a href="#manage">${ico('Handshake')} Referral review</a>`,
+      links:hosted||limitedStaff?'':`<a href="#manage">${ico('Handshake')} Referral review</a>`,
       exit:hosted&&!snapshot.example?`<a href="../../sign-in/">${ico('LogOut')} Account access</a>`:`<button id="salesLogout">${ico('LogOut')} Sign out</button>`,
       content:`
       <button id="salesFilterToggle" aria-controls="salesFilters" aria-expanded="false">${ico('Search')} Search &amp; filters <span></span>${ico('ChevronDown')}</button>
@@ -1317,8 +1332,12 @@ function salesDesk(snapshot, request, current) {
     $('#deskTitle').textContent=headings[tab]
     $('#deskSub').textContent=day(focusDay)+' · India time'+(snapshot.example?' · Sample data':live?'':' · Private preview')
     for(const selector of ['#salesFilterToggle','#salesFilters'])$(selector).hidden=['Home','Billing'].includes(tab)||role==='Billing'
-    $('#salesAdd').hidden=tab==='Billing'||role==='Billing'
+    $('#salesAdd').hidden=tab==='Billing'||!canSell
     bindSales()
+    if(role==='Support'){
+      $('#salesMain').innerHTML='<section class="salesBox"><h2>Assigned service requests</h2>'+rows.map(r=>`<button class="salesRow" data-lead="${esc(r.id)}"><b>${esc(r.name)}</b><span>${esc(r.id)}</span><span>${r.order.client.requests.length} open</span></button>`).join('')+(rows.length?'':blank('No assigned requests.'))+'</section>'
+      return
+    }
     if(tab==='Home')return home()
     if(tab==='Billing')return showBilling()
     $('#salesMain').innerHTML=({Overview:overview,Pipeline:pipeline,Orders:orders,'Follow-ups':reminders,Messages:communications,Analytics:analytics})[tab](list,salesMetrics(list))
@@ -1329,6 +1348,7 @@ function salesDesk(snapshot, request, current) {
     try {
       const updated=await request('crm')
       if (current!==version) return
+      if((updated.role||'Owner')!==role)return render()
       rows=updated.rows
       messages=updated.messages
       if (openId) {
@@ -1394,7 +1414,7 @@ function salesDesk(snapshot, request, current) {
   function newFields(contact) {
     return `<p>${live?'Enter only the details needed for follow-up.':'Use a fictional name and .test email during private review.'}</p>
       <div class="fields">${input('Name','name','maxlength="90" minlength="2"')}
-        ${input('Email','email','type="email" maxlength="140" placeholder="alex@example.test"')}
+        ${input('Email','email','type="email" maxlength="140" placeholder="Email address"')}
         ${pick('Service','service',services,contact?.service||services[0])}
         ${contact?'':pick('Priority','priority',salesPriorities,'Normal')}
         <label class="full">Project brief<textarea required name="brief" rows="3" minlength="3" maxlength="800"></textarea></label>
@@ -1413,6 +1433,31 @@ function salesDesk(snapshot, request, current) {
   }
   function editor(r,contact) {
     const modal=$('#salesDialog')
+    if(limitedStaff&&r?.order){
+      const o=r.order
+      modal.innerHTML=`<div class="dialogHead"><h2 id="salesTitle">${esc(r.name)}</h2><button aria-label="Close" id="salesClose">${ico('X')}</button></div>
+        <div class="salesDetail"><p>${esc(r.id)} · ${esc(o.fulfillment)}</p>
+        ${role==='Support'?'':`<h3>${cash(o.total)} · ${esc(o.payment)}</h3>
+        ${o.attempts.map(a=>`<p>${esc(a.txn)} · ${esc(a.state)} · ${localTime(a.created)}</p>`).join('')}`}
+        ${o.client.requests.map(t=>`<form data-request="${esc(t.id)}"><h3>${esc(t.action)}</h3><p>${esc(t.details)}</p>
+        <div class="fields"><label>Resolution<select name="state"><option>Completed</option><option>Declined</option></select></label>
+        <label>Response to client<input name="response" minlength="3" maxlength="300" required></label></div>
+        <button class="btn primary">Resolve request</button><p role="alert"></p></form>`).join('')}</div>`
+      $('#salesClose').onclick=()=>modal.close()
+      modal.onsubmit=async e=>{
+        e.preventDefault()
+        const f=e.target, t=o.client.requests.find(t=>t.id===f.dataset.request)
+        if(!t)return
+        try{
+          await request('crm-client-resolve',{id:r.id,request:t.id,kind:t.kind,...Object.fromEntries(new FormData(f))})
+          modal.close()
+          await reload('Response saved.')
+        }catch(err){f.querySelector('[role=alert]').textContent=err.message}
+      }
+      modal.showModal()
+      return
+    }
+    modal.onsubmit=null
     if(snapshot.example&&r?.order){
       modal.innerHTML=`<div class="dialogHead"><h2 id="salesTitle">${esc(r.name)}</h2><button aria-label="Close" id="salesClose">${ico('X')}</button></div>
         <div class="salesDetail"><p>${esc(r.id)} · ${esc(r.hostname)}</p><h3>${cash(r.order.total)} · ${esc(r.order.payment)}</h3>
@@ -1426,7 +1471,7 @@ function salesDesk(snapshot, request, current) {
       <form id="salesForm">${r?editFields(r):newFields(contact)}
         <div role="alert" class="portalError"></div>
         <div class="actions"><button type="submit" class="btn primary">${ico(r?'CircleCheck':'Plus')} ${r?'Save changes':contact?'Update contact':'Add and review'}</button>
-        ${r && !r.order && r.source!=='Referral'?'<button type="button" class="link late" id="salesDelete">Delete lead</button>':''}</div>
+        ${!limitedStaff && r && !r.order && r.source!=='Referral'?'<button type="button" class="link late" id="salesDelete">Delete lead</button>':''}</div>
       </form>${r?'<section class="salesHistory"><h3>Activity history</h3><ol id="salesHistory">Loading…</ol></section>':''}`
     enhance()
     const form=$('#salesForm'), f=form.elements
@@ -1475,7 +1520,7 @@ function salesDesk(snapshot, request, current) {
           register.disabled=false
         }
       }
-      $('#openMessages').hidden=!!snapshot.example
+      $('#openMessages').hidden=!!snapshot.example||limitedStaff
       $('#openMessages').onclick=()=>{
         if (!dirty || confirm('Discard unsaved lead changes and open messages?')) conversation(r)
       }
@@ -1555,7 +1600,7 @@ function salesDesk(snapshot, request, current) {
       actions:`<button id="copyId" class="btn outline">${ico('Copy')} Copy ID</button>
         ${view!=='new'?`<a href="#new" class="btn primary">${ico('Plus')} Refer a client</a>`:''}`,
       exit:`<button id="logOff">${ico('LogOut')} Sign out</button>`,
-      content:`<div class="pLine hint"><small>${demoRoute?'Sample referrals · Changes stay in this tab.':preview}</small><button class="link" id="refresh">${ico('RefreshCw')} Refresh</button></div>
+      content:`<div class="pLine hint"><small>${demoRoute?'Sample referrals · Changes stay in this tab.':state.live?'Only refer clients who gave permission.':preview}</small><button class="link" id="refresh">${ico('RefreshCw')} Refresh</button></div>
         <div role="status" class="pStatus">${esc(notice)}</div>
         ${view==='new'?newLead():stats()+summary+'<div class="pCard ledger"></div>'}`})
     bindWorkspace(state.leads.filter(l=>l.stage==='Approved').map(l=>[l.client,'Commission approved · '+money(l.commission),()=>goto('payments')]),
