@@ -52,14 +52,24 @@ function clientServices(row,cart,records) {
     const renewal=eligible && stored?.renewal || ''
     const state=row.payment!=='Paid'?'Payment '+row.payment.toLowerCase():
       domain && !registered?row.domain_state||'Registration requested':renewal?'Active':domain?'Registered':'Setup pending'
-    services.push({kind,label,term,state,renewal,eligible,notice:stored?.notice??30,revision:stored?.revision||0,
+    const bill=eligible&&JSON.parse(row.bills).find(b=>b.kind===kind&&b.due===renewal&&b.hostname===stored?.hostname)
+    if(typeof bill?.alerts==='string')bill.alerts=JSON.parse(bill.alerts)
+    services.push({kind,label,term,state,renewal,eligible,bill,email:!!stored?.email,whatsapp:!!stored?.whatsapp,
+      phoneHint:stored?.hint||'',notice:stored?.notice??30,revision:stored?.revision||0,
       hostname:domain?label:stored?.hostname||'',actions:serviceActions[kind]})
   }
   return services
 }
 const clientSelect=`SELECT o.id,o.cart,o.total,o.channel,o.payment,o.fulfillment,i.name,i.email,i.consent_at created,
     d.state domain_state,
-    (SELECT json_group_array(json_object('kind',s.kind,'hostname',s.hostname,'renewal',s.renewal,'notice',s.notice,'revision',s.revision))
+    (SELECT json_group_array(json_object('id',b.id,'kind',b.kind,'hostname',b.hostname,'term',b.term,
+        'total',b.total,'issued',b.issued,'due',b.due,'payment',COALESCE(p.payment,'Due'),
+        'attempt',COALESCE((SELECT MAX(attempt) FROM payment_attempts WHERE lead=b.id),0),
+        'alerts',(SELECT json_group_array(json_object('channel',a.channel,'state',a.state,'updated',a.updated))
+          FROM renewal_alerts a WHERE a.bill=b.id)))
+      FROM renewal_bills b LEFT JOIN shop_orders p ON p.id=b.id WHERE b.lead=o.id) bills,
+    (SELECT json_group_array(json_object('kind',s.kind,'hostname',s.hostname,'renewal',s.renewal,'notice',s.notice,'revision',s.revision,
+      'email',s.email_at,'whatsapp',s.whatsapp_at,'hint',substr(s.verified_phone,-4)))
       FROM client_services s WHERE s.lead=o.id) AS services,
     (SELECT json_group_array(json_object('id',r.id,'kind',r.kind,'action',r.action,'details',r.details,'created',r.created,
       'state',r.state,'response',r.response,'closed',r.closed)) FROM client_requests r WHERE r.lead=o.id) AS requests
@@ -80,7 +90,7 @@ async function clientOrders(q,channel,account,proof) {
     const {id,created,total,payment,fulfillment,name,email}=row
     const cart=JSON.parse(row.cart)
     const attempts=JSON.parse(row.attempts).sort((a,b)=>b.attempt-a.attempt)
-    const invoice=payment==='Paid'?{number:'INV-'+id.slice(2),issued:attempts[0].checked||created}:null
+    const invoice=payment==='Paid'?{number:id.startsWith('R-')?id:'INV-'+id.slice(2),issued:attempts[0].checked||created}:null
     return {id,created,total,payment,fulfillment,name,email,channel,attempts,invoice,
       lines:cart.invoiceLines,...clientRecord(row)}
   })
@@ -96,10 +106,17 @@ async function clientApi(op,request,env,q,now,data){
   if(account instanceof Response)return account
   const proof=!account && typeof data.ticket==='string' && /^[a-f0-9]{64}$/.test(data.ticket)?await digest(data.ticket):''
   if(!account && !proof)return fail('Sign in to see your orders.',401)
+  if(account && op==='client-dashboard')await issueRenewals(env,q,now,account.email)
   const orders=await clientOrders(q,channel,account,proof)
   if(!account && !orders.length)return fail('This checkout session is unavailable.',401)
   if(!account)for(const order of orders){
     order.requests=[]
+    for(const s of order.services){
+      delete s.bill
+      delete s.phoneHint
+      delete s.email
+      delete s.whatsapp
+    }
     delete order.name
     delete order.email
     for(const a of order.attempts)delete a.provider
@@ -117,7 +134,9 @@ async function clientApi(op,request,env,q,now,data){
   }
   const service=order.services.find(s=>s.kind===data.kind)
   if(!service || order.payment!=='Paid')return fail('Choose a paid service.',409)
+  if(op==='client-renew')return payRenewal(request,env,q,now,data,order,service)
   if(op==='client-reminder'){
+    if(service.renewal)return renewalPreferences(q,now,data,order,service)
     if(![0,1,7,14,30,60].includes(data.days))return fail('Choose a reminder period.')
     await q(`INSERT INTO client_services(lead,kind,notice) VALUES(?,?,?)
       ON CONFLICT(lead,kind) DO UPDATE SET notice=excluded.notice`,order.id,service.kind,data.days).run()
@@ -144,8 +163,12 @@ async function ownerClient(op,data,before,q,now,env,hosted){
   if(op==='crm-client-access'){
     if(data.confirm!==email)return fail('Confirm the verified account email.')
     if(data.revoke===true){
-      await q(`UPDATE client_accounts SET revision=revision+1,password_hash=NULL,salt=NULL,code_hash=NULL,code_expiry=NULL
-        WHERE email=? AND channel=?`,email,order.channel).run()
+      await env.DB.batch([
+        q(`UPDATE client_accounts SET revision=revision+1,password_hash=NULL,salt=NULL,code_hash=NULL,code_expiry=NULL
+          WHERE email=? AND channel=?`,email,order.channel),
+        q(`UPDATE client_services SET whatsapp_at=NULL,email_at=NULL,verified_phone=NULL,revision=revision+1
+          WHERE lead IN (SELECT o.id FROM shop_orders o JOIN inquiries i ON i.id=o.id WHERE i.email=? AND o.channel=?)`,email,order.channel)
+      ])
       return reply({revoked:true})
     }
     const code=key(16)
@@ -164,10 +187,18 @@ async function ownerClient(op,data,before,q,now,env,hosted){
       !/^20\d\d-\d\d-\d\d$/.test(renewal) || !Number.isFinite(Date.parse(renewal)) ||
       new Date(renewal).toISOString().slice(0,10)!==renewal)return fail('Confirm service activation, hostname and renewal date.')
     if(data.serviceRevision!==service.revision)return fail('Refresh before updating this service.',409)
-    const saved=await q(`INSERT INTO client_services(lead,kind,hostname,renewal,revision) VALUES(?,?,?,?,1)
-      ON CONFLICT(lead,kind) DO UPDATE SET hostname=excluded.hostname,renewal=excluded.renewal,revision=revision+1
-      WHERE revision=?`,id,service.kind,hostname,renewal,data.serviceRevision).run()
-    return saved.meta.changes?reply({ok:true}):fail('Service changed. Refresh and review.',409)
+    const phone=data.verifyPhone===true && /^[6-9]\d{9}$/.test(order.phone)?'+91'+order.phone:null
+    if(data.verifyPhone===true&&!phone)return fail('Verify the Indian mobile number before enabling WhatsApp.')
+    const saved=await q(`INSERT INTO client_services(lead,kind,hostname,renewal,revision,verified_phone) VALUES(?,?,?,?,1,?)
+      ON CONFLICT(lead,kind) DO UPDATE SET
+        whatsapp_at=CASE WHEN excluded.verified_phone=verified_phone AND hostname=excluded.hostname THEN whatsapp_at END,
+        email_at=CASE WHEN hostname=excluded.hostname THEN email_at END,
+        verified_phone=excluded.verified_phone,hostname=excluded.hostname,renewal=excluded.renewal,revision=revision+1
+      WHERE revision=? AND NOT EXISTS(SELECT 1 FROM renewal_bills b JOIN shop_orders p ON b.id=p.id
+        WHERE b.lead=client_services.lead AND b.kind=client_services.kind AND b.due=client_services.renewal
+          AND (p.payment IN ('Pending','Review') OR (p.payment='Paid' AND excluded.renewal<=b.due)))`,
+        id,service.kind,hostname,renewal,phone,data.serviceRevision).run()
+    return saved.meta.changes?reply({ok:true}):fail('Refresh the service. Resolve pending payments and advance paid renewal dates first.',409)
   }
   if(op==='crm-client-resolve'){
     const note=text(data.response,300,3)

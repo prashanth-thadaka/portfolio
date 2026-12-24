@@ -1,7 +1,7 @@
 // Isolated browser fixture. Never mix sample customers with the site's API or payment sessions.
 if(new URLSearchParams(location.search).get('demo')==='1' || location.protocol==='file:'){
   demo=true
-  const fixtureKey='vee.dashboard.demo.v34'
+  const fixtureKey='vee.dashboard.demo.v35'
   const example=(ref,ago,total,payment,fulfillment,lines,services)=>{
     const created=Date.now()-ago*86400000, id='O-'+ref
     const paid=payment==='Paid'
@@ -20,18 +20,45 @@ if(new URLSearchParams(location.search).get('demo')==='1' || location.protocol==
       [['hosting','Shared hosting · Grow','paperlane.com','annual',20]]),
     example('EB24169F1224',359,59900,'Paid','Completed',['paperlane.in · 1 year · ₹599'],
       [['domain','paperlane.in','paperlane.in','1 year',6]])]
+  for(const o of records)for(const s of o.services){
+    s.phoneHint='0142'
+    if(s.renewal>dateKey(Date.now()+60*86400000))continue
+    s.bill={id:'R-'+o.id.slice(2),issued:Date.now()-oneDayDemo(s.kind==='domain'?24:10),due:s.renewal,
+      hostname:s.hostname,term:'1 year',total:s.kind==='domain'?79900:399000,payment:'Due',attempt:0,alerts:[]}
+  }
+  function oneDayDemo(n){return n*86400000}
   const fixture={channel:'preview',limited:false,orders:records}
   try{const saved=JSON.parse(sessionStorage.getItem(fixtureKey));if(saved?.orders)fixture.orders=saved.orders}catch{}
   sampleApi=async(op,data)=>{
     if(op==='client-dashboard')return fixture
     const order=fixture.orders.find(o=>o.id===data.id)
     const service=order?.services.find(s=>s.kind===data.kind)
-    if(op==='client-reminder')service.notice=data.days
+    if(op==='client-reminder'){
+      Object.assign(service,{notice:data.days,email:data.email,whatsapp:data.whatsapp})
+      const bill=service.bill
+      if(bill&&bill.payment==='Due'&&data.days&&bill.due<=dateKey(Date.now()+oneDayDemo(data.days))){
+        for(const channel of ['Email','WhatsApp'])if(data[channel.toLowerCase()]&&!bill.alerts.some(a=>a.channel===channel))
+          bill.alerts.push({channel,state:'Simulated',updated:Date.now()})
+      }
+    }
+    if(op==='client-renew'){
+      const bill=service.bill
+      let purchase=fixture.orders.find(o=>o.id===bill.id)
+      if(!purchase){
+        purchase={...order,id:bill.id,total:bill.total,created:Date.now(),invoice:null,attempts:[],services:[],requests:[],
+          lines:[service.hostname+' · '+service.kind+' renewal · '+bill.term]}
+        fixture.orders.unshift(purchase)
+      }
+      if(!data.outcome)purchase.attempts.unshift({attempt:++bill.attempt,txn:'V'+Date.now(),created:Date.now()})
+      purchase.payment=bill.payment=purchase.attempts[0].state=data.outcome||'Pending'
+      purchase.fulfillment=bill.payment==='Paid'?'Ready':'Awaiting payment'
+      if(bill.payment==='Paid')purchase.invoice={number:bill.id,issued:Date.now()}
+    }
     if(op==='client-request'){
       if(order.requests.some(r=>r.action===data.action))throw Error('This demo request is already open.')
       order.requests.unshift({...data,id:'S-DEMO'+Date.now().toString().slice(-6),created:Date.now(),state:'Open'})
     }
     try{sessionStorage.setItem(fixtureKey,JSON.stringify(fixture))}catch{}
-    return {ok:true}
+    return {ok:true,payment:service?.bill?.payment}
   }
 }

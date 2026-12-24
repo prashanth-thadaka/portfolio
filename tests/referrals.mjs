@@ -943,3 +943,133 @@ test('paid service lifecycle, invoice, reminders and manual renewals never initi
   assert.equal((await get()).services[1].notice,7)
   assert.equal(network.mock.calls.length,0)
 })
+
+async function activateRenewals(shop,body,id,due='2027-01-10',kind='hosting',verifyPhone=false){
+  const {owner,visitor}=shop
+  const access={id,revision:0,confirm:body.email}
+  const {code}=await owner.call('crm-client-access',access)
+  await visitor.call('client-activate',{email:body.email,code,password:crypto.randomUUID()})
+  const service={id,revision:0,kind,renewal:due,hostname:'blue-oak.co.in',serviceRevision:0,verifyPhone}
+  await owner.call('crm-client-service',service)
+  const get=async()=>(await visitor.call('client-dashboard')).orders.find(o=>o.id===id).services.find(s=>s.kind===kind)
+  const b=(await get()).bill
+  return {service,get,pay:{id,kind,bill:b?.id,total:b?.total,confirm:true,attempt:0}}
+}
+
+test('renewal invoices use real term prices, require opt-in, enforce suppression and never auto-charge',async t=>{
+  const network=t.mock.method(globalThis,'fetch',()=>{throw Error('unexpected provider call')})
+  let now=Date.parse('2027-01-03T02:00Z')
+  t.mock.method(Date,'now',()=>now)
+  const setup=await shop(),{owner,visitor,env}=setup
+  const body={...checkoutInput('preview',{...buyCart,code:'PREVIEW10',items:[...buyCart.items,{key:'domains'}],registration:previewDomain}),phone:'9000000001'}
+  const {id}=await visitor.call('checkout',body)
+  await visitor.call('order-simulate',{id,ticket:body.ticket,attempt:1,outcome:'Paid'})
+  await owner.call('crm-register',{...approval,id})
+  const {get,pay,service}=await activateRenewals(setup,body,id,'2027-01-10','hosting',true)
+  assert.equal(pay.total,199000)
+  const {get:domain,pay:domainPay}=await activateRenewals(setup,body,id,'2027-01-10','domain')
+  assert.equal(domainPay.total,69900)
+  assert.equal((await domain()).bill.term,'1 year')
+  const tick=()=>worker.scheduled({},env)
+  await tick()
+  assert.deepEqual((await get()).bill.alerts,[])
+  const prefs={id,kind:'hosting',days:7,whatsapp:true,email:true,consent:true}
+  await visitor.call('client-reminder',{...prefs,consent:false},400)
+  await visitor.call('client-reminder',{...prefs,kind:'domain'},400)
+  await visitor.call('client-reminder',prefs)
+  now=Date.parse('2027-01-03T03:00Z')
+  await tick()
+  assert.deepEqual((await get()).bill.alerts,[])
+  now=Date.parse('2027-01-03T05:00Z')
+  await Promise.all([tick(),tick()])
+  await tick()
+  const alerts=(await get()).bill.alerts
+  assert.deepEqual(alerts.map(a=>a.channel).sort(),['Email','WhatsApp'])
+  assert.ok(alerts.every(a=>a.state==='Simulated'))
+  assert.equal((await get()).bill.attempt,0)
+  await visitor.call('client-renew',{...pay,total:1},409)
+  await visitor.call('client-renew',{...pay,confirm:false},409)
+  await owner.call('client-renew',pay,401)
+  const pending=await visitor.call('client-renew',pay)
+  assert.equal(pending.payment,'Pending')
+  await visitor.call('client-renew',pay,409)
+  await owner.call('crm-client-service',{...service,serviceRevision:1,renewal:'2028-01-10'},409)
+  await visitor.call('client-renew',{...pay,attempt:1,outcome:'Failed'})
+  await visitor.call('client-renew',{...pay,attempt:1})
+  await visitor.call('client-renew',{...pay,attempt:2,outcome:'Paid'})
+  await visitor.call('client-renew',{...pay,attempt:2},409)
+  assert.equal((await get()).bill.payment,'Paid')
+  assert.equal((await get()).renewal,service.renewal)
+  const update={id:pay.bill,revision:0,action:'In progress',orderRevision:0}
+  await owner.call('crm-order',update)
+  const done={...update,action:'Completed',orderRevision:1}
+  await owner.call('crm-order',done,409)
+  await owner.call('crm-client-service',{...service,serviceRevision:1,renewal:'2028-01-10'})
+  await owner.call('crm-order',done)
+  assert.equal((await get()).bill,undefined)
+  assert.equal(network.mock.calls.length,0)
+})
+
+test('PayU renewal requires account, matching invoice and independent capture before paid receipt',async t=>{
+  t.mock.method(Date,'now',()=>Date.parse('2027-01-03T05:00Z'))
+  const setup=await gatewayFixture(t)
+  const {visitor,fields,callback,body,order,set}=setup
+  await callback(fields)
+  const {pay,get}=await activateRenewals(setup,body,order.id)
+  const next=await visitor.call('client-renew',pay)
+  assert.equal(next.gateway.fields.amount,'1990.00')
+  assert.equal(next.gateway.fields.productinfo,'Veehoster '+pay.bill)
+  await visitor.call('client-renew',{...pay,attempt:1,outcome:'Paid'},409)
+  set(null)
+  assert.equal((await callback(next.gateway.fields,{mihpayid:'7002'})).status,503)
+  assert.equal((await get()).bill.payment,'Pending')
+  set({status:'success',unmappedstatus:'captured',mihpayid:'7002'})
+  const result=await callback(next.gateway.fields,{mihpayid:'7002'},'return')
+  assert.equal(result.headers.get('location'),'https://studio.test/client-dashboard/?renewals=1')
+  assert.equal((await get()).bill.payment,'Paid')
+  assert.equal((await visitor.call('client-dashboard')).orders.find(o=>o.id===pay.bill).invoice.number,pay.bill)
+  await visitor.call('client-renew',pay,409)
+})
+
+test('renewal preferences honour unsubscribe, WhatsApp STOP, overdue dates and reminder cancellation',async t=>{
+  let now=Date.parse('2027-01-03T05:00Z')
+  t.mock.method(Date,'now',()=>now)
+  const network=t.mock.method(globalThis,'fetch',()=>{throw Error('unexpected provider call')})
+  const setup=await shop(),{env,owner,visitor}=setup
+  const body={...checkoutInput(),phone:'9000000001'}
+  const {id}=await visitor.call('checkout',body)
+  await visitor.call('order-simulate',{id,ticket:body.ticket,attempt:1,outcome:'Paid'})
+  const {get,pay,service}=await activateRenewals(setup,body,id,'2027-01-10','hosting',true)
+  const prefs={id,kind:'hosting',days:7,email:true,whatsapp:true,consent:true}
+  const tick=()=>worker.scheduled({},env)
+  await visitor.call('client-reminder',{...prefs,days:1})
+  await tick()
+  assert.equal((await get()).bill.alerts.length,0)
+  await visitor.call('client-reminder',{...prefs,days:0,email:false,whatsapp:false})
+  await tick()
+  assert.equal((await get()).bill.alerts.length,0)
+  await visitor.call('client-reminder',prefs)
+  await tick()
+  const token=randomBytes(32).toString('hex')
+  await env.DB.prepare("UPDATE renewal_alerts SET stop_hash=? WHERE channel='Email'").bind(createHash('sha256').update(token).digest('hex')).run()
+  const unsubscribe='https://studio.test/follow-up/unsubscribe/'+token
+  assert.equal((await worker.fetch(new Request(unsubscribe,{method:'POST'}),env)).status,200)
+  await visitor.call('client-reminder',prefs,409)
+  Object.assign(env,{WA_APP_SECRET:'fixture',WA_PHONE_ID:'12345'})
+  const payload=JSON.stringify({entry:[{changes:[{value:{metadata:{phone_number_id:'12345'},messages:[{from:'91'+body.phone,text:{body:'STOP'}}]}}]}]})
+  const response=await worker.fetch(new Request('https://studio.test/api/whatsapp/events',{method:'POST',body:payload,headers:{
+    'X-Hub-Signature-256':'sha256='+createHmac('sha256','fixture').update(payload).digest('hex')}}),env)
+  assert.equal(response.status,200)
+  await visitor.call('client-reminder',{...prefs,email:false},409)
+  await owner.call('crm-client-service',{...service,serviceRevision:1,renewal:'2027-01-09'})
+  await tick()
+  assert.deepEqual((await get()).bill.alerts.map(a=>a.state),['Unsubscribed','Unsubscribed'])
+  await visitor.call('client-renew',pay,409)
+  const b=(await get()).bill
+  now=Date.parse('2027-01-11T05:00Z')
+  await owner.call('login',{...owner.details,admin:true})
+  const {code}=await owner.call('crm-client-access',{id,revision:0,confirm:body.email})
+  await visitor.call('client-activate',{email:body.email,code,password:crypto.randomUUID()})
+  await visitor.call('client-renew',{...pay,bill:b.id},409)
+  assert.equal(network.mock.calls.length,0)
+})

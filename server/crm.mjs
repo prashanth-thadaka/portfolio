@@ -11,7 +11,7 @@ const salesBase = `
     CASE i.service WHEN 'host' THEN 'Hosting' WHEN 'web' THEN 'Website design'
       WHEN 'domains' THEN 'Domain services' ELSE i.service END service,
     i.brief,i.priority,i.consent_at created,
-    CASE substr(i.id,1,2) WHEN 'O-' THEN 'Cart' WHEN 'C-' THEN 'Cart' WHEN 'P-' THEN 'Planner'
+    CASE substr(i.id,1,2) WHEN 'R-' THEN 'Cart' WHEN 'O-' THEN 'Cart' WHEN 'C-' THEN 'Cart' WHEN 'P-' THEN 'Planner'
       WHEN 'W-' THEN 'Website' WHEN 'T-' THEN 'Pricing' WHEN 'E-' THEN 'Contact' ELSE 'Toolkit' END source,i.status original,'' referrer,0 amount,0 profileVersion,NULL edited
   FROM inquiries i
   UNION ALL

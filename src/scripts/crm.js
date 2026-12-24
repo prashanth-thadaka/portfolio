@@ -82,6 +82,9 @@ function salesDesk(snapshot, request, current) {
       ${client.services.filter(s=>s.eligible).map(s=>`<h3>${esc(s.label)}</h3>
         <div class="fields"><label>Hostname<input id="rcHost${s.kind}" maxlength="253" value="${esc(s.hostname)}" ${s.kind==='domain'?'readonly':''}></label>
         <label>Confirmed renewal date<input id="rcDate${s.kind}" type="date" value="${esc(s.renewal)}"></label></div>
+        ${s.bill?`<p>Renewal ${esc(s.bill.id)} · ${cash(s.bill.total)} · ${esc(s.bill.payment)}</p>
+        ${s.bill.alerts.map(a=>`<p>${esc(a.channel)} · ${esc(a.state)} · ${day(a.updated)}</p>`).join('')}`:''}
+        <label class="salesCheck"><input id="rcPhone${s.kind}" type="checkbox" ${s.phoneHint?'checked':''}>I verified the client controls +91 ${esc(r.order.phone)} for WhatsApp. The client must opt in separately.</label>
         ${act('service','Confirm '+s.kind+' details',s.kind)}`).join('')}
       ${client.requests.map(req=>`<h3>${esc(req.action)} · ${esc(req.state)}</h3>
         <p>${esc(req.id)} · ${day(req.created)} · ${esc(req.details)}</p>
@@ -102,7 +105,7 @@ function salesDesk(snapshot, request, current) {
         $('#rcCode').textContent=''
       }else if(action==='service'){
         op='service'
-        Object.assign(body,{hostname:$('#rcHost'+kind).value,renewal:$('#rcDate'+kind).value,
+        Object.assign(body,{verifyPhone:$('#rcPhone'+kind).checked,hostname:$('#rcHost'+kind).value,renewal:$('#rcDate'+kind).value,
           serviceRevision:r.order.client.services.find(s=>s.kind===kind).revision})
       }else Object.assign(body,{request:key,state:action,response:$('#rcReply'+key).value})
       notice.textContent='Saving…'

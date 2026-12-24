@@ -796,7 +796,8 @@ async function orderDeskJourney(){
 async function clientJourney(){
   for(const width of [320,375,768,1080,1440]){
     frame.width=width
-    await new Promise(resolve=>{frame.onload=resolve;frame.src='client-dashboard/?demo=1'})
+    sessionStorage.removeItem('vee.dashboard.demo.v35')
+    await new Promise(resolve=>{frame.onload=resolve;frame.src='client-dashboard/?demo=1&renewals=1'})
     const d=frame.contentDocument, get=s=>d.querySelector(s)
     const until=async fn=>{
       for(let i=0;i<90;i++){
@@ -812,17 +813,29 @@ async function clientJourney(){
       get('.salesRow').click()
       const modal=get('#salesDialog')
       if(!modal.open || modal.scrollWidth>modal.clientWidth+2)throw Error('Dialog '+width+' '+tab)
-      if(tab==='Invoices'&&!get('[data-do=download]'))throw Error('Invoice download missing')
+      if(tab==='Invoices'&&!get('[data-do=billDownload]'))throw Error('Invoice download missing')
       if(tab==='Renewals'){
         get('#remind select').value='7'
+        get('#remind [name=email]').checked=true
+        get('#remind [name=whatsapp]').checked=true
         get('#remind').requestSubmit()
         await until(()=>get('dialog [role=status]')?.textContent==='Reminder saved.')
         if(get('#remind select').value!=='7')throw Error('Reminder lost')
         if(width===320&&get('#serviceRequest')){
+          get('#serviceRequest [name=details]').value='Test support question'
           get('#serviceRequest input[type=checkbox]').checked=true
           get('#serviceRequest').requestSubmit()
           await until(()=>get('.salesHistory')?.textContent.includes('Open'))
         }
+        for(const medium of ['Email','WhatsApp'])if(!get('#salesForm').textContent.includes(medium+' · Simulated'))throw Error('Missing reminder '+medium)
+        for(const result of ['Failed','Paid']){
+          get('#renewPay input').checked=true
+          get('#renewPay').requestSubmit()
+          await until(()=>get('[data-do=Paid]'))
+          get('[data-do='+result+']').click()
+          await until(()=>get('dialog [role=status]')?.textContent.includes(result))
+        }
+        if(get('#renewPay')||!get('#salesForm').textContent.includes('Payment confirmed'))throw Error('Paid renewal offered again')
       }
       get('#salesClose').click()
     }

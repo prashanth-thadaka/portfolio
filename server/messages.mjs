@@ -111,7 +111,7 @@ async function providerRequest(env,row,fields,token) {
   }:{
     messaging_product:'whatsapp',to:row.destination.slice(1),type:'template',
     template:{name:'veehoster_'+row.template+'_v1',language:{code:'en_US'},
-      components:[{type:'body',parameters:[fields.name,fields.service].map(text=>({type:'text',text}))}]}
+      components:[{type:'body',parameters:(fields.renewal||[fields.name,fields.service]).map(text=>({type:'text',text}))}]}
   }
   const headers={'Content-Type':'application/json',Authorization:'Bearer '+(mail?env.RESEND_API_KEY:env.WA_ACCESS_TOKEN)}
   if(mail) headers['Idempotency-Key']='veehoster-'+row.id
@@ -172,7 +172,7 @@ async function emailStop(request,env) {
         'X-Robots-Tag':'noindex',"Content-Security-Policy":"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'"}})
   if(request.method==='GET') return page('<p>Stop future automated email follow-ups from Veehoster?</p><form method="post"><button>Unsubscribe</button></form>')
   if(request.method!=='POST') return fail('Use the unsubscribe form.',405)
-  const item=await messageQuery(env)("SELECT recipient FROM crm_messages WHERE stop_hash=? AND channel='Email'",await digest(token)).first()
+  const item=await messageQuery(env)("SELECT recipient FROM crm_messages WHERE stop_hash=? AND channel='Email' UNION ALL SELECT recipient FROM renewal_alerts WHERE stop_hash=? AND channel='Email'",await digest(token),await digest(token)).first()
   if(!item) return fail('This preference link is no longer available.',404)
   await suppressContact(env,item.recipient,Date.now())
   return page('<p>You have unsubscribed from automated Veehoster follow-ups by email.</p>')
@@ -202,6 +202,7 @@ async function whatsappEvents(request,env) {
     }
     for(const event of value.statuses||[]) {
       const state={delivered:'Delivered',read:'Delivered',failed:'Failed'}[event.status]
+      if(state && event.id) await q(`UPDATE renewal_alerts SET state=?,updated=? WHERE provider_id=? AND channel='WhatsApp' AND state='Accepted'`,state,Date.now(),event.id).run()
       if(state && event.id) await q(`UPDATE crm_messages SET state=?,updated=?,detail=?
         WHERE provider_id=? AND channel='WhatsApp' AND state='Accepted'`,state,Date.now(),'WhatsApp delivery update',event.id).run()
     }

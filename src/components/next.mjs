@@ -159,7 +159,7 @@ const questions = {
     'How do I activate my account?',
     'Contact Veehoster from your checkout email. After verification, use the one-time code under Activate account or reset password. Your hosting and email passwords stay separate.',
     'When will I see a renewal reminder?',
-    'Once your service date is confirmed, the dashboard shows reminders 30 days in advance. Open the service to change the timing, turn reminders off or add a calendar alert.',
+    'Once your service date is confirmed, the dashboard shows reminders 30 days in advance. Open Renewals to view the invoice, select email or verified WhatsApp reminders, add a calendar alert or turn reminders off.',
   ],
   dashboard: [
     'Using your partner ID',

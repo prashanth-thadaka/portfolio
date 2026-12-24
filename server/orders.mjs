@@ -129,6 +129,11 @@ async function manageOrder(data,env,q,now,before,hosted) {
   if(data.action==='Completed' && before.registration &&
      before.registration.state!==(o.channel==='preview'?'Simulated':'Registered'))
     return fail('Confirm domain registration before completing this order.',409)
+  if(data.action==='Completed' && id.startsWith('R-')){
+    const confirmed=await q(`SELECT 1 FROM renewal_bills b JOIN client_services s ON s.lead=b.lead AND s.kind=b.kind
+      WHERE b.id=? AND s.renewal>b.due AND s.hostname=b.hostname`,id).first()
+    if(!confirmed)return fail('Confirm the new renewal date on the original service first.',409)
+  }
   const [updated]=await env.DB.batch([
     q(`UPDATE shop_orders SET fulfillment=?,revision=revision+1,updated=?
       WHERE id=? AND payment='Paid' AND revision=?`,data.action,now,id,o.revision),

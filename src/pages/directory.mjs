@@ -273,7 +273,7 @@ const policies = {
     ],
     [
       'Client Dashboard',
-      'Client sessions use a separate sign-in cookie. Verified clients can see orders for their email, download invoices and manage service requests and renewal preferences. We retain the service details, dates, requests and responses needed to support your account. Never share a password or activation code in a request.',
+      'Client sessions use a separate sign-in cookie. Verified clients can see their orders, download invoices and manage renewal reminders. If you opt in, we use your account email or verified WhatsApp number to send renewal notices. You can change your preferences in Renewals, unsubscribe by email or reply STOP on WhatsApp. We retain the service details, dates, requests and responses needed to support your account. Never share a password or activation code in a request.',
     ],
     [
       'Checkout and orders',

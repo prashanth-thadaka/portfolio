@@ -124,7 +124,7 @@ async function payuCallback(request,env,webhook) {
     await applyPayment(env,q,o,result)
   }
   if(webhook)return reply({received:true})
-  return new Response(null,{status:303,headers:{Location:config.origin+'/#order='+o.id,
+  return new Response(null,{status:303,headers:{Location:config.origin+(o.id.startsWith('R-')?'/client-dashboard/?renewals=1':'/#order='+o.id),
     'Cache-Control':'no-store','Referrer-Policy':'no-referrer'}})
 }
 

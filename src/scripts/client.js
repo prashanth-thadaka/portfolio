@@ -9,6 +9,8 @@
   const cash=n=>(n/100).toLocaleString('en-IN',{style:'currency',currency:'INR',minimumFractionDigits:n%100?2:0})
   const tabs={Overview:'LayoutDashboard',Orders:'ShoppingBag',Hosting:'Server',Domains:'Globe',Invoices:'ReceiptText',Payments:'Wallet',Renewals:'CalendarClock'}
   let demo=false,sampleApi,account,tab='Overview',ticket='',busy=false
+  const landing=new URLSearchParams(location.search).get('renewals')==='1'?'Renewals':'Overview'
+  tab=landing
   /*DEMO*/
   if(!demo && new URLSearchParams(location.search).get('recent')==='1'){
     try{ticket=JSON.parse(sessionStorage.getItem('vee.checkout.v33'))?.ticket||''}catch{}
@@ -31,7 +33,7 @@
   }
   function signIn(activate=false){
     account=null
-    tab='Overview'
+    tab=landing
     ticket=''
     const field=(label,name,icon,attrs)=>`<div><label for="auth-${name}">${label}</label>
       <div class="authControl">${ico(icon)}<input id="auth-${name}" name="${name}" required ${attrs}></div></div>`
@@ -74,9 +76,9 @@
     const dated=days!==null, soon=s.notice && dated && days<=s.notice
     const when=days===0?'Due today':days<0?'Past due':days===1?'Tomorrow':days+' days'
     return row(o,s.kind,s.kind==='hosting'?'Server':'Globe',s.hostname||s.label,
-      (s.kind==='hosting'?'Hosting':'Domain')+' · '+s.term,
-      dated && (soon||days<=0)?badge(when,days<=0?5:3):badge(s.state,s.state==='Active'?4:0),
-      dated?day(s.renewal):'')
+      (s.kind==='hosting'?'Hosting':'Domain')+' · '+(tab==='Renewals'&&s.bill?day(s.renewal):s.term),
+      s.bill&&['Pending','Review','Paid'].includes(s.bill.payment)?badge(s.bill.payment,s.bill.payment==='Paid'?4:3):dated && (soon||days<=0)?badge(when,days<=0?5:3):badge(s.state,s.state==='Active'?4:0),
+      s.bill&&tab==='Renewals'?cash(s.bill.total):dated?day(s.renewal):'')
   }
   function content(){
     const orders=account.orders, invoices=orders.filter(o=>o.invoice)
@@ -84,18 +86,20 @@
       (Date.parse(s.renewal)-Date.parse(dateKey(Date.now())))/86400000:null})))
       .sort((a,b)=>(a.days??Infinity)-(b.days??Infinity))
     const renewals=services.filter(r=>r.days!==null)
-    const reminders=renewals.filter(r=>r.s.notice && r.days<=r.s.notice)
+    const reminders=renewals.filter(r=>r.s.bill?.payment!=='Paid' && r.s.notice && r.days<=r.s.notice)
     const payments=orders.flatMap(o=>o.attempts.map(a=>({o,a}))).sort((a,b)=>b.a.created-a.a.created)
     const open=orders.reduce((n,o)=>n+o.requests.filter(r=>r.state==='Open').length,0)
     const list=(rows,render,msg)=>rows.map(render).join('')||empty(msg)
     if(tab==='Orders')return section('Order history',list(orders,orderRow,'No orders yet.'))
     if(tab==='Hosting'||tab==='Domains')return section(tab==='Hosting'?'Hosting plans':'Domain names',
       list(services.filter(r=>r.s.kind===(tab==='Hosting'?'hosting':'domain')),serviceRow,'No matching services yet.'))
-    if(tab==='Invoices')return section('Paid invoices',list(invoices,o=>row(o,'invoice','ReceiptText',
+    const due=renewals.filter(({s})=>s.bill&&s.bill.payment!=='Paid')
+    if(tab==='Invoices')return (due.length?section('Renewal invoices',list(due,({o,s})=>row(o,s.kind,'ReceiptText',
+      s.bill.id,s.hostname+' · '+day(s.renewal),badge(s.bill.payment,3),cash(s.bill.total)))):'')+section('Paid invoices',list(invoices,o=>row(o,'invoice','ReceiptText',
       o.invoice.number,day(o.invoice.issued)+' · '+o.id,status(o),cash(o.total)),'Invoices appear after payment is confirmed.'))
     if(tab==='Payments')return section('Payment history',list(payments,({o,a})=>row(o,'order','Wallet',a.txn,
       day(a.created)+' · Attempt '+a.attempt,badge(a.state,a.state==='Paid'?4:0),cash(o.total)),'No payment attempts yet.'))
-    if(tab==='Renewals')return section('Renewal schedule',`<p>Choose a service to set its dashboard reminder or add it to your calendar. Dates are shown in India time.</p>`+
+    if(tab==='Renewals')return section('Renewal schedule',`<p>Select a service to review your invoice, pay once with PayU or choose email and WhatsApp reminders. Dates use India time.</p>`+
       list(renewals,serviceRow,'Confirmed renewal dates will appear here.'))
     const metrics=[['ShoppingBag','Orders',orders.length,orders.filter(o=>o.payment==='Pending').length+' pending payment'],
       ['Server','Services',services.filter(r=>r.s.state==='Active'&&r.days>=0).length,'Active plans & domains'],
@@ -112,7 +116,7 @@
     const title=demo?'Sample account · Demo':limited?'Single order':channel==='live'?'Client account':'Client account · '+esc(channel)
     root.innerHTML=`<div id="salesDesk"><div class="salesLine salesHead"><div>
       <p class="eyebrow">${ico('ShieldCheck')} ${title}</p>
-      <h1>${limited?'Order overview':'Client Dashboard'}</h1><p>${demo?'Arun Kumar · Changes stay in this tab.':limited?'Sign in for your full history and service controls.':wrap(orders[0]?.email)}</p></div>
+      <h1>${limited?'Order overview':'Client Dashboard'}</h1><p>${demo?esc(orders[0]?.name)+' · Changes stay in this tab.':limited?'Sign in for your full history and service controls.':wrap(orders[0]?.email)}</p></div>
       <div class="actions">${button('refresh','Refresh','RefreshCw','btn outline')}${links[0]}</div></div>
       <div class="salesLine salesNav"><nav aria-label="Client dashboard">${Object.entries(tabs).map(([key,icon])=>
         `<button data-tab="${key}" aria-pressed="${key===tab}">${ico(icon)} ${key}</button>`).join('')}</nav>
@@ -156,26 +160,79 @@
       ${o.payment==='Pending'&&!account.limited?button('verify','Check payment','RefreshCw','btn outline'):''}
       ${o.services.map(s=>button(s.kind,s.kind==='domain'?'Domain':'Hosting',s.kind==='domain'?'Globe':'Server')).join('')}</div>`
   }
+  function billSummary(o,s){
+    const b=s.bill
+    return `<h3>Renewal invoice · ${esc(b.id)}</h3>
+      <p>${o.channel==='live'?'':'Sample invoice · '}Issued ${day(b.issued)} · Due ${day(b.due)}</p>
+      <p>${esc(o.name)} · ${esc(o.email)}</p><p>${esc(b.hostname)} · ${esc(s.kind)} · ${esc(b.term)}</p>
+      <h3>${cash(b.total)} · ${esc(b.payment)}</h3>`
+  }
+  function billView(o,s){
+    const b=s.bill
+    if(!b)return s.renewal?'<p>Invoices appear up to 60 days before renewal. Contact support if a due invoice is missing.</p>':''
+    const expired=b.due<dateKey(Date.now())
+    const pay=['Due','Failed'].includes(b.payment)&&!expired&&b.attempt<4
+    const preview=o.channel==='preview'
+    return `<div class="salesDetail">${billSummary(o,s)}
+      <p>${b.payment==='Paid'?'Payment confirmed. Veehoster will confirm your new service date after extension.':
+        b.payment==='Pending'?'Payment pending. Check the status before making another payment.':
+        pay?'One-time payment. No automatic charges. Veehoster confirms the service extension separately.':
+        'Contact support to review the renewal before paying.'}</p>
+      <div class="actions">${button('billDownload','Download invoice','FileDown')}</div>
+      ${pay?`<form id="renewPay"><label class="salesCheck"><input type="checkbox" required>${preview?'Simulate a one-time PayU payment':'Approve a one-time payment'} of ${cash(b.total)}</label>
+        <button class="btn primary">${ico('Wallet')} ${preview?'Try PayU checkout':o.channel==='sandbox'?'PayU sandbox':'Pay with PayU'}</button></form>`:''}
+      ${b.payment==='Pending'?`<div class="actions">${preview?button('Paid','Simulate success','Check','btn primary')+button('Failed','Simulate failure','X'):button('billVerify','Check payment','RefreshCw')}</div>`:''}
+      ${b.alerts.map(a=>`<p>${esc(a.channel)} · ${esc(a.state)} · ${day(a.updated)}</p>`).join('')}</div>`
+  }
+  function channelOptions(s){
+    if(!s.renewal)return ''
+    return `<p>Send me one reminder per selected channel each renewal cycle. Turn off at any time. ${account.channel==='live'?'':'Preview only. No messages will be sent.'}</p>
+      <label class="salesCheck"><input type="checkbox" name="email" ${s.email?'checked':''}>Email my account address</label>
+      <label class="salesCheck"><input type="checkbox" name="whatsapp" ${s.whatsapp?'checked':''} ${s.phoneHint?'':'disabled'}>
+      WhatsApp ${s.phoneHint?'· ending in '+esc(s.phoneHint):'· contact support to verify your mobile number'}</label>`
+  }
+  async function renew(o,s,outcome){
+    const b=s.bill
+    const result=await api('client-renew',{id:o.id,kind:s.kind,bill:b.id,total:b.total,attempt:b.attempt,confirm:true,outcome})
+    if(result.gateway){
+      const target={sandbox:'https://test.payu.in/_payment',live:'https://secure.payu.in/_payment'}[account.channel]
+      if(!target||result.gateway.action!==target||demo)throw Error('Check the payment destination.')
+      const form=document.createElement('form')
+      form.method='post'
+      form.action=target
+      for(const [name,value] of Object.entries(result.gateway.fields)){
+        const input=document.createElement('input')
+        input.type='hidden'
+        input.name=name
+        input.value=value
+        form.append(input)
+      }
+      document.body.append(form)
+      form.submit()
+      form.remove()
+    }else await refresh('',o.id,s.kind,'Preview payment · '+result.payment)
+  }
   function serviceView(o,s){
     const due=s.renewal&&s.renewal<dateKey(Date.now())
     const requests=o.requests.filter(r=>r.kind===s.kind)
-    const actions=s.actions.filter(a=>!requests.some(r=>r.action===a&&r.state==='Open'))
+    const actions=s.actions.filter(a=>!(s.bill&&a.startsWith('Renew')&&!due)&&!requests.some(r=>r.action===a&&r.state==='Open'))
     const access=s.kind==='hosting'?(account.panel&&s.state==='Active'&&!due?
       `<a class="link" href="${esc(account.panel)}" target="_blank" rel="noopener noreferrer">Open cPanel ${ico('ArrowUpRight')}</a>`:links[2]):''
     return `<h3>${esc(s.label)}</h3><p>${esc(s.kind==='hosting'&&s.hostname?s.hostname+' · ':'')}${esc(s.term)} · ${esc(due?'Renewal overdue':s.state)}</p>
       <p>${s.renewal?'Renewal date · '+day(s.renewal):'Renewal date awaiting confirmation'}</p>
       <div class="actions">${button('order','View order','ShoppingBag')}${access}</div>
       ${account.limited?'<p>Sign in to manage this service.</p>':o.payment!=='Paid'?'<p>Service controls become available after payment.</p>':`
-      <form id="remind"><div class="fields"><label>Dashboard reminder<select name="days">
+      ${billView(o,s)}
+      <form id="remind"><div class="fields"><label>Reminder timing<select name="days">
       ${[0,1,7,14,30,60].map(n=>`<option value="${n}" ${n===s.notice?'selected':''}>${n?n+' day'+(n===1?'':'s')+' before':'Off'}</option>`).join('')}
-      </select></label></div><div class="actions"><button class="btn outline">${ico('Bell')} Save reminder</button>
+      </select></label></div>${channelOptions(s)}<div class="actions"><button class="btn outline">${ico('Bell')} Save reminder</button>
       ${s.renewal?button('calendar','Add to calendar','CalendarPlus'):''}</div></form>
       ${requests.length?`<div class="salesHistory"><h3>Request history</h3><ol>${requests.map(r=>
         `<li><b>${esc(r.action)} · ${esc(r.state)}</b><small>${esc(r.id)} · ${day(r.created)}</small>
         <p>${esc(r.details)}</p>${r.response?`<p>Veehoster · ${esc(r.response)}</p>`:''}</li>`).join('')}</ol></div>`:''}
       ${actions.length?`<form id="serviceRequest"><div class="fields"><label>Service request<select name="action">
         ${actions.map(a=>`<option>${esc(a)}</option>`).join('')}</select></label>
-        <label>Details<input name="details" maxlength="400" placeholder="Optional for renewals"></label></div>
+        <label>Details<input name="details" maxlength="400" placeholder="Describe your request"></label></div>
         <p>Leave out passwords and payment details. Requests require review and never charge your card automatically.</p>
         <label class="salesCheck"><input type="checkbox" required>${demo?'Save a sample request in this tab':'Send this request to Veehoster for review'}</label>
         <button class="btn primary">${ico('Headset')} ${demo?'Save sample request':'Submit request'}</button></form>`:''}`}`
@@ -196,6 +253,13 @@
       const action=b.dataset.do
       if(action==='download')download(o.invoice.number+'.html','text/html;charset=utf-8',
         `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(o.invoice.number)}</title><body>${invoice(o)}</body></html>`)
+      else if(action==='billDownload')download(s.bill.id+'.html','text/html;charset=utf-8',
+        `<!doctype html><html lang="en"><meta charset="utf-8"><title>Veehoster · ${esc(s.bill.id)}</title><body><h2>Veehoster</h2>${billSummary(o,s)}</body></html>`)
+      else if(action==='Paid'||action==='Failed')run(()=>renew(o,s,action))
+      else if(action==='billVerify')run(async()=>{
+        await api('client-refresh',{id:s.bill.id})
+        await refresh('',o.id,s.kind,'Payment status refreshed.')
+      })
       else if(action==='calendar')calendar(o,s)
       else if(action==='verify')run(async()=>{
         await api('client-refresh',{id:o.id})
@@ -205,10 +269,12 @@
     })
     dialog.querySelectorAll('form').forEach(form=>form.onsubmit=e=>{
       e.preventDefault()
+      if(form.id==='renewPay')return run(()=>renew(o,s))
       const data=Object.fromEntries(new FormData(form)), reminder=form.id==='remind'
       run(async()=>{
         if(!reminder && !data.action.startsWith('Renew') && data.details.trim().length<3)throw Error('Add a short description of your request.')
-        await api(reminder?'client-reminder':'client-request',{id:o.id,kind:s.kind,...(reminder?{days:Number(data.days)}:
+        await api(reminder?'client-reminder':'client-request',{id:o.id,kind:s.kind,...(reminder?{days:Number(data.days),email:!!Number(data.days)&&!!data.email,
+            whatsapp:!!Number(data.days)&&!!data.whatsapp,consent:!!(data.email||data.whatsapp)}:
           {action:data.action,details:data.details.trim(),consent:true})})
         await refresh('',o.id,view,reminder?'Reminder saved.':demo?'Sample request saved.':'Request sent for review.')
       })

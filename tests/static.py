@@ -56,6 +56,9 @@ def check(folder):
    if not target.is_file() or (r.fragment and (target not in pages or r.fragment not in pages[target].ids)):errors.append((local,'broken',u))
    elif target not in pages and target not in assets:assets.add(target);total+=target.stat().st_size
   weights[local]=total
+ if folder=='build/production':
+  client=(root/'assets/client.js').read_text()
+  assert not any(token in client for token in ('Arun Kumar','paperlane','vee.dashboard.demo.'))
  assert len(set(titles))==len(set(descriptions))==len(pages)
  print(folder,len(pages),'documents',count,'references','raw upper bound',max(weights.values()),'bytes',len(errors),'issues')
  if errors:print(errors[:12])
