@@ -21,6 +21,9 @@ export const sectors=[
  ['Professional services','Connect visitors with the right advisor.','Practice areas and consultation forms','Lead assignment','Expert articles']
 ]
 export const routes={
+ help:['help/','Help Centre','BookOpen','Find answers about hosting, domains, billing and site setup.'],
+ status:['status/','Service Status','Activity','Check service updates and maintenance history.'],
+ assurance:['why-veehoster/','Before You Order','ShieldCheck','Review service terms and support before placing an order.'],
  ...industryRoutes,
  hub:['client-acquisition-hub/','Website Toolkit','ScanLine','Audit a web page, assess hosting migration readiness and shortlist domain ideas with a personalised action plan'],
  websiteplanner:['website-planner/','Website Planner','PanelsTopLeft','Plan your website by industry, configure design and hosting, and download a personalised project brief'],

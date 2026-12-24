@@ -80,6 +80,7 @@ compare.innerHTML=`<summary>Compare hosting and find a plan</summary>
   <div class="actions">${[['shared','Personal'],['wordpress','WordPress'],['business','Business'],['reseller','Agency']].map(([key,name])=>
     `<button class="link" type="button" data-fit="${key}">${name}</button>`).join('')}</div>
   <label>How many sites or client accounts?<input type="number" min="1" max="1000" value="1"></label>
+  <label>Workload<select id="trafficFit"><option>Typical website</option><option>Growing traffic</option><option>Busy store or peak traffic</option></select></label>
   <div role="status"></div>`
 $('#cartAdd').before(compare)
 const fitCount=$('input',compare)
@@ -92,10 +93,13 @@ function compareHosting(){
   fitCount.parentElement.firstChild.textContent=key==='reseller'?'Separate client accounts':'Number of websites'
   const n=Number(fitCount.value)
   if(!Number.isInteger(n)||n<1||n>1000){target.textContent='Enter a whole number between 1 and 1,000.';return}
-  const index=plan.features.findIndex(f=>parseInt(f[0],10)>=n)
+  const load=$('#trafficFit').selectedIndex
+  const index=plan.features.findIndex((f,i)=>i>=load&&!plan.disabled?.[i]&&parseInt(f[0],10)>=n)
   target.replaceChildren()
-  if(index<0)target.textContent='These plans are too small. Ask us to size a custom package.'
+  if(index<0)target.textContent='Ask us to size a custom package for this workload.'
+  else if(load)target.textContent='Use this as a starting point. Verify CPU, memory and peak traffic with support before ordering.'
   for(const [tier,name] of plan.names.entries()){
+    if(plan.disabled?.[tier])continue
     const item=document.createElement('div'),b=document.createElement('button')
     item.className='vhChoice'
     const details=plan.features[tier]
@@ -118,6 +122,7 @@ function compareHosting(){
 }
 compare.ontoggle=()=>{if(compare.open){journey('Plans');compareHosting()}}
 fitCount.oninput=compareHosting
+$('#trafficFit').onchange=compareHosting
 click('[data-fit]',b=>{fitKey=b.dataset.fit;compareHosting()})
 const extras=document.createElement('details')
 extras.className='vhCompare'

@@ -1,7 +1,7 @@
 // Freeze the grace period at issue. Old invoices are never enrolled retroactively.
 function accessEnabled(env,channel){
   return enabledFor(env,channel)&&env.HOSTING_ACCESS===channel&&
-    (channel!=='live'||env.RENEWALS_ENABLED==='true'&&env.PAYU_LIVE_ENABLED==='true'&&!cartCatalog.examplePricing)&&
+    (channel!=='live'||env.RENEWALS_ENABLED==='true'&&env.PAYU_LIVE_ENABLED==='true'&&!baseBook(env).examplePricing)&&
     (channel==='preview'||!!payuSettings(env)?.verify)
 }
 function accessPolicy(env,q,channel,bill,now){
@@ -29,6 +29,7 @@ const unpaidHosting=`EXISTS(SELECT 1 ${accessSource}
     (p.payment<>'Failed' OR p.channel<>o.channel OR p.total<>b.total OR p.fulfillment<>'Awaiting payment'
       OR NOT EXISTS(SELECT 1 FROM service_jobs j WHERE j.id=p.id AND j.source=b.lead AND j.channel=o.channel
         AND j.kind='hosting' AND j.host=b.hostname AND j.state='Awaiting payment')))
+  AND NOT EXISTS(SELECT 1 FROM ledger_entries l WHERE l.lead=b.id AND l.kind='Partial')
   AND NOT EXISTS(SELECT 1 FROM payment_attempts a WHERE a.lead=b.id AND a.state<>'Failed')
   AND COALESCE((SELECT stage FROM crm_sales WHERE lead=b.id ORDER BY revision DESC LIMIT 1),'New')<>'Lost')`
 
@@ -101,7 +102,7 @@ async function processOverdue(env,q,channel,now){
   if(!accessEnabled(env,channel))return
   const due=`channel=? AND next_check<=? AND (state='Suspending' OR
     (state='Scheduled' AND ?=1 AND suspend_on<=? AND ${unpaidHosting}))`
-  const args=[channel,now,env.HOSTING_RESTORE_ONLY==='true'?0:1,renewalDay(now)]
+  const args=[channel,now,checkoutPaused(env)||env.HOSTING_RESTORE_ONLY==='true'?0:1,renewalDay(now)]
   const {results}=await q(`SELECT bill FROM hosting_access WHERE ${due}
     ORDER BY state DESC,next_check,suspend_on LIMIT 3`,...args).all()
   for(const {bill} of results){

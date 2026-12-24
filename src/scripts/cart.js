@@ -6,7 +6,7 @@ const formatINR=cartINR
 const emptyCart=()=>({items:[],term:'annual',code:'',domain:'',choice:2,planner:'',toolkit:'',guide:''})
 const itemService=item=>data.cart.plans[item.key]?.service || item.key
 const costOf=order=>cartEstimate(data.cart,order,data.preview)
-const cartSelection=()=>({items:cart.items,term:cart.term,code:cart.code,...(cart.registration?{registration:{...cart.registration}}:{})})
+const cartSelection=()=>({...cart.prepaid>1?{prepaid:cart.prepaid}:{},items:cart.items,term:cart.term,code:cart.code,...(cart.registration?{registration:{...cart.registration}}:{})})
 let cart=emptyCart(), activeCart=null, memoryOnly=false, hasBackup=false, resumed=false
 function readCart(){
   try {
@@ -25,6 +25,7 @@ function readCart(){
     cart=emptyCart()
     cart.items=value.items.map(({key,tier})=>tier===undefined?{key}:{key,tier})
     cart.term=value.term
+    cart.prepaid=value.prepaid||1
     resumed=value===backup
     if(!resumed){
       cart.plannerHost=value.plannerHost===true
@@ -40,6 +41,7 @@ function readCart(){
   }catch{memoryOnly=true}
 }
 function saveCart(){
+  if(cart.term!=='annual'||!cart.items.some(i=>itemService(i)==='host'&&i.tier!==undefined))cart.prepaid=1
   if(cart.choice!==1 || cart.registration?.domain!==cart.domain || !cart.items.some(i=>i.key==='domains'))
     delete cart.registration
   try{
@@ -64,7 +66,7 @@ function syncCart(){
 function putItem(item){
   const service=itemService(item)
   const index=cart.items.findIndex(i=>itemService(i)===service)
-  if(service==='host')cart.plannerHost=false
+  if(service==='host'){cart.plannerHost=false;cart.prepaid=1}
   if(cart.guideService===service){cart.guide='';cart.guideService=''}
   if(index<0)cart.items.push(item)
   else cart.items[index]=item
@@ -72,6 +74,7 @@ function putItem(item){
   return index>=0
 }
 function addProject(items,term,project={}){
+  if(items.some(i=>data.cart.plans[i.key]?.disabled?.[i.tier])){toast('This package is unavailable. Choose another plan.');return}
   const changed=cart.items.length && term && cart.term!==term
   let replaced=false
   for(const item of items)if(putItem(item))replaced=true
@@ -101,10 +104,13 @@ function row(label,price){
   return line
 }
 function renderCart(){
+  if(cart.code&&!costOf(cart)){cart.code='';saveCart()}
   const estimate=costOf(cart)
   const filled=!!estimate, priced=!!estimate?.subtotal
   $('#cartIntro').textContent=filled?'Review your services and choose how to continue.':'Start with a plan or add a service. You can ask for advice before choosing a package.'
   $('#cartBilling').hidden=!priced
+  $('#termYears').hidden=cart.term!=='annual'||!cart.items.some(i=>itemService(i)==='host'&&i.tier!==undefined)
+  all('[data-prepaid]').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.prepaid)===(cart.prepaid||1)))
   all('[data-cycle]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cycle===cart.term))
   const list=$('#basketItems')
   list.hidden=!filled
@@ -130,11 +136,11 @@ function renderCart(){
     }
     li.append(row(line.label,line.price===null?'Confirm price':formatINR(line.price)),remove)
     const plan=data.cart.plans[cart.items[index].key], next=cart.items[index].tier+1
-    if(plan&&plan.names[next]){
+    if(plan&&plan.names[next]&&!plan.disabled?.[next]){
       const upgrade=document.createElement('button')
       upgrade.className='link'
       upgrade.type='button'
-      upgrade.textContent='Upgrade to '+plan.names[next]+' · '+formatINR(plan[cart.term][next])
+      upgrade.textContent='Upgrade to '+plan.names[next]+' · '+formatINR(plan[cart.term][next]*(line.service==='host'?cart.prepaid||1:1))
       upgrade.onclick=()=>{
         cart.items[index].tier=next
         if(['host','web'].includes(line.service)){cart.planner='';cart.plannerHost=false}
@@ -163,10 +169,10 @@ function renderCart(){
   if(priced){
     bill.append(row('Package subtotal',formatINR(estimate.subtotal)))
     if(estimate.discount)bill.append(row('First invoice discount','−'+formatINR(estimate.discount)))
-    bill.append(row('First '+(cart.term==='monthly'?'month':'year')+(data.cart.examplePricing?' · Example':''),formatINR(estimate.first)))
+    bill.append(row((cart.prepaid>1?'Due today · '+cart.prepaid+' years hosting':'First '+(cart.term==='monthly'?'month':'year'))+(data.cart.examplePricing?' · Example':''),formatINR(estimate.first)))
     if(cart.term==='monthly')bill.append(row('Estimated first year',formatINR(estimate.year)))
     if(estimate.saving)bill.append(row('Annual saving vs monthly',formatINR(estimate.saving)))
-    bill.append(row((cart.registration?'Next package ':'Next ')+(cart.term==='monthly'?'month':'year')+' at current rates',formatINR(estimate.subtotal)))
+    bill.append(row((cart.registration?'Next package ':'Next ')+(cart.term==='monthly'?'month':'year')+' at current rates',formatINR(estimate.recurring)))
   }
   if($('#cartPromo')){
     $('#cartPromo').hidden=!priced
@@ -177,12 +183,13 @@ function renderCart(){
   checkoutProgress(basket,filled&&domain?1:0)
   if(compare.open)compareHosting()
   suggestExtras()
-  const payable=filled && cart.choice!==3 && estimate.lines.every(line=>line.price!==null)
+  const payable=!['Staging','Maintenance'].includes(data.cart.mode)&&filled && cart.choice!==3 && estimate.lines.every(line=>line.price!==null)
   $('#payCart').hidden=!payable || location.protocol==='file:'
   $('#requestList').className=$('#payCart').hidden?'btn primary':'link'
   $('#payCart small').textContent=payable?'Due today · '+formatINR(estimate.first):''
   $('#cartTerms').textContent=payable?'One-time payment. The total includes applicable taxes and the selected domain term. No automatic charges.':cart.registration?
     'The full registration term is included up front. Taxes, setup and unpriced services are separate. No reservation, payment or automatic renewal.':filled?'Domain fees, setup, taxes and unpriced services are separate. We’ll confirm renewal rates. Request confirmation for unpriced items.':''
+  if(payable)$('#cartTerms').textContent+=' '+(data.cart.activation||'Setup starts after verified payment and domain checks. Ask support for timing before ordering.')+' Request plan changes in your dashboard.'
   if(cart.choice===3)$('#cartTerms').textContent='Transfer requests need a registrar review. Enter the domain and send an enquiry to confirm transfer eligibility, price and renewal date. Keep your authorisation code private. No transfer or payment starts here.'
   $('#cartNext').hidden=$('#requestList').hidden=$('#cartKeep').hidden=!filled
   $('#cartForget').hidden=!hasBackup
@@ -262,7 +269,8 @@ function reflectDomain(){
   domainField.closest('label').hidden=cart.choice===2
   $('#domainCaption').textContent=cart.choice===0?'Existing domain':cart.choice===3?'Domain to transfer':'Preferred name'
   domainField.removeAttribute('aria-invalid')
-  $('#domainFeedback').textContent=''
+  const transfer=data.cart.domains?.[cart.domain.toLowerCase().split('.').slice(1).join('.')]?.transfer
+  $('#domainFeedback').textContent=cart.choice===3&&transfer?'Transfer estimate · '+formatINR(transfer)+' subject to review.':''
 }
 domainChoice.addEventListener('change',()=>{
   cart.choice=domainChoice.selectedIndex
@@ -301,7 +309,7 @@ click('[data-cycle]',b=>{
 click('#applyPromo',()=>{
   const code=cart.code?'':$('#promoInput').value.trim().toUpperCase()
   if((!cart.code&&!code)||!costOf({...cart,code})){
-    $('#promoError').textContent='Unknown code. Try PREVIEW10.'
+    $('#promoError').textContent=data.preview?'Unknown code. Try PREVIEW10.':'Code unavailable for this selection.'
     return
   }
   cart.code=code
@@ -311,7 +319,7 @@ click('#applyPromo',()=>{
 click('#cartKeep',()=>{
   try{
     const items=cart.items.map(({key,tier})=>({key,tier}))
-    localStorage.setItem(resumeKey,JSON.stringify({items,term:cart.term,code:'',until:Date.now()+604800000}))
+    localStorage.setItem(resumeKey,JSON.stringify({items,prepaid:cart.prepaid,term:cart.term,code:'',until:Date.now()+604800000}))
     hasBackup=true
     $('#cartKeep').textContent='Update saved cart'
     $('#cartForget').hidden=false

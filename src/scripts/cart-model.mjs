@@ -6,9 +6,12 @@ export function validDomainRate(rate) {
   return Number.isSafeInteger(rate) && rate>0 && rate<=100000
 }
 export function cartEstimate(catalog, cart, allowPreview = false) {
+  const prepaid=cart?.prepaid??1
+  const promotion=cart?.code&&catalog.promotion?.code===cart.code&&catalog.promotion.until>Date.now()?catalog.promotion:null
+  if (!Array.isArray(cart?.items)||![1,2,3].includes(prepaid)||prepaid>1&&(cart?.term!=='annual'||!cart.items?.some?.(i=>catalog.plans[i?.key]?.service==='host')))return null
   if (!cart || !Array.isArray(cart.items) || !cart.items.length || cart.items.length > 10 ||
       !['monthly','annual'].includes(cart.term) ||
-      (cart.code !== '' && !(allowPreview && catalog.examplePricing && cart.code === 'PREVIEW10'))) return null
+      (cart.code !== '' && !promotion && !(allowPreview && catalog.examplePricing && cart.code === 'PREVIEW10'))) return null
   const r=cart.registration
   if (r!==undefined && (!r || !['preview','sandbox','live'].includes(r.channel) ||
       typeof r.domain!=='string' || !/^[a-z0-9][a-z0-9-]{0,62}\.(?:co\.)?[a-z]{2,12}$/.test(r.domain) ||
@@ -16,7 +19,7 @@ export function cartEstimate(catalog, cart, allowPreview = false) {
       !cart.items.some(item=>item?.key==='domains'))) return null
   const domainTotal=r?r.price+r.renewal*(r.years-1):0
   const seen = new Set(), lines = []
-  let subtotal = 0, monthly = 0
+  let subtotal = 0, monthly = 0, recurring=0
   for (const item of cart.items) {
     if (!item || typeof item.key !== 'string') return null
     const {key,tier} = item
@@ -26,9 +29,12 @@ export function cartEstimate(catalog, cart, allowPreview = false) {
     seen.add(service)
     if (plan) {
       if (!Number.isInteger(tier) || tier < 0 || tier >= plan.names.length) return null
-      subtotal += plan[cart.term][tier]
+      if(plan.disabled?.[tier]||promotion&&plan.blockPromo?.[tier])return null
+      const years=service==='host'?prepaid:1
+      subtotal += plan[cart.term][tier]*years
+      recurring+=cart.term==='annual'?plan.renewal?.[tier]??plan.annual[tier]:plan.monthly[tier]
       monthly += plan.monthly[tier]
-      lines.push({service,label:plan.label+(service==='host'?' hosting':'')+' · '+plan.names[tier], price:plan[cart.term][tier]})
+      lines.push({service,label:plan.label+(service==='host'?' hosting':'')+' · '+plan.names[tier]+(years>1?' · '+years+' years':''), price:plan[cart.term][tier]*years})
     } else {
       if (tier !== undefined) return null
       if (r && service==='domains')
@@ -38,9 +44,9 @@ export function cartEstimate(catalog, cart, allowPreview = false) {
     }
   }
   if (!subtotal && cart.code) return null
-  const discount = cart.code ? Math.round(subtotal*10)/100 : 0
+  const discount = cart.code ? Math.round(subtotal*(promotion?.percent||10))/100 : 0
   const first = subtotal-discount+domainTotal
-  const saving = cart.term==='annual' ? monthly*12-subtotal : 0
+  const saving = cart.term==='annual' ? prepaid>1?0:monthly*12-subtotal : 0
   const year = (cart.term==='annual' ? subtotal : subtotal*12)-discount+domainTotal
   const format = cartINR
   const summary = [
@@ -52,10 +58,10 @@ export function cartEstimate(catalog, cart, allowPreview = false) {
     ...(subtotal ? [
       (catalog.examplePricing?'Example prices · ':'')+cart.term+' billing',
       ...(discount ? [cart.code+' · −'+format(discount)+' on first invoice'] : []),
-      'First invoice · '+format(first)+' · First year · '+format(year),
-      (r?'Next package invoice · ':'Next invoice at current rates · ')+format(subtotal)+' / '+(cart.term==='annual'?'year':'month'),
+      'First invoice · '+format(first)+(prepaid>1?' · Hosting prepaid for '+prepaid+' years':' · First year · '+format(year)),
+      (r?'Next package invoice · ':'Next invoice at current rates · ')+format(recurring)+' / '+(cart.term==='annual'?'year':'month'),
     ] : []),
     lines.some(l=>l.price===null)?'Unpriced items require confirmation before ordering.':'One-time payment including applicable taxes. Renewal prices are shown at current rates.',
   ].join('\n')
-  return {lines,domainTotal,subtotal,discount,first,saving,year,summary}
+  return {lines,domainTotal,subtotal,recurring,discount,first,saving,year,summary}
 }

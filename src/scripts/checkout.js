@@ -83,7 +83,7 @@ click('#reviewPayment',async()=>{
   $('#checkoutAmount').textContent='One-time total · '+formatINR(result.first)
   const lines=result.lines.map(line=>line.label+' · '+formatINR(line.price))
   if(result.discount)lines.push('Package discount · −'+formatINR(result.discount))
-  if(result.subtotal)lines.push('Next package invoice · '+formatINR(result.subtotal)+(cart.term==='annual'?' per year':' per month'))
+  if(result.subtotal)lines.push('Next package invoice · '+formatINR(result.recurring)+(cart.term==='annual'?' per year':' per month'))
   if(cart.registration)lines.push('Domain renewal · '+formatINR(cart.registration.renewal)+' per year after this term')
   lines.push('One-time payment. We verify payment and service details before setup.')
   if(note)lines.push('','Project notes',note)
@@ -123,7 +123,7 @@ click('#reviewPayment',async()=>{
       await readOrder({id:saved.id,ticket:saved.ticket})
       return
     }
-    if(cart.registration && cart.registration.channel!==channel || cart.code && channel!=='preview'){
+    if(cart.registration && cart.registration.channel!==channel || cart.code && channel!=='preview'&&cart.code!==data.cart.promotion?.code){
       mode.textContent='Check the domain again or remove the preview discount before continuing.'
       return
     }
@@ -202,7 +202,7 @@ checkoutForm.onsubmit=async event=>{
     }
     if(f.approveRegistration?.checked)order.registrationApproval={approved:true,proof}
     journey('Payment')
-    const response=await requestAPI('checkout',{...order,ticket,name:f.buyer.value.trim(),email:f.email.value.trim(),
+    const response=await requestAPI('checkout',{...order,ticket,referrer:readReferral(),name:f.buyer.value.trim(),email:f.email.value.trim(),
       phone:f.phone.value.trim(),consent:f.consent.checked})
     draftFields.clear()
     rememberOrder({ticket,stamp,id:response.id})

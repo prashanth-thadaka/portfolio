@@ -9,7 +9,8 @@ import subprocess
 import tempfile
 from cryptography.fernet import Fernet
 
-REQUIRED = {'shop_orders', 'client_accounts', 'ticket_posts', 'service_setup', 'access_events', 'client_factors'}
+REQUIRED = {'shop_orders', 'client_accounts', 'ticket_posts', 'service_setup', 'access_events', 'client_factors',
+            'book_versions', 'ledger_entries', 'business_documents', 'launch_modes', 'referred_orders'}
 
 
 def verify(sql):

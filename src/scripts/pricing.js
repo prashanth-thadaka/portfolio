@@ -1,7 +1,16 @@
 // The catalogue and the first view are generated from the same price list.
 const pricingRoot = $('.pricing')
 if (pricingRoot) {
-  const { plans, examplePricing } = JSON.parse($('#planData').textContent)
+  const { plans } = JSON.parse($('#planData').textContent)
+  const {examplePricing}=data.cart
+  if(!examplePricing){
+    $('.pricingHeading .eyebrow',pricingRoot).textContent='Plans & pricing · INR'
+    $('#rateNote span').textContent='Check the amount due today and renewal rates in your cart. Applicable taxes are included.'
+  }
+  for(const [key,group] of Object.entries(plans)){
+    const active=data.cart.plans[key]
+    if(active)for(const field of ['names','monthly','annual'])group[field]=active[field].slice(0,3)
+  }
   const cards = all('.tier', pricingRoot)
   const feedback = $('#rateFeedback')
   const currency = (n) =>
@@ -110,6 +119,11 @@ if (pricingRoot) {
       badge.textContent = 'Save ' + currency(difference)
       badge.hidden = !annual() || difference <= 0
       $('.invoice', card).textContent = invoice(i)
+      const planKey=$('[data-category][aria-pressed=true]')?.dataset.key||'design'
+      const currentPlan=data.cart.plans[planKey]
+      const buy=$('[data-cart-plan]',card)
+      buy.disabled=!!currentPlan?.disabled?.[i]
+      buy.title=buy.disabled?'Temporarily unavailable':annual()?'Annual renewal · '+currency(currentPlan.renewal?.[i]??group.annual[i]):'Monthly renewal · '+currency(group.monthly[i])
       $('[data-plan-enquiry] span', card).textContent = 'Enquire about ' + group.names[i]
       $('.tierSubtitle', card).textContent = design ? 'Website scope' : 'Plan resources'
       all('.tierMain li', card).forEach((el, j) => {

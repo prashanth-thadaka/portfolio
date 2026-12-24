@@ -8,6 +8,7 @@
         if(f){
           const a=f.elements.action
           if(Array.from(a.options).some(x=>x.value===s.actions[2]))a.value=s.actions[2]
+          if(helpTopic&&!f.elements.details.value)f.elements.details.value='Help with '+helpTopic+' · '
           f.elements.details.focus()
         }
       }
@@ -40,6 +41,7 @@
             label+' · Renewal due '+day(s.renewal),o.id,s.kind)
       }
     }
+    for(const r of account.business?.incidents||[])add('Services','status:'+r.id,r.recorded,r.service+' · '+r.state+' · '+r.message)
     for(const {action,recorded} of events)add('Security',action+':'+recorded,recorded,
       action==='client-login'?'Account sign-in':action.replace(/^client-/,'').replaceAll('-',' '))
     return items.sort((a,b)=>b.when-a.when).slice(0,200)

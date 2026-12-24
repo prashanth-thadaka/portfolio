@@ -1,6 +1,7 @@
 (()=>{
 'use strict'
 const data=/*DATA*/
+/*PUBLIC_BOOK*/
 const $=(s,d=document)=>d.querySelector(s),all=(s,d=document)=>Array.from(d.querySelectorAll(s))
 const on=(s,ev,fn,d=document)=>all(s,d).forEach(el=>el.addEventListener(ev,e=>fn(el,e)))
 const click=(s,fn,d)=>on(s,'click',fn,d)
@@ -10,7 +11,7 @@ const circle=(arr,active)=>arr.forEach((el,i)=>reveal(el,i===active))
 const money=n=>n.toLocaleString('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2})
 const optionsList=$('#cartOptions')
 for(const [key,plan] of Object.entries(data.cart.plans)){
- plan.names.forEach((name,tier)=>optionsList.add(new Option(plan.label+(plan.service==='host'?' hosting':'')+' · '+name,key+':'+tier)))
+ plan.names.forEach((name,tier)=>!plan.disabled?.[tier]&&optionsList.add(new Option(plan.label+(plan.service==='host'?' hosting':'')+' · '+name,key+':'+tier)))
 }
 for(const [key,name] of Object.entries(data.services))optionsList.add(new Option(name+' · Discuss scope',key))
 $('#basketDomain select').add(new Option('Transfer my domain','Transfer my domain'))

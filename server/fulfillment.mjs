@@ -48,7 +48,7 @@ async function runServiceJob(env,q,j,now){
     const original=extension?JSON.parse(j.original):cart
     const item=hostItem(original)
     if(!item||!['monthly','annual'].includes(original.term))return review('Check the hosting plan.')
-    term=original.term==='monthly'?1:12
+    term=original.term==='monthly'?1:12*(extension?1:original.prepaid||1)
     if(extension){
       j.restore=['Suspended','Restoring'].includes(j.access)
       if(j.access==='Suspending')return retry('Waiting for hosting status.',60000)
@@ -150,7 +150,7 @@ async function processServices(env,now){
   if(!channel||!enabledFor(env,channel))return
   const q=messageQuery(env)
   if(channel!=='preview'&&!payuSettings(env)?.verify)return
-  if(channel==='live'&&(env.PAYU_LIVE_ENABLED!=='true'||cartCatalog.examplePricing||await intakeMode(env,q)!=='live'))return
+  if(channel==='live'&&(env.PAYU_LIVE_ENABLED!=='true'||baseBook(env).examplePricing||await intakeMode(env,q)!=='live'))return
   await processOverdue(env,q,channel,now)
   await processRegistrations(env,q,channel,now)
   const {results}=await q(`SELECT id FROM service_jobs WHERE channel=? AND next_check<=?

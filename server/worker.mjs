@@ -10,12 +10,19 @@ export default {
   async scheduled(event,env) {
     const now=Date.now()
     if(!runtimeReady(env))return
+    env=await loadBusiness(env,now)
     // Resolve captures and service transitions before deciding which billing messages are current.
     try{
       await Promise.all([processMessages(env,now),reconcilePayments(env,now)
         .then(()=>processServices(env,now)).then(()=>processRenewals(env,Date.now()))])
       if(productionBuild){
         await operationSignal(env,'Scheduler',true)
+        if(env.RC_DAILY_READ==='true'&&env.RC_READS==='live'&&new Date(now).toISOString().slice(11,16)==='01:00'){
+          try{
+            const snapshot=await supplierRead(env,messageQuery(env),now,'live')
+            await operationSignal(env,'Supplier snapshot',snapshot.ok)
+          }catch{await operationSignal(env,'Supplier snapshot',false)}
+        }
         if(new Date(now).getUTCMinutes()===0)
           await env.DB.prepare('DELETE FROM journey_counts WHERE day<?').bind(renewalDay(now-90*86400000)).run()
       }
@@ -30,6 +37,7 @@ export default {
       if((path.startsWith('/api/')||path.startsWith('/follow-up/'))&&
         (!runtimeReady(env)||productionBuild&&new URL(request.url).origin!==env.PAYU_PUBLIC_ORIGIN))
         return fail('Service unavailable. Contact support.',503)
+      if(env.DB&&(path==='/assets/main.js'||path.startsWith('/api/partner/')))env=await loadBusiness(env,Date.now())
       if (path==='/api/payu/return' || path==='/api/payu/webhook')
         return await payuCallback(request,env,path.endsWith('/webhook'))
       if (path.startsWith('/follow-up/unsubscribe/')) return await emailStop(request,env)
@@ -56,7 +64,11 @@ export default {
       const found = Object.hasOwn(files, path)
       const [type, data] = files[found ? path : '/404.html']
       const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0))
-      const stream = new Response(bytes).body.pipeThrough(new DecompressionStream('gzip'))
+      let stream = new Response(bytes).body.pipeThrough(new DecompressionStream('gzip'))
+      if(path==='/assets/main.js'&&env.book?.revision){
+        const code=await new Response(stream).text()
+        stream=code.replace('/*PUBLIC_BOOK*/',()=> 'Object.assign(data.cart,'+JSON.stringify(env.book.public)+');')
+      }
       return new Response(request.method === 'HEAD' ? null : stream, {
         status: found && path !== '/404.html' ? 200 : 404,
         headers: {

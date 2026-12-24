@@ -11,11 +11,13 @@ function payuSettings(env) {
   return {channel,merchant,salt,origin,action:'https://'+host+'/_payment',
     verify:'https://'+(live?'info.payu.in':'test.payu.in')+'/merchant/postservice?form=2'}
 }
+const checkoutPaused=env=>['Staging','Maintenance'].includes(env.book?.mode)||productionBuild&&!fixtureBuild&&env.book?.mode!=='Open'
 async function checkoutSettings(request,env,q) {
+  if(checkoutPaused(env))return null
   const config=payuSettings(env)
   if (!config || (config.origin && new URL(request.url).origin!==config.origin)) return null
   if (config.channel==='live' && (await intakeMode(env,q)!=='live' || env.PAYU_LIVE_ENABLED!=='true' ||
-      !productionBuild || taxRate(env,config.channel)===null || cartCatalog.examplePricing)) return null
+      !productionBuild || taxRate(env,config.channel)===null || baseBook(env).examplePricing)) return null
   return config
 }
 const payuHash=async parts=>hex(await crypto.subtle.digest('SHA-512',enc(parts.join('|'))))

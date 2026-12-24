@@ -9,7 +9,9 @@
   const cash=n=>(n/100).toLocaleString('en-IN',{style:'currency',currency:'INR',minimumFractionDigits:n%100?2:0})
   const tabs={Overview:'LayoutDashboard',Orders:'ShoppingBag',Hosting:'Server',Domains:'Globe',Invoices:'ReceiptText',Payments:'Wallet',Renewals:'CalendarClock'}
   let demo=false,sampleApi,account,tab='Overview',ticket='',busy=false
-  const landing=new URLSearchParams(location.search).get('renewals')==='1'?'Renewals':'Overview'
+  const topic=new URLSearchParams(location.search).get('help')
+  const helpTopic=['start','hosting','domain','wordpress','email','ssl','billing','migration','security'].includes(topic)?topic:''
+  const landing=helpTopic?'Tickets':new URLSearchParams(location.search).get('renewals')==='1'?'Renewals':'Overview'
   tab=landing
     // Shared conversation controls. Authorisation and version checks live on the Worker.
   async function ticketView(node,send,role,selected='',services=[],sync=null){
@@ -594,6 +596,124 @@ function billingInputs(container,profile={},includeContact=true){
   for(const input of container.querySelectorAll('input'))input.value=profile[input.name]||''
 }
 
+  const businessDoc=o=>account.business?.docs.find(d=>d.lead===o.id)
+  const docNumber=o=>businessDoc(o)?'VH-'+String(businessDoc(o).number).padStart(6,'0'):o.invoice.number
+  function docDetails(o){
+    const doc=businessDoc(o)
+    if(!doc)return ''
+    const m=doc.merchant
+    return `<p>${esc([m.name,m.address,m.gst?'GSTIN '+m.gst:''].filter(Boolean).join(' · '))}</p>
+      <p>Payment receipt ${esc(o.invoice.number)} · ${day(doc.issued)}</p>
+      ${doc.entries.map(e=>'<p>'+esc(e.kind)+' #'+e.number+' · '+cash(e.amount)+' · '+day(e.recorded)+'</p>').join('')}`
+  }
+  function refundView(o){
+    const doc=businessDoc(o)
+    if(!doc)return ''
+    if(doc.state)return '<p>Refund · '+cash(doc.amount)+' · '+esc(doc.state)+'</p>'
+    const balance=o.total-doc.entries.reduce((n,e)=>n+e.amount,0)
+    return balance>0?`<details><summary>Request a refund</summary><form data-service="refund">
+      <div class="fields"><label>Amount · INR<input required name="amount" type="number" min="0.01" step="0.01" max="${balance/100}"></label>
+      <label>Reason<textarea required name="reason" minlength="5" maxlength="320"></textarea></label></div>
+      <label><input type="checkbox" required> I understand this request requires review. It does not cancel the service.</label>
+      <button class="btn outline">Submit for review</button></form></details>`:''
+  }
+  function serviceHealth(o,s){
+    if(!account.business)return ''
+    const days=Math.round((Date.parse(s.renewal)-Date.parse(dateKey(Date.now())))/86400000)
+    const managed=s.kind==='hosting'&&account.channel!=='preview'&&setupState(o,s,Date.now()).active&&o.setup?.state==='Completed'
+    return `<div class="vhStatus"><p>${Number.isFinite(days)?days<0?'Overdue by '+(-days)+' days':days+' days until renewal':'Renewal timing unconfirmed'}</p>
+      <p>Use the setup guide to check DNS and SSL. ${s.kind==='hosting'?'Manage email and backups in cPanel.':'Request DNS or nameserver changes below.'}</p>
+      <div class="actions"><a class="link" href="../help/#guide-${s.kind}">Troubleshooting</a><a class="link" href="../status/">Service updates</a></div>
+      ${managed?`<button type="button" class="link" data-usage>Check disk and bandwidth usage</button><p role="status" data-stats></p>
+      ${account.business.sso?`<details><summary>Sign in to cPanel</summary><form data-service="panel"><label>Confirm your Veehoster password<input type="password" name="password" autocomplete="current-password" required></label>
+      <button class="btn outline">Continue to cPanel</button></form></details>`:''}`:''}</div>`
+  }
+  function bindService(dialog,o){
+    const stats=dialog.querySelector('[data-usage]'),pdf=dialog.querySelector('[data-pdf]')
+    if(stats)stats.onclick=()=>run(async()=>{
+      const {usage}=await api('client-service',{id:o.id,action:'usage'})
+      dialog.querySelector('[data-stats]').textContent=usage.map(r=>r.name+' · '+r.value+(r.limit?' / '+r.limit:'')).join(' · ')||'Usage unavailable.'
+    })
+    if(pdf)pdf.onclick=()=>run(()=>downloadInvoice(o))
+    for(const f of dialog.querySelectorAll('[data-service]'))f.onsubmit=e=>{
+      e.preventDefault()
+      run(async()=>{
+        if(f.dataset.service==='panel'){
+          const password=f.elements.password.value
+          f.reset()
+          const {url}=await api('client-service',{id:o.id,action:'panel',password})
+          location.assign(url)
+          return
+        }
+        await api('client-refund',{id:o.id,amount:Math.round(Number(f.elements.amount.value)*100),reason:f.elements.reason.value.trim(),confirm:true})
+        await refresh('',o.id,'order','Refund request received for review.')
+      })
+    }
+  }
+
+  // Render local currency and Unicode names with the site's own font, without a remote print service.
+  async function downloadInvoice(o){
+    await document.fonts.ready
+    const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')
+    canvas.width=1240;canvas.height=1754
+    const family=getComputedStyle(root).fontFamily
+    const blocks=document.createElement('template')
+    blocks.innerHTML=invoice(o)
+    const pages=[]
+    let y
+    function nextPage(){
+      ctx.fillStyle='#fff';ctx.fillRect(0,0,1240,1754)
+      ctx.fillStyle='#084cc1';ctx.fillRect(0,0,1240,16)
+      ctx.font='700 49px '+family;ctx.fillText('Veehoster',92,128)
+      ctx.font='27px '+family;ctx.fillText('Invoice and receipt',865,125)
+      ctx.fillStyle='#233451';ctx.font='23px '+family
+      ctx.fillText(docNumber(o)+'   /   '+(pages.length+1),92,1675)
+      y=220
+    }
+    const save=()=>pages.push(Uint8Array.from(atob(canvas.toDataURL('image/jpeg',.95).split(',')[1]),c=>c.charCodeAt(0)))
+    nextPage()
+    for(const el of blocks.content.querySelectorAll('h3,p,li')){
+      const heading=el.tagName==='H3'
+      const line=text=>{
+        if(y>1580){save();nextPage()}
+        ctx.fillStyle=heading?'#084cc1':'#172943';ctx.font=(heading?'700 35px ':'29px ')+family
+        if(text)ctx.fillText(text,92,y,1056)
+        y+=text?48:0
+      }
+      line('')
+      let row=''
+      for(const part of el.textContent.trim().split(/\s+/)){
+        if(ctx.measureText(row+' '+part).width>1056){line(row);row=''}
+        row+=(row?' ':'')+part
+      }
+      line(row);y+=17
+    }
+    save()
+    const chunks=[],offsets=[0],encoder=new TextEncoder()
+    let pos=0
+    const write=value=>{const bytes=typeof value==='string'?encoder.encode(value):value;chunks.push(bytes);pos+=bytes.length}
+    const object=(id,desc,bytes)=>{
+      offsets[id]=pos
+      write(id+' 0 obj\n<< '+desc+(bytes?' /Length '+bytes.length:'')+' >>\n')
+      if(bytes){write('stream\n');write(bytes);write('\nendstream\n')}
+      write('endobj\n')
+    }
+    write('%PDF-1.4\n')
+    object(1,'/Type /Catalog /Pages 2 0 R')
+    object(2,'/Type /Pages /Count '+pages.length+' /Kids ['+pages.map((_,i)=>(3+i*3)+' 0 R').join(' ')+']')
+    pages.forEach((bytes,i)=>{
+      const id=3+i*3
+      object(id,`/Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /I ${id+1} 0 R >> >> /Contents ${id+2} 0 R`)
+      object(id+1,'/Type /XObject /Subtype /Image /Width 1240 /Height 1754 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode',bytes)
+      object(id+2,'',encoder.encode('q 595 0 0 842 0 0 cm /I Do Q'))
+    })
+    const start=pos
+    write('xref\n0 '+offsets.length+'\n0000000000 65535 f \n')
+    for(const n of offsets.slice(1))write(String(n).padStart(10,'0')+' 00000 n \n')
+    write('trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+start+'\n%%EOF\n')
+    download(docNumber(o)+'.pdf','application/pdf',new Blob(chunks))
+  }
+
   let ticketKey=''
   function clientTickets(){
     const services=account.orders.filter(o=>o.payment==='Paid'&&o.id.startsWith('O-')).flatMap(o=>o.services.map(s=>({
@@ -604,6 +724,7 @@ function billingInputs(container,profile={},includeContact=true){
         if(f){
           const a=f.elements.action
           if(Array.from(a.options).some(x=>x.value===s.actions[2]))a.value=s.actions[2]
+          if(helpTopic&&!f.elements.details.value)f.elements.details.value='Help with '+helpTopic+' · '
           f.elements.details.focus()
         }
       }
@@ -636,6 +757,7 @@ function billingInputs(container,profile={},includeContact=true){
             label+' · Renewal due '+day(s.renewal),o.id,s.kind)
       }
     }
+    for(const r of account.business?.incidents||[])add('Services','status:'+r.id,r.recorded,r.service+' · '+r.state+' · '+r.message)
     for(const {action,recorded} of events)add('Security',action+':'+recorded,recorded,
       action==='client-login'?'Account sign-in':action.replace(/^client-/,'').replaceAll('-',' '))
     return items.sort((a,b)=>b.when-a.when).slice(0,200)
@@ -947,7 +1069,7 @@ function billingInputs(container,profile={},includeContact=true){
     const due=renewals.filter(({s})=>s.bill&&s.bill.payment!=='Paid')
     if(tab==='Invoices')return (due.length?section('Renewal invoices',list(due,({o,s})=>row(o,s.kind,'ReceiptText',
       s.bill.id,s.hostname+' · '+day(s.renewal),badge(s.bill.payment,3),cash(s.bill.total)))):'')+section('Paid invoices',list(invoices,o=>row(o,'invoice','ReceiptText',
-      o.invoice.number,day(o.invoice.issued)+' · '+o.id,status(o),cash(o.total)),'Invoices appear after payment is confirmed.'))
+      docNumber(o),day(o.invoice.issued)+' · '+o.id,status(o),cash(o.total)),'Invoices appear after payment is confirmed.'))
     if(tab==='Payments')return section('Payment history',list(payments,({o,a})=>row(o,'order','Wallet',a.txn,
       day(a.created)+' · Attempt '+a.attempt,badge(a.state,a.state==='Paid'?4:0),cash(o.total)),'No payment attempts yet.'))
     if(tab==='Renewals')return section('Renewal schedule',`<p>Select a service to review your invoice, pay once with PayU or choose email and WhatsApp reminders. Dates use India time.</p>`+
@@ -1022,7 +1144,7 @@ function billingInputs(container,profile={},includeContact=true){
     download(o.id+'-'+s.kind+'.ics','text/calendar;charset=utf-8',lines.join('\r\n'))
   }
   function invoice(o){
-    return `<h3>Veehoster · ${esc(o.invoice.number)}</h3>
+    return `<h3>Veehoster · ${esc(docNumber(o))}</h3>${docDetails(o)}
       <p>${o.channel!=='live'?'Sample invoice · No live payment · ':''}${day(o.invoice.issued)} · Paid in INR</p>
       ${o.email?'<p>Billed to '+esc(o.name)+' · '+esc(o.email)+'</p>':''}<p>Order ${esc(o.id)}</p>
       <ul>${o.lines.map(line=>`<li>${esc(line)}</li>`).join('')}</ul>
@@ -1055,7 +1177,7 @@ function billingInputs(container,profile={},includeContact=true){
       <p>${({Pending:'Awaiting confirmation. Check the status before paying again.',Review:'Your payment needs review. Contact support with the order reference.',
         Paid:o.fulfillment==='Completed'?'Service setup completed.':'Payment confirmed. Follow the service setup details below.',
         Failed:'Payment failed. A retry keeps the same order reference.'})[o.payment]||''}</p>
-      ${setupView(o)}<div class="salesDetail"><b>Payment timeline</b>
+      ${refundView(o)}${setupView(o)}<div class="salesDetail"><b>Payment timeline</b>
       ${o.attempts.map(a=>`<p>${day(a.created)} · Attempt ${a.attempt} · ${esc(a.state)}<br>
       ${esc(a.txn)}${a.provider?' · '+esc(a.provider):''}</p>`).join('')}</div>
       <div class="actions">${o.invoice?button('invoice','View invoice','ReceiptText','btn primary'):''}
@@ -1145,7 +1267,7 @@ function billingInputs(container,profile={},includeContact=true){
       <p>${s.renewal?'Renewal date · '+day(s.renewal):'Renewal date awaiting confirmation'}</p>
       <div class="actions">${button('order','View order','ShoppingBag')}${access}${!account.limited&&o.payment==='Paid'&&o.id.startsWith('O-')?setupButton(o.id+'-'+s.kind,'Setup guide'):''}</div>
       ${account.limited?'<p>Sign in to manage this service.</p>':o.payment!=='Paid'?'<p>Service controls become available after payment.</p>':`
-      ${setupView(extension)}${extension&&s.kind==='domain'?'':setupView(setup)}${billView(o,s)}
+      ${serviceHealth(o,s)}${setupView(extension)}${extension&&s.kind==='domain'?'':setupView(setup)}${billView(o,s)}
       <form id="remind"><div class="fields"><label>Reminder timing<select name="days">
       ${[0,1,7,14,30,60].map(n=>`<option value="${n}" ${n===s.notice?'selected':''}>${n?n+' day'+(n===1?'':'s')+' before':'Off'}</option>`).join('')}
       </select></label></div>${channelOptions(s)}<div class="actions"><button class="btn outline">${ico('Bell')} Save reminder</button>
@@ -1169,11 +1291,12 @@ function billingInputs(container,profile={},includeContact=true){
       <button id="salesClose" aria-label="Close">${ico('X')}</button></div><div id="salesForm">
       <p role="status">${esc(message)}</p>
       ${s?serviceView(o,s):view==='invoice'?invoice(o)+`<div class="actions">
-        ${button('download','Download invoice','FileDown','btn primary')}${button('order','View order','ShoppingBag')}</div>`:orderView(o)}
+        <button type="button" class="btn outline" data-pdf>Download PDF</button>${button('download','Download invoice','FileDown','btn primary')}${button('order','View order','ShoppingBag')}</div>`:orderView(o)}
       <div class="portalError" role="alert"></div></div>`
     $('#salesClose').onclick=()=>dialog.close()
     if(!dialog.open)dialog.showModal()
     dialog.scrollTop=0
+    bindService(dialog,o)
     dialog.querySelectorAll('[data-do]').forEach(b=>b.onclick=()=>{
       const action=b.dataset.do
       if(action==='demoOverdue'&&demo)run(async()=>{
@@ -1184,8 +1307,8 @@ function billingInputs(container,profile={},includeContact=true){
         await api('demo-host',{id:o.id})
         await refresh('',o.id,'order','Payment confirmed. Your sample cPanel account is ready.')
       })
-      else if(action==='download')download(o.invoice.number+'.html','text/html;charset=utf-8',
-        `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(o.invoice.number)}</title><body>${invoice(o)}</body></html>`)
+      else if(action==='download')download(docNumber(o)+'.html','text/html;charset=utf-8',
+        `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(docNumber(o))}</title><body>${invoice(o)}</body></html>`)
       else if(action==='billDownload')download(s.bill.id+'.html','text/html;charset=utf-8',
         `<!doctype html><html lang="en"><meta charset="utf-8"><title>Veehoster · ${esc(s.bill.id)}</title><body><h2>Veehoster</h2>${billSummary(o,s)}</body></html>`)
       else if(action==='Paid'||action==='Failed')run(()=>renew(o,s,action))
@@ -1205,7 +1328,7 @@ function billingInputs(container,profile={},includeContact=true){
       })
       else show(o,action)
     })
-    dialog.querySelectorAll('form').forEach(form=>form.onsubmit=e=>{
+    dialog.querySelectorAll('form:not([data-service])').forEach(form=>form.onsubmit=e=>{
       e.preventDefault()
       if(form.id==='demoRegistration'&&demo)return run(async()=>{
         await api('demo-register',{id:o.id,approved:true})

@@ -77,6 +77,7 @@ export async function handle(request, env, ctx) {
   const db = env.DB,
     q = (sql, ...args) => db.prepare(sql).bind(...args),
     now = Date.now()
+  if(['public-service','partner-click','help-vote'].includes(op))return publicDesk(op,request,env,q,now,data)
   if(op==='journey')return journeyCount(request,env,q,now,data)
   if(op.startsWith('demo-'))return productionBuild?fail('Unknown action.',404):demoSession(op,request,data,env,q,now)
   if(op==='account-code')return requestCode(request,env,q,now,data,ctx)
@@ -186,6 +187,8 @@ export async function handle(request, env, ctx) {
   if (op==='crm' || op.startsWith('crm-')) {
     if(viewer&&grant&&['Owner','Admin','Support'].includes(grant.role)&&['crm-ticket','crm-tickets'].includes(op))
       return ticketDesk(op,request,env,q,now,data,{...grant,id:viewer.id})
+    if(viewer&&grant?.role==='Owner'&&op==='crm-business')return businessDesk(request,env,q,now,data,viewer)
+    if(viewer&&grant?.role==='Owner'&&op==='crm-finance')return financeDesk(request,env,q,now,data,viewer)
     if(viewer&&grant?.role==='Owner'&&op==='crm-operations')return operations(request,env,q,now,data,viewer)
     if(viewer&&grant&&grant.role!=='Owner')return staffDesk(op,data,q,now,env,viewer,grant)
     const hosted = !productionBuild && !viewer && !env.OWNER_PARTNER_ID && await hostedSalesOwner(request)
@@ -198,6 +201,7 @@ export async function handle(request, env, ctx) {
   }
   if (!viewer)
     return op === 'dashboard' ? reply({ user: null }) : fail('Your session ended. Sign in again.', 401)
+  if(op==='partner-links')return partnerLinks(request,env,q,now,data,viewer)
   const owner = viewer.id === env.OWNER_PARTNER_ID
   if (op === 'inbox' || op === 'triage') {
     if (!owner) return fail('Owner access required.',403)

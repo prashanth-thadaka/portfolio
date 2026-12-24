@@ -18,9 +18,9 @@ async function operationSignal(env,area,ok){
 function readiness(env,now,health){
   const recent=health.some(r=>r.area==='Scheduler'&&r.ok&&r.recorded>now-600000)
   return {
-    Pricing:!cartCatalog.examplePricing&&taxRate(env,'live')!==null,
+    Pricing:!baseBook(env).examplePricing&&taxRate(env,'live')!==null,
     PayU:payuSettings(env)?.channel==='live',
-    ResellerClub:env.RC_MODE==='live'&&!!(env.RC_LIVE_USER_ID&&env.RC_LIVE_API_KEY&&env.RC_PRICES_INR),
+    ResellerClub:env.RC_MODE==='live'&&!!(env.RC_LIVE_USER_ID&&env.RC_LIVE_API_KEY&&(env.book?.rates?Object.keys(env.book.rates).length:env.RC_PRICES_INR)),
     Hosting:env.SERVICE_AUTOMATION==='live'&&!!whmSettings(env,'live',{key:'shared',tier:0}),
     Email:!!env.AUTH_RESEND_KEY&&!!identityEmail(env.AUTH_FROM,'live'),
     WhatsApp:env.MESSAGING_MODE==='live'&&env.WA_TEMPLATES_APPROVED==='true',
@@ -75,5 +75,5 @@ async function operations(request,env,q,now,data,viewer){
   const audit=await all('SELECT action,reference,recorded,substr(actor,-5) actor FROM access_events ORDER BY recorded DESC LIMIT 30')
   return reply({channel,checks,health,costs,jobs,tickets,customers,renewals,audit,events,
     analytics:env.VH_ANALYTICS==='true',reviews:await all('SELECT item,evidence,recorded FROM launch_reviews'),
-    paymentsEnabled:!!(productionBuild&&env.PAYU_LIVE_ENABLED==='true'&&checks.Pricing&&checks.PayU&&await intakeMode(env,q)==='live')})
+    paymentsEnabled:!!(productionBuild&&env.book?.mode==='Open'&&env.PAYU_LIVE_ENABLED==='true'&&checks.Pricing&&checks.PayU&&await intakeMode(env,q)==='live')})
 }

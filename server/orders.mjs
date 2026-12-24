@@ -1,6 +1,6 @@
 // The first invoice is a one-time INR payment. No quote-only lines or sample rates in live mode.
 async function payableCart(input,env,channel) {
-  const result=cartEstimate(cartCatalog,input,channel==='preview')
+  const result=cartEstimate(baseBook(env),input,channel==='preview')
   if (!result || result.lines.some(line=>line.price===null) || result.first<=0) return null
   const r=input.registration
   if (r && (r.channel!==channel || !await currentDomain(registrar(env,channel==='live'?'live':'test'),r)))return null
@@ -58,6 +58,11 @@ async function startOrder(request,env,q,now,data,ticketHash) {
     const {domain,channel,price,renewal,years}=cart.registration
     snapshot.registration={domain,channel,price,renewal,years}
   }
+  if(cart.prepaid)snapshot.prepaid=cart.prepaid
+  if(env.book?.merchant){
+    const {name,address,gst,tax}=env.book.merchant
+    snapshot.merchant={name,address,gst,tax}
+  }
   const statements=[
     q(`INSERT INTO inquiries(id,name,email,service,priority,brief,consent_at,mode)
       VALUES(?,?,?,?,'Normal',?,?,?)`,id,name,addr,service,brief,now,channel==='live'?'live':'test'),
@@ -66,6 +71,22 @@ async function startOrder(request,env,q,now,data,ticketHash) {
     q('INSERT INTO payment_attempts(txn,lead,attempt,created) VALUES(?,?,1,?)',txnId(),id,now),
     ...hostingJob(env,q,id,channel,cart,host,now)
   ]
+  const costs=cart.items.map(({key,tier})=>{
+    if(key==='domains'&&cart.registration){
+      const r=cart.registration,x=env.book?.costs['domain:'+r.domain.split('.').slice(1).join('.')]
+      return x?.cost&&x.renewalCost?x.cost+(r.years-1)*x.renewalCost:null
+    }
+    const product=env.book?.costs[key+':'+tier]
+    return cart.term==='monthly'?product?.monthlyCost:product?.cost*(baseBook(env).plans[key]?.service==='host'?cart.prepaid||1:1)
+  })
+  if(costs.every(n=>n>0))
+    statements.push(q('INSERT INTO order_costs VALUES(?,?,?)',id,Math.round(costs.reduce((a,b)=>a+b,0)*100),now))
+  if(/^VH-[A-F0-9]{12}$/.test(data.referrer||'')&&typeof data.referrer==='string'){
+    statements.push(q(`INSERT OR IGNORE INTO referred_orders(lead,partner,buyer,commission,recorded)
+      SELECT ?,id,?,?,? FROM partners WHERE id=? AND lower(email)<>? AND NOT EXISTS
+      (SELECT 1 FROM shop_orders o JOIN inquiries i ON i.id=o.id WHERE i.email=? AND o.channel=? AND o.payment='Paid')`,
+      id,await digest(channel+':'+addr),commission(prices.net),now,data.referrer,addr,addr,channel))
+  }
   if(account){
     statements.push(q(`INSERT INTO order_billing(lead,account,billing,prices,created,selection)
       VALUES(?,?,?,?,?,?)`,id,account.id,JSON.stringify(billing||{name,phone}),JSON.stringify(prices),now,await selectionKey(cart,host)))
@@ -123,6 +144,7 @@ async function customerOrders(op,request,env,q,now,data) {
     return orderResponse(config,await lastOrder(q,id))
   }
   if(op==='order-retry' && (o.channel!=='live'||authorized) && o.payment==='Failed' && o.attempt<4 && await checkoutSettings(request,env,q)){
+    if(await q("SELECT 1 FROM ledger_entries WHERE lead=? AND kind='Partial'",o.id).first())return fail('A partial payment is on record. Contact billing before paying.',409)
     const estimate=await payableCart(JSON.parse(o.cart),env,o.channel)
     if(o.channel==='live'){
       const billing=await q('SELECT prices FROM order_billing WHERE lead=?',o.id).first()
@@ -194,7 +216,7 @@ function taxRate(env,channel){
 function breakdown(estimate,rate,cart){
   const total=Math.round(estimate.first*100)
   const net=Math.round(total*10000/(10000+rate))
-  return {total,net,rate,tax:total-net,setup:0,term:cart.term,renewal:estimate.subtotal*100,
+  return {total,net,rate,tax:total-net,setup:0,term:cart.term,renewal:estimate.recurring*100,
     domainRenewal:(cart.registration?.renewal||0)*100}
 }
 function cartHost(cart,host){
@@ -204,7 +226,7 @@ function cartHost(cart,host){
   return parsed?.valid&&parsed.name===name&&!name.startsWith('xn--')&&(!host||host===name)?name:null
 }
 async function selectionKey(cart,host){
-  return digest(JSON.stringify([cart.term,cart.items.map(i=>[i.key,i.tier]).sort(),host,cart.registration?.years]))
+  return digest(JSON.stringify([cart.term,cart.items.map(i=>[i.key,i.tier]).sort(),host,cart.registration?.years,...cart.prepaid>1?[cart.prepaid]:[]]))
 }
 async function checkoutOptions(request,env,q,now,data){
   const config=await checkoutSettings(request,env,q)
@@ -214,7 +236,7 @@ async function checkoutOptions(request,env,q,now,data){
   const result={channel,requireLogin:channel==='live'||env.VH_REQUIRE_ACCOUNT==='true'}
   if(account)result.profile=await profileFor(q,account)
   if(!data.cart)return reply(result)
-  const estimate=cartEstimate(cartCatalog,data.cart,channel==='preview')
+  const estimate=cartEstimate(baseBook(env),data.cart,channel==='preview')
   const host=cartHost(data.cart,data.hostingDomain)
   if(!estimate||estimate.lines.some(l=>l.price===null)||host===null)return fail('Review your cart first.')
   result.prices=breakdown(estimate,taxRate(env,channel),data.cart)

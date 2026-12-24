@@ -610,6 +610,11 @@ async function cartJourneys(){
         await open('pricing/')
         hit('.tier.chosen [data-cart-plan]')
         assert(!get('#payCart').hidden,'checkout missing')
+        if(!get('#termYears').hidden){
+          hit('[data-prepaid="2"]')
+          assert(get('#cartBill').textContent.includes('2 years hosting'),'hosting term')
+          hit('[data-prepaid="1"]')
+        }
         hit('.vhCompare summary')
         hit('[data-fit=wordpress]')
         change('.vhCompare input','3','input')

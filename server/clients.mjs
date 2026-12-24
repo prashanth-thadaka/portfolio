@@ -1,5 +1,5 @@
 // Client sessions never confer partner or CRM rights. An order ticket cannot unlock an email account.
-const serviceActions={hosting:['Renew hosting','Change plan','Hosting support','Website migration','WordPress assistance','Business email setup','SSL assistance','DNS assistance'],domain:['Renew domain','Change nameservers','Domain support']}
+const serviceActions={hosting:['Renew hosting','Change plan','Hosting support','Website migration','WordPress assistance','Business email setup','SSL assistance','DNS assistance','Upgrade hosting','Downgrade hosting','DNS changes','Email accounts','Backup request','Restore request','Cancel hosting'],domain:['Renew domain','Change nameservers','Domain support','DNS changes','Cancel renewal']}
 function clientChannel(env){
   const mode=env.PAYU_MODE||'preview'
   return (env.HUB_LIVE==='true'?mode==='live':['preview','sandbox'].includes(mode))?mode:null
@@ -136,6 +136,8 @@ async function clientApi(op,request,env,q,now,data){
   if(account instanceof Response)return account
   const proof=!account && typeof data.ticket==='string' && /^[a-f0-9]{64}$/.test(data.ticket)?await digest(data.ticket):''
   if(!account && (!proof||productionBuild))return fail('Sign in to see your orders.',401)
+  if(account&&op==='client-refund')return refundRequest(request,env,q,now,data,account)
+  if(account&&op==='client-service')return serviceDesk(request,env,q,now,data,account)
   if(account&&op==='client-factor')return factorSettings(request,env,q,now,account,data)
   if(account&&op==='client-inbox')return inboxSettings(request,q,now,account,data)
   if(account&&['client-ticket','client-tickets'].includes(op))
@@ -169,7 +171,7 @@ async function clientApi(op,request,env,q,now,data){
     if(order.setup)delete order.setup.username
     for(const a of order.attempts)delete a.provider
   }
-  if(op==='client-dashboard')return reply({orders,channel,...account?{profile:await profileFor(q,account),inbox:await inboxState(q,account,env),targets:setupTargets(env,channel)}:{},limited:!account,panel:account?panelOrigin(env):''})
+  if(op==='client-dashboard')return reply({orders,channel,...account?{business:{...await clientBusiness(q,account,channel),sso:env.CLIENT_SSO===channel&&!!panelOrigin(env)}}:{},...account?{profile:await profileFor(q,account),inbox:await inboxState(q,account,env),targets:setupTargets(env,channel)}:{},limited:!account,panel:account?panelOrigin(env):''})
   if(!account)return fail('Sign in to manage your services.',403)
   const order=orders.find(o=>o.id===data.id)
   if(!order)return fail('Order unavailable.',404)

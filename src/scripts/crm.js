@@ -11,6 +11,10 @@ function salesDesk(snapshot, request, current) {
     tabs.Tickets='MessageCircle'
     headings.Tickets='Support tickets'
     if(role==='Owner'){
+      tabs.Business='ChartColumn'
+      headings.Business='Business settings'
+      tabs.Finance='BadgeIndianRupee'
+      headings.Finance='Finance'
       tabs.Operations='ChartColumn'
       headings.Operations='Operations & launch'
     }
@@ -376,12 +380,14 @@ function salesDesk(snapshot, request, current) {
     })
     $('#deskTitle').textContent=headings[tab]
     $('#deskSub').textContent=day(focusDay)+' · India time'+(snapshot.example?' · Sample data':live?'':' · Private preview')
-    for(const selector of ['#salesFilterToggle','#salesFilters'])$(selector).hidden=['Home','Billing','Tickets','Operations'].includes(tab)||role==='Billing'
-    $('#salesAdd').hidden=['Billing','Operations','Tickets'].includes(tab)||!canSell
+    for(const selector of ['#salesFilterToggle','#salesFilters'])$(selector).hidden=['Home','Billing','Tickets','Operations','Business','Finance'].includes(tab)||role==='Billing'
+    $('#salesAdd').hidden=['Billing','Operations','Tickets','Business','Finance'].includes(tab)||!canSell
     bindSales()
-    if(tab==='Tickets'||tab==='Operations'){
+    if(['Tickets','Operations','Business','Finance'].includes(tab)){
       $('#salesMain').innerHTML='<div id="deskTools" class="vhTools" aria-live="polite"></div>'
       const node=$('#deskTools')
+      if(tab==='Business')return businessView(node)
+      if(tab==='Finance')return financeView(node)
       return tab==='Tickets'?ticketView(node,request,role):operationsView(node)
     }
     if(role==='Support'){

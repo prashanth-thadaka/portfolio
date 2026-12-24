@@ -28,3 +28,29 @@
 }
 #checkoutView .vhAmount {position:sticky;top:0;z-index:2;background:white;padding:10px 0;display:block}
 @media (max-height:480px){#checkoutView .vhAmount{position:static}}
+.vhGuides {max-width:920px;margin:auto;overflow-wrap:anywhere;
+  article,details {padding:20px 0;border-bottom:1px solid var(--rule)}
+  summary {cursor:pointer;font-weight:600;color:var(--navy)}
+  small {display:block;color:var(--blue);margin-bottom:6px}
+  p {margin:12px 0}
+  input {display:block;width:100%;border:1px solid var(--rule);border-radius:12px;padding:14px;margin:8px 0;color:var(--navy);font:inherit}
+  .actions {flex-wrap:wrap;gap:16px}
+  details {scroll-margin-top:110px}
+}
+.vhTools form[data-op] {padding:12px 0;
+  input[type=checkbox]{width:auto;justify-self:start}
+  .fields {margin-bottom:12px}
+}
+.vhTools .salesColumns>div {min-width:0}
+#termYears {padding:10px 0}
+@media(max-width:740px) and (min-height:500px){
+  #cartNext {position:sticky;bottom:0;z-index:2}
+}
+#basketView #cartSetup {grid-template-columns:minmax(0,1fr)}
+#basketView .vhCompare {
+  label {display:grid;min-width:0;gap:6px;margin-block:10px}
+  select,input {width:100%;max-width:100%;min-width:0}
+  .picker {width:100%}
+}
+#termYears .picks {display:flex;flex-wrap:wrap;max-width:100%;width:100%;gap:4px}
+#termYears .picks button {flex:1;min-width:0;padding-inline:4px;white-space:normal}

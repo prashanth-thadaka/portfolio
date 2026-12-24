@@ -4,7 +4,7 @@ const renewalWindow=`FROM client_services s JOIN shop_orders o ON o.id=s.lead
   JOIN inquiries i ON i.id=o.id LEFT JOIN domain_registrations d ON d.lead=s.lead`
 async function issueRenewals(env,q,now,email=''){
   const channel=clientChannel(env)
-  if(!channel || channel==='live' && (cartCatalog.examplePricing || env.RENEWALS_ENABLED!=='true'))return
+  if(!channel || channel==='live' && (baseBook(env).examplePricing || env.RENEWALS_ENABLED!=='true'))return
   const {results}=await q(`SELECT s.*,o.cart ${renewalWindow}
     WHERE o.channel=? AND o.payment='Paid' AND s.renewal BETWEEN ? AND ?
     AND (s.kind='hosting' OR d.state=?) AND s.hostname<>''
@@ -17,7 +17,8 @@ async function issueRenewals(env,q,now,email=''){
     if(s.kind==='hosting'){
       const item=cart.items.find(i=>cartCatalog.plans[i.key]?.service==='host')
       if(!item)continue
-      amount=cartCatalog.plans[item.key][cart.term]?.[item.tier]
+      const plan=baseBook(env).plans[item.key]
+      amount=cart.term==='annual'?plan.renewal?.[item.tier]??plan.annual[item.tier]:plan.monthly[item.tier]
       term=cart.term==='annual'?'1 year':'1 month'
     }else{
       const config=registrar(env,channel==='live'?'live':'test')
@@ -59,6 +60,8 @@ async function payRenewal(request,env,q,now,data,order,service){
       await applyPayment(env,q,current,{state:data.outcome})
       return orderResponse(config,await lastOrder(q,id))
     }
+    if(await q("SELECT 1 FROM ledger_entries WHERE lead=? AND kind='Partial'",id).first())
+      return fail('A partial payment is on record. Contact billing before paying.',409)
     if(current.payment!=='Failed'||current.attempt>=4)return fail('Check your existing payment before trying again.',409)
     const [claim]=await env.DB.batch([
       q(`INSERT OR IGNORE INTO payment_attempts(txn,lead,attempt,created)
@@ -73,7 +76,8 @@ async function payRenewal(request,env,q,now,data,order,service){
   }else{
     if(data.attempt!==0 || data.outcome)return fail('Start a new payment from your invoice.',409)
     const line=service.kind+' renewal · '+b.hostname+' · '+b.term+' · '+cartINR(b.total/100)
-    const snapshot=JSON.stringify({items:[],invoiceLines:[line],renewalOf:order.id,due:b.due,kind:service.kind})
+    const {name,address,gst,tax}=env.book?.merchant||{}
+    const snapshot=JSON.stringify({merchant:{name,address,gst,tax},items:[],invoiceLines:[line],renewalOf:order.id,due:b.due,kind:service.kind})
     try{
       await env.DB.batch([
         q(`INSERT INTO inquiries(id,name,email,service,priority,brief,consent_at,mode)
@@ -85,6 +89,9 @@ async function payRenewal(request,env,q,now,data,order,service){
            SELECT ?,?,?,channel,phone,?,?,? FROM shop_orders WHERE id=?`,
           id,await digest(key()),await digest(snapshot),snapshot,b.total,now,order.id),
         q('INSERT INTO payment_attempts(txn,lead,attempt,created) VALUES(?,?,1,?)',txn,id,now),
+        q(`INSERT INTO order_billing(lead,account,billing,prices,created)
+          SELECT ?,account,billing,?,? FROM order_billing WHERE lead=?`,
+          id,JSON.stringify(breakdown({first:b.total/100,recurring:b.total/100},taxRate(env,order.channel)??0,{term:b.term})),now,order.id),
         ...extensionJob(env,q,b,order,service.kind,now)
       ])
     }catch{return fail('Refresh your invoice before starting another payment.',409)}
@@ -116,8 +123,8 @@ async function processRenewals(env,now){
   await issueRenewals(env,q,now)
   await q("UPDATE renewal_alerts SET state='Unknown',updated=? WHERE state='Sending' AND updated<?",now,now-900000).run()
   await q("UPDATE billing_alerts SET state='Unknown',updated=? WHERE state='Sending' AND updated<?",now,now-900000).run()
-  if(!contactHours(now))return
-  if(live && (env.RENEWALS_ENABLED!=='true'||!env.OWNER_PARTNER_ID||cartCatalog.examplePricing||
+  if(checkoutPaused(env)||!contactHours(now))return
+  if(live && (env.RENEWALS_ENABLED!=='true'||!env.OWNER_PARTNER_ID||baseBook(env).examplePricing||
     env.PAYU_LIVE_ENABLED!=='true'||payuSettings(env)?.origin!==env.FOLLOWUP_ORIGIN||
     !/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}$/i.test(env.FOLLOWUP_ORIGIN||'')||
     !await q('SELECT 1 FROM partners WHERE id=?',env.OWNER_PARTNER_ID).first()))return

@@ -1,6 +1,7 @@
 (()=>{
 'use strict'
 const data={"cart":{"examplePricing":true,"plans":{"shared":{"label":"Shared","service":"host","names":["Launch","Grow","Scale"],"monthly":[199,399,799],"annual":[1990,3990,7990],"features":[["1 website","5 GB","2 mailboxes"],["3 websites","15 GB","10 mailboxes"],["10 websites","40 GB","30 mailboxes"]]},"wordpress":{"label":"WordPress","service":"host","names":["Launch","Grow","Scale"],"monthly":[199,349,649],"annual":[1908,3348,6228],"features":[["1 WordPress site","15 GB SSD","2 mailboxes"],["3 WordPress sites","40 GB SSD","8 mailboxes"],["10 WordPress sites","100 GB SSD","20 mailboxes"]]},"business":{"label":"Business","service":"host","names":["Launch","Grow","Scale"],"monthly":[399,699,1199],"annual":[3828,6708,11508],"features":[["2 websites","40 GB SSD","10 mailboxes"],["8 websites","80 GB SSD","25 mailboxes"],["20 websites","160 GB SSD","50 mailboxes"]]},"reseller":{"label":"Agency","service":"host","names":["Launch","Grow","Scale"],"monthly":[699,1299,2199],"annual":[6708,12468,21108],"features":[["2 cPanel accounts","50 GB SSD","Managed setup"],["5 cPanel accounts","100 GB SSD","Managed setup"],["10 cPanel accounts","200 GB SSD","Managed setup"]]},"design":{"label":"Web Design","service":"web","names":["Launch","Business","Commerce"],"monthly":[1249,2499,4299],"annual":[11988,23988,41988]}},"extras":{"host":"Web Hosting","vps":"VPS & Cloud","email":"Email & Security","web":"Web Design","software":"Software Development","growth":"Digital Marketing","branding":"Branding & Creative","ai":"AI & Automation","domains":"Domains"},"topics":{"general":"General enquiry","domains":"Domain registration or transfer","host":"Web hosting","vps":"VPS & cloud","email":"Email & security","web":"Website development","software":"Software development","growth":"Digital marketing","branding":"Branding & creative","ai":"AI & automation","edu":"EduWebs · Education","impact":"ImpactWebs · Nonprofits","partners":"Partnership","portfolio":"Project walkthrough","careers":"Career interest","registration":"New hosting account","access":"Account access help","support":"Existing customer support"}},"preview":true,"mail":"info@veehoster.com","wa":"919640469666","services":{"host":"Web Hosting","vps":"VPS & Cloud","email":"Email & Security","web":"Web Design","software":"Software Development","growth":"Digital Marketing","branding":"Branding & Creative","ai":"AI & Automation","domains":"Domains"},"advisor":{"paths":[{"title":"Build a website","icon":"PanelsTopLeft","need":"What should people do on your site?","choices":[["Enquire about one offer","web","A single page can explain the offer, show proof and lead visitors to one enquiry form."],["Explore services and book","web","Use up to six pages for services, examples and a booking or enquiry form."],["Browse products","web","Show up to 40 products with filters and product enquiries. Live checkout is scoped separately."]],"detail":"What do you already have?","details":[["Starting from scratch","Shortlist a domain and budget for registration and hosting separately."],["I own a domain","Keep your registration and confirm who can change DNS records before launch. Hosting is separate."],["I have a live website","Map old addresses to new pages and test forms and email before switching the site."]]},{"title":"Host or move a website","icon":"Server","need":"What are you hosting?","choices":[["New websites","host","Start with the capacity you need today. Check storage and mailbox limits before ordering."],["Moving from another host","host","Check the included transfer limit. Keep your old hosting active until the new site and email pass testing."],["WordPress hosting","host","Compare update coverage and storage. Confirm plugin compatibility before moving a live site."]],"detail":"How many sites need hosting?","details":[["One website","Check the size of your files, database and email together."],["2–3 websites","Check the combined storage across your sites and allow space for growth."],["4–10 websites","If clients need separate control panels, compare agency hosting too."],["More than 10","List the busiest sites and their storage needs to check capacity and account separation."]]},{"title":"Set up a domain or email","icon":"Globe","need":"What would you like to set up?","choices":[["A new domain name","domains","Compare a few short names. We’ll confirm availability, first-year cost and renewal fees with the registrar."],["A domain transfer","domains","Check the expiry date, transfer eligibility and who controls DNS before moving the registration.","transfer"],["Business email","email","Count people who need inboxes and shared addresses that only need forwarding."]],"detail":"What needs to keep working?","details":[["Nothing is live yet","Pick a recovery address outside the new domain before setup."],["An existing website","Record where the site points and test it after the DNS change."],["Existing mailboxes","Preserve mail routing records and test sending and receiving before retiring old mailboxes."]]},{"title":"Reach more customers","icon":"ChartNoAxesCombined","need":"Where do you need help?","choices":[["Local search","growth","Start with your service area, business listing and a page that makes it easy to call or book."],["Paid campaigns","growth","Test one audience and one offer on a dedicated page. Agree on ad spend separately from management fees."],["Brand identity","branding","Start with your logo and a small set of colours and type styles for the places customers see first."]],"detail":"How will you judge progress?","details":[["More calls","Give mobile visitors a visible call button and track qualified calls."],["More appointments","Use a short booking form and measure confirmed appointments."],["More orders","Follow customers from product view to completed order and check where they leave."]]},{"title":"Improve a business process","icon":"Workflow","need":"What slows your team down?","choices":[["Tracking work in spreadsheets","software","Start with one shared record, clear editing permissions and a list of pending tasks."],["Repeating manual tasks","ai","Choose a frequent, predictable task. Keep an approval step for exceptions and measure time saved."],["Running a resource-heavy app","vps","Collect peak memory, CPU and storage use before sizing the server and planning backups."]],"detail":"What will the first release involve?","details":[["One team","Choose one owner to test the first workflow with sample records."],["Several departments","Map handoffs and access rights with a representative from each team."],["Customers or partners","Define what each external user can see and test account access before rollout."]]}],"plans":{"design":[{"name":"Web Design · Launch","cost":"Example annual bill · ₹11,988","scope":"1 landing page · Responsive layout"},{"name":"Web Design · Business","cost":"Example annual bill · ₹23,988","scope":"Up to 6 pages · Responsive design"},{"name":"Web Design · Commerce","cost":"Example annual bill · ₹41,988","scope":"Up to 12 pages · Storefront design"}],"shared":[{"name":"Shared · Launch","cost":"Example annual bill · ₹1,990","scope":"1 website · 5 GB"},{"name":"Shared · Grow","cost":"Example annual bill · ₹3,990","scope":"3 websites · 15 GB"},{"name":"Shared · Scale","cost":"Example annual bill · ₹7,990","scope":"10 websites · 40 GB"}],"wordpress":[{"name":"WordPress · Launch","cost":"Example annual bill · ₹1,908","scope":"1 WordPress site · 15 GB SSD"},{"name":"WordPress · Grow","cost":"Example annual bill · ₹3,348","scope":"3 WordPress sites · 40 GB SSD"},{"name":"WordPress · Scale","cost":"Example annual bill · ₹6,228","scope":"10 WordPress sites · 100 GB SSD"}]}}}
+/*PUBLIC_BOOK*/
 const $=(s,d=document)=>d.querySelector(s),all=(s,d=document)=>Array.from(d.querySelectorAll(s))
 const on=(s,ev,fn,d=document)=>all(s,d).forEach(el=>el.addEventListener(ev,e=>fn(el,e)))
 const click=(s,fn,d)=>on(s,'click',fn,d)
@@ -10,7 +11,7 @@ const circle=(arr,active)=>arr.forEach((el,i)=>reveal(el,i===active))
 const money=n=>n.toLocaleString('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2})
 const optionsList=$('#cartOptions')
 for(const [key,plan] of Object.entries(data.cart.plans)){
- plan.names.forEach((name,tier)=>optionsList.add(new Option(plan.label+(plan.service==='host'?' hosting':'')+' · '+name,key+':'+tier)))
+ plan.names.forEach((name,tier)=>!plan.disabled?.[tier]&&optionsList.add(new Option(plan.label+(plan.service==='host'?' hosting':'')+' · '+name,key+':'+tier)))
 }
 for(const [key,name] of Object.entries(data.services))optionsList.add(new Option(name+' · Discuss scope',key))
 $('#basketDomain select').add(new Option('Transfer my domain','Transfer my domain'))
@@ -1238,9 +1239,12 @@ function validDomainRate(rate) {
   return Number.isSafeInteger(rate) && rate>0 && rate<=100000
 }
 function cartEstimate(catalog, cart, allowPreview = false) {
+  const prepaid=cart?.prepaid??1
+  const promotion=cart?.code&&catalog.promotion?.code===cart.code&&catalog.promotion.until>Date.now()?catalog.promotion:null
+  if (!Array.isArray(cart?.items)||![1,2,3].includes(prepaid)||prepaid>1&&(cart?.term!=='annual'||!cart.items?.some?.(i=>catalog.plans[i?.key]?.service==='host')))return null
   if (!cart || !Array.isArray(cart.items) || !cart.items.length || cart.items.length > 10 ||
       !['monthly','annual'].includes(cart.term) ||
-      (cart.code !== '' && !(allowPreview && catalog.examplePricing && cart.code === 'PREVIEW10'))) return null
+      (cart.code !== '' && !promotion && !(allowPreview && catalog.examplePricing && cart.code === 'PREVIEW10'))) return null
   const r=cart.registration
   if (r!==undefined && (!r || !['preview','sandbox','live'].includes(r.channel) ||
       typeof r.domain!=='string' || !/^[a-z0-9][a-z0-9-]{0,62}\.(?:co\.)?[a-z]{2,12}$/.test(r.domain) ||
@@ -1248,7 +1252,7 @@ function cartEstimate(catalog, cart, allowPreview = false) {
       !cart.items.some(item=>item?.key==='domains'))) return null
   const domainTotal=r?r.price+r.renewal*(r.years-1):0
   const seen = new Set(), lines = []
-  let subtotal = 0, monthly = 0
+  let subtotal = 0, monthly = 0, recurring=0
   for (const item of cart.items) {
     if (!item || typeof item.key !== 'string') return null
     const {key,tier} = item
@@ -1258,9 +1262,12 @@ function cartEstimate(catalog, cart, allowPreview = false) {
     seen.add(service)
     if (plan) {
       if (!Number.isInteger(tier) || tier < 0 || tier >= plan.names.length) return null
-      subtotal += plan[cart.term][tier]
+      if(plan.disabled?.[tier]||promotion&&plan.blockPromo?.[tier])return null
+      const years=service==='host'?prepaid:1
+      subtotal += plan[cart.term][tier]*years
+      recurring+=cart.term==='annual'?plan.renewal?.[tier]??plan.annual[tier]:plan.monthly[tier]
       monthly += plan.monthly[tier]
-      lines.push({service,label:plan.label+(service==='host'?' hosting':'')+' · '+plan.names[tier], price:plan[cart.term][tier]})
+      lines.push({service,label:plan.label+(service==='host'?' hosting':'')+' · '+plan.names[tier]+(years>1?' · '+years+' years':''), price:plan[cart.term][tier]*years})
     } else {
       if (tier !== undefined) return null
       if (r && service==='domains')
@@ -1270,9 +1277,9 @@ function cartEstimate(catalog, cart, allowPreview = false) {
     }
   }
   if (!subtotal && cart.code) return null
-  const discount = cart.code ? Math.round(subtotal*10)/100 : 0
+  const discount = cart.code ? Math.round(subtotal*(promotion?.percent||10))/100 : 0
   const first = subtotal-discount+domainTotal
-  const saving = cart.term==='annual' ? monthly*12-subtotal : 0
+  const saving = cart.term==='annual' ? prepaid>1?0:monthly*12-subtotal : 0
   const year = (cart.term==='annual' ? subtotal : subtotal*12)-discount+domainTotal
   const format = cartINR
   const summary = [
@@ -1284,12 +1291,12 @@ function cartEstimate(catalog, cart, allowPreview = false) {
     ...(subtotal ? [
       (catalog.examplePricing?'Example prices · ':'')+cart.term+' billing',
       ...(discount ? [cart.code+' · −'+format(discount)+' on first invoice'] : []),
-      'First invoice · '+format(first)+' · First year · '+format(year),
-      (r?'Next package invoice · ':'Next invoice at current rates · ')+format(subtotal)+' / '+(cart.term==='annual'?'year':'month'),
+      'First invoice · '+format(first)+(prepaid>1?' · Hosting prepaid for '+prepaid+' years':' · First year · '+format(year)),
+      (r?'Next package invoice · ':'Next invoice at current rates · ')+format(recurring)+' / '+(cart.term==='annual'?'year':'month'),
     ] : []),
     lines.some(l=>l.price===null)?'Unpriced items require confirmation before ordering.':'One-time payment including applicable taxes. Renewal prices are shown at current rates.',
   ].join('\n')
-  return {lines,domainTotal,subtotal,discount,first,saving,year,summary}
+  return {lines,domainTotal,subtotal,recurring,discount,first,saving,year,summary}
 }
 
 // Partner selection and the introduction use the same role.
@@ -1359,6 +1366,113 @@ if(spec){
   draw()
 }
 
+
+// Use the same checkout panel and native buttons as the existing catalogue.
+$('#cartBilling').insertAdjacentHTML('afterend',`<div id="termYears" hidden><small>Hosting term · prepaid, then renewed annually</small>
+  <div class="picks" role="group" aria-label="Hosting years">${[1,2,3].map(n=>`<button type="button" data-prepaid="${n}">${n} year${n>1?'s':''}</button>`).join('')}</div></div>`)
+click('[data-prepaid]',b=>{
+  cart.prepaid=Number(b.dataset.prepaid)
+  saveCart()
+  renderCart()
+})
+if(data.cart.promotion&&!$('#cartPromo'))$('#cartBill').insertAdjacentHTML('beforebegin',
+  '<details id="cartPromo"><summary>Promotion code</summary><div class="fields"><label>Code<input id="promoInput" maxlength="20"></label><button class="link" id="applyPromo" type="button">Apply code</button></div><p role="alert" id="promoError"></p></details>')
+const resource=$('#foot-faq')
+if(resource){
+  const root=resource.querySelector('a[href*="client-dashboard"]')?.getAttribute('href')?.split('client-dashboard')[0]??'/'
+  for(const [path,title] of [['help','Help centre'],['status','Service status'],['why-veehoster','Before you order']]){
+    const a=document.createElement('a')
+    a.href=root+path+'/'+(location.protocol==='file:'?'index.html':'')
+    a.textContent=title
+    resource.append(a)
+  }
+}
+const referralSlot='vee.partner.link'
+function readReferral(){
+  try{return sessionStorage.getItem(referralSlot)||''}catch{return ''}
+}
+const refCode=new URLSearchParams(location.search).get('ref')
+if(/^VH-[0-9A-F]{12}$/.test(refCode||'')&&!readReferral()){
+  try{
+    sessionStorage.setItem(referralSlot,refCode)
+    requestAPI('partner-click',{partner:refCode}).catch(()=>{})
+  }catch{}
+}
+if(readReferral()){
+  const message=document.createElement('p')
+  message.className='note'
+  message.textContent='Referred by '+readReferral()+' · Eligible purchases may earn a partner commission. '
+  const remove=document.createElement('button')
+  remove.className='link'
+  remove.textContent='Remove attribution'
+  remove.onclick=()=>{
+    sessionStorage.removeItem(referralSlot)
+    const url=new URL(location.href)
+    url.searchParams.delete('ref')
+    history.replaceState(null,'',url)
+    message.remove()
+  }
+  message.append(remove)
+  $('#cartNext').before(message)
+}
+if(data.cart.mode==='Maintenance'||data.cart.mode==='Staging'){
+  const info=document.createElement('p')
+  info.className='wrap note'
+  info.textContent='Checkout is paused. Existing services, support and order status remain available.'
+  $('main')?.prepend(info)
+}
+const helpQuery=$('#helpQuery')
+if(helpQuery){
+  const guides=all('[data-guide]')
+  helpQuery.oninput=()=>{
+    for(const el of guides)el.hidden=!el.textContent.toLowerCase().includes(helpQuery.value.trim().toLowerCase())
+    const count=guides.filter(el=>!el.hidden).length
+    $('#helpCount').textContent=count?count+' matching articles':'No matches. Try a shorter search or open a support ticket.'
+  }
+  const openGuide=()=>{
+    const guide=guides.find(e=>'#'+e.id===location.hash)
+    if(guide){helpQuery.value='';helpQuery.oninput();guide.open=true;guide.scrollIntoView();$('summary',guide).focus({preventScroll:true})}
+  }
+  helpQuery.oninput()
+  openGuide()
+  window.addEventListener('hashchange',openGuide)
+  click('[data-vote]',async b=>{
+    const area=b.parentElement,out=$('[role=status]',area)
+    for(const v of all('button',area))v.disabled=true
+    try{await requestAPI('help-vote',{article:b.closest('details').dataset.guide,helpful:b.dataset.vote==='yes'});out.textContent='Thanks for your feedback.'}
+    catch{out.textContent='Feedback unavailable.';for(const v of all('button',area))v.disabled=false}
+  })
+}
+const statusList=$('#serviceStatus'),proofList=$('#verifiedStories')
+if(statusList||proofList){
+  const add=(target,title,text)=>{
+    const row=document.createElement('article'),h=document.createElement('h3'),p=document.createElement('p')
+    h.textContent=title;p.textContent=text;row.append(h,p);target.append(row)
+  }
+  if(proofList){
+    const target=$('#publishedOffers')
+    for(const x of data.cart.offers||[])add(target,x.group+' · '+x.name,cartINR(x.annual)+' / year · Ask support to confirm availability before ordering.')
+    for(const [key,d] of Object.entries(data.cart.domains||{}))add(target,'.'+key,'Register '+cartINR(d.first)+' · Renew '+cartINR(d.renewal)+' · Transfer '+cartINR(d.transfer)+' subject to eligibility')
+    if(!target.children.length)target.textContent='Contact us to confirm product availability and current domain rates.'
+  }
+  requestAPI('public-service',{}).then(({services,events,stories})=>{
+    if(statusList){
+      statusList.replaceChildren()
+      for(const name of services){
+        const r=events.find(e=>e.service===name)
+        add(statusList,name+' · '+(r?.state||'Unconfirmed'),r?r.message+' · '+new Date(r.recorded).toLocaleString('en-IN'):'No operator update has been published.')
+      }
+      for(const r of events)add($('#serviceHistory'),r.service+' · '+r.state,new Date(r.recorded).toLocaleString('en-IN')+' · '+r.message)
+      if(!events.length)$('#serviceHistory').textContent='No reports have been published.'
+    }else{
+      proofList.replaceChildren()
+      if(data.cart.support)add(proofList,'Support availability',data.cart.support)
+      if(data.cart.activation)add(proofList,'Activation timing',data.cart.activation)
+      for(const s of stories)add(proofList,s.kind+' · '+s.title,s.body)
+      if(!proofList.children.length)proofList.textContent='Ask support to confirm current service hours, infrastructure and activation timing before placing an order.'
+    }
+  }).catch(()=>{(proofList||statusList).textContent='Updates are unavailable. Contact support for confirmation.'})
+}
 
 // No visitor identifiers. One event per stage per tab and only after an explicit choice.
 const metricsChoice='vh.metrics.choice'
@@ -1442,6 +1556,7 @@ compare.innerHTML=`<summary>Compare hosting and find a plan</summary>
   <div class="actions">${[['shared','Personal'],['wordpress','WordPress'],['business','Business'],['reseller','Agency']].map(([key,name])=>
     `<button class="link" type="button" data-fit="${key}">${name}</button>`).join('')}</div>
   <label>How many sites or client accounts?<input type="number" min="1" max="1000" value="1"></label>
+  <label>Workload<select id="trafficFit"><option>Typical website</option><option>Growing traffic</option><option>Busy store or peak traffic</option></select></label>
   <div role="status"></div>`
 $('#cartAdd').before(compare)
 const fitCount=$('input',compare)
@@ -1454,10 +1569,13 @@ function compareHosting(){
   fitCount.parentElement.firstChild.textContent=key==='reseller'?'Separate client accounts':'Number of websites'
   const n=Number(fitCount.value)
   if(!Number.isInteger(n)||n<1||n>1000){target.textContent='Enter a whole number between 1 and 1,000.';return}
-  const index=plan.features.findIndex(f=>parseInt(f[0],10)>=n)
+  const load=$('#trafficFit').selectedIndex
+  const index=plan.features.findIndex((f,i)=>i>=load&&!plan.disabled?.[i]&&parseInt(f[0],10)>=n)
   target.replaceChildren()
-  if(index<0)target.textContent='These plans are too small. Ask us to size a custom package.'
+  if(index<0)target.textContent='Ask us to size a custom package for this workload.'
+  else if(load)target.textContent='Use this as a starting point. Verify CPU, memory and peak traffic with support before ordering.'
   for(const [tier,name] of plan.names.entries()){
+    if(plan.disabled?.[tier])continue
     const item=document.createElement('div'),b=document.createElement('button')
     item.className='vhChoice'
     const details=plan.features[tier]
@@ -1480,6 +1598,7 @@ function compareHosting(){
 }
 compare.ontoggle=()=>{if(compare.open){journey('Plans');compareHosting()}}
 fitCount.oninput=compareHosting
+$('#trafficFit').onchange=compareHosting
 click('[data-fit]',b=>{fitKey=b.dataset.fit;compareHosting()})
 const extras=document.createElement('details')
 extras.className='vhCompare'
@@ -1529,7 +1648,7 @@ const formatINR=cartINR
 const emptyCart=()=>({items:[],term:'annual',code:'',domain:'',choice:2,planner:'',toolkit:'',guide:''})
 const itemService=item=>data.cart.plans[item.key]?.service || item.key
 const costOf=order=>cartEstimate(data.cart,order,data.preview)
-const cartSelection=()=>({items:cart.items,term:cart.term,code:cart.code,...(cart.registration?{registration:{...cart.registration}}:{})})
+const cartSelection=()=>({...cart.prepaid>1?{prepaid:cart.prepaid}:{},items:cart.items,term:cart.term,code:cart.code,...(cart.registration?{registration:{...cart.registration}}:{})})
 let cart=emptyCart(), activeCart=null, memoryOnly=false, hasBackup=false, resumed=false
 function readCart(){
   try {
@@ -1548,6 +1667,7 @@ function readCart(){
     cart=emptyCart()
     cart.items=value.items.map(({key,tier})=>tier===undefined?{key}:{key,tier})
     cart.term=value.term
+    cart.prepaid=value.prepaid||1
     resumed=value===backup
     if(!resumed){
       cart.plannerHost=value.plannerHost===true
@@ -1563,6 +1683,7 @@ function readCart(){
   }catch{memoryOnly=true}
 }
 function saveCart(){
+  if(cart.term!=='annual'||!cart.items.some(i=>itemService(i)==='host'&&i.tier!==undefined))cart.prepaid=1
   if(cart.choice!==1 || cart.registration?.domain!==cart.domain || !cart.items.some(i=>i.key==='domains'))
     delete cart.registration
   try{
@@ -1587,7 +1708,7 @@ function syncCart(){
 function putItem(item){
   const service=itemService(item)
   const index=cart.items.findIndex(i=>itemService(i)===service)
-  if(service==='host')cart.plannerHost=false
+  if(service==='host'){cart.plannerHost=false;cart.prepaid=1}
   if(cart.guideService===service){cart.guide='';cart.guideService=''}
   if(index<0)cart.items.push(item)
   else cart.items[index]=item
@@ -1595,6 +1716,7 @@ function putItem(item){
   return index>=0
 }
 function addProject(items,term,project={}){
+  if(items.some(i=>data.cart.plans[i.key]?.disabled?.[i.tier])){toast('This package is unavailable. Choose another plan.');return}
   const changed=cart.items.length && term && cart.term!==term
   let replaced=false
   for(const item of items)if(putItem(item))replaced=true
@@ -1624,10 +1746,13 @@ function row(label,price){
   return line
 }
 function renderCart(){
+  if(cart.code&&!costOf(cart)){cart.code='';saveCart()}
   const estimate=costOf(cart)
   const filled=!!estimate, priced=!!estimate?.subtotal
   $('#cartIntro').textContent=filled?'Review your services and choose how to continue.':'Start with a plan or add a service. You can ask for advice before choosing a package.'
   $('#cartBilling').hidden=!priced
+  $('#termYears').hidden=cart.term!=='annual'||!cart.items.some(i=>itemService(i)==='host'&&i.tier!==undefined)
+  all('[data-prepaid]').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.prepaid)===(cart.prepaid||1)))
   all('[data-cycle]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cycle===cart.term))
   const list=$('#basketItems')
   list.hidden=!filled
@@ -1653,11 +1778,11 @@ function renderCart(){
     }
     li.append(row(line.label,line.price===null?'Confirm price':formatINR(line.price)),remove)
     const plan=data.cart.plans[cart.items[index].key], next=cart.items[index].tier+1
-    if(plan&&plan.names[next]){
+    if(plan&&plan.names[next]&&!plan.disabled?.[next]){
       const upgrade=document.createElement('button')
       upgrade.className='link'
       upgrade.type='button'
-      upgrade.textContent='Upgrade to '+plan.names[next]+' · '+formatINR(plan[cart.term][next])
+      upgrade.textContent='Upgrade to '+plan.names[next]+' · '+formatINR(plan[cart.term][next]*(line.service==='host'?cart.prepaid||1:1))
       upgrade.onclick=()=>{
         cart.items[index].tier=next
         if(['host','web'].includes(line.service)){cart.planner='';cart.plannerHost=false}
@@ -1686,10 +1811,10 @@ function renderCart(){
   if(priced){
     bill.append(row('Package subtotal',formatINR(estimate.subtotal)))
     if(estimate.discount)bill.append(row('First invoice discount','−'+formatINR(estimate.discount)))
-    bill.append(row('First '+(cart.term==='monthly'?'month':'year')+(data.cart.examplePricing?' · Example':''),formatINR(estimate.first)))
+    bill.append(row((cart.prepaid>1?'Due today · '+cart.prepaid+' years hosting':'First '+(cart.term==='monthly'?'month':'year'))+(data.cart.examplePricing?' · Example':''),formatINR(estimate.first)))
     if(cart.term==='monthly')bill.append(row('Estimated first year',formatINR(estimate.year)))
     if(estimate.saving)bill.append(row('Annual saving vs monthly',formatINR(estimate.saving)))
-    bill.append(row((cart.registration?'Next package ':'Next ')+(cart.term==='monthly'?'month':'year')+' at current rates',formatINR(estimate.subtotal)))
+    bill.append(row((cart.registration?'Next package ':'Next ')+(cart.term==='monthly'?'month':'year')+' at current rates',formatINR(estimate.recurring)))
   }
   if($('#cartPromo')){
     $('#cartPromo').hidden=!priced
@@ -1700,12 +1825,13 @@ function renderCart(){
   checkoutProgress(basket,filled&&domain?1:0)
   if(compare.open)compareHosting()
   suggestExtras()
-  const payable=filled && cart.choice!==3 && estimate.lines.every(line=>line.price!==null)
+  const payable=!['Staging','Maintenance'].includes(data.cart.mode)&&filled && cart.choice!==3 && estimate.lines.every(line=>line.price!==null)
   $('#payCart').hidden=!payable || location.protocol==='file:'
   $('#requestList').className=$('#payCart').hidden?'btn primary':'link'
   $('#payCart small').textContent=payable?'Due today · '+formatINR(estimate.first):''
   $('#cartTerms').textContent=payable?'One-time payment. The total includes applicable taxes and the selected domain term. No automatic charges.':cart.registration?
     'The full registration term is included up front. Taxes, setup and unpriced services are separate. No reservation, payment or automatic renewal.':filled?'Domain fees, setup, taxes and unpriced services are separate. We’ll confirm renewal rates. Request confirmation for unpriced items.':''
+  if(payable)$('#cartTerms').textContent+=' '+(data.cart.activation||'Setup starts after verified payment and domain checks. Ask support for timing before ordering.')+' Request plan changes in your dashboard.'
   if(cart.choice===3)$('#cartTerms').textContent='Transfer requests need a registrar review. Enter the domain and send an enquiry to confirm transfer eligibility, price and renewal date. Keep your authorisation code private. No transfer or payment starts here.'
   $('#cartNext').hidden=$('#requestList').hidden=$('#cartKeep').hidden=!filled
   $('#cartForget').hidden=!hasBackup
@@ -1785,7 +1911,8 @@ function reflectDomain(){
   domainField.closest('label').hidden=cart.choice===2
   $('#domainCaption').textContent=cart.choice===0?'Existing domain':cart.choice===3?'Domain to transfer':'Preferred name'
   domainField.removeAttribute('aria-invalid')
-  $('#domainFeedback').textContent=''
+  const transfer=data.cart.domains?.[cart.domain.toLowerCase().split('.').slice(1).join('.')]?.transfer
+  $('#domainFeedback').textContent=cart.choice===3&&transfer?'Transfer estimate · '+formatINR(transfer)+' subject to review.':''
 }
 domainChoice.addEventListener('change',()=>{
   cart.choice=domainChoice.selectedIndex
@@ -1824,7 +1951,7 @@ click('[data-cycle]',b=>{
 click('#applyPromo',()=>{
   const code=cart.code?'':$('#promoInput').value.trim().toUpperCase()
   if((!cart.code&&!code)||!costOf({...cart,code})){
-    $('#promoError').textContent='Unknown code. Try PREVIEW10.'
+    $('#promoError').textContent=data.preview?'Unknown code. Try PREVIEW10.':'Code unavailable for this selection.'
     return
   }
   cart.code=code
@@ -1834,7 +1961,7 @@ click('#applyPromo',()=>{
 click('#cartKeep',()=>{
   try{
     const items=cart.items.map(({key,tier})=>({key,tier}))
-    localStorage.setItem(resumeKey,JSON.stringify({items,term:cart.term,code:'',until:Date.now()+604800000}))
+    localStorage.setItem(resumeKey,JSON.stringify({items,prepaid:cart.prepaid,term:cart.term,code:'',until:Date.now()+604800000}))
     hasBackup=true
     $('#cartKeep').textContent='Update saved cart'
     $('#cartForget').hidden=false
@@ -2131,7 +2258,7 @@ click('#reviewPayment',async()=>{
   $('#checkoutAmount').textContent='One-time total · '+formatINR(result.first)
   const lines=result.lines.map(line=>line.label+' · '+formatINR(line.price))
   if(result.discount)lines.push('Package discount · −'+formatINR(result.discount))
-  if(result.subtotal)lines.push('Next package invoice · '+formatINR(result.subtotal)+(cart.term==='annual'?' per year':' per month'))
+  if(result.subtotal)lines.push('Next package invoice · '+formatINR(result.recurring)+(cart.term==='annual'?' per year':' per month'))
   if(cart.registration)lines.push('Domain renewal · '+formatINR(cart.registration.renewal)+' per year after this term')
   lines.push('One-time payment. We verify payment and service details before setup.')
   if(note)lines.push('','Project notes',note)
@@ -2171,7 +2298,7 @@ click('#reviewPayment',async()=>{
       await readOrder({id:saved.id,ticket:saved.ticket})
       return
     }
-    if(cart.registration && cart.registration.channel!==channel || cart.code && channel!=='preview'){
+    if(cart.registration && cart.registration.channel!==channel || cart.code && channel!=='preview'&&cart.code!==data.cart.promotion?.code){
       mode.textContent='Check the domain again or remove the preview discount before continuing.'
       return
     }
@@ -2250,7 +2377,7 @@ checkoutForm.onsubmit=async event=>{
     }
     if(f.approveRegistration?.checked)order.registrationApproval={approved:true,proof}
     journey('Payment')
-    const response=await requestAPI('checkout',{...order,ticket,name:f.buyer.value.trim(),email:f.email.value.trim(),
+    const response=await requestAPI('checkout',{...order,ticket,referrer:readReferral(),name:f.buyer.value.trim(),email:f.email.value.trim(),
       phone:f.phone.value.trim(),consent:f.consent.checked})
     draftFields.clear()
     rememberOrder({ticket,stamp,id:response.id})
@@ -3061,7 +3188,16 @@ if ($('#toolkit')) {
 // The catalogue and the first view are generated from the same price list.
 const pricingRoot = $('.pricing')
 if (pricingRoot) {
-  const { plans, examplePricing } = JSON.parse($('#planData').textContent)
+  const { plans } = JSON.parse($('#planData').textContent)
+  const {examplePricing}=data.cart
+  if(!examplePricing){
+    $('.pricingHeading .eyebrow',pricingRoot).textContent='Plans & pricing · INR'
+    $('#rateNote span').textContent='Check the amount due today and renewal rates in your cart. Applicable taxes are included.'
+  }
+  for(const [key,group] of Object.entries(plans)){
+    const active=data.cart.plans[key]
+    if(active)for(const field of ['names','monthly','annual'])group[field]=active[field].slice(0,3)
+  }
   const cards = all('.tier', pricingRoot)
   const feedback = $('#rateFeedback')
   const currency = (n) =>
@@ -3170,6 +3306,11 @@ if (pricingRoot) {
       badge.textContent = 'Save ' + currency(difference)
       badge.hidden = !annual() || difference <= 0
       $('.invoice', card).textContent = invoice(i)
+      const planKey=$('[data-category][aria-pressed=true]')?.dataset.key||'design'
+      const currentPlan=data.cart.plans[planKey]
+      const buy=$('[data-cart-plan]',card)
+      buy.disabled=!!currentPlan?.disabled?.[i]
+      buy.title=buy.disabled?'Temporarily unavailable':annual()?'Annual renewal · '+currency(currentPlan.renewal?.[i]??group.annual[i]):'Monthly renewal · '+currency(group.monthly[i])
       $('[data-plan-enquiry] span', card).textContent = 'Enquire about ' + group.names[i]
       $('.tierSubtitle', card).textContent = design ? 'Website scope' : 'Plan resources'
       all('.tierMain li', card).forEach((el, j) => {

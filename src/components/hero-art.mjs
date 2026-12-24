@@ -421,6 +421,9 @@ function workspace(key) {
       'BookOpen',
       'Read a guide',
     ],
+    help: ['Help centre', ['Search articles', 'Check your setup', 'Open a ticket'], 'BookOpen', 'Find an answer'],
+    status: ['Service updates', ['Hosting', 'Domain services', 'Email and billing'], 'Activity', 'Incident history'],
+    assurance: ['Before you order', ['Review the price', 'Check renewal terms', 'Confirm activation'], 'ShieldCheck', 'Your checklist'],
     faq: [
       'Help centre',
       ['Where are my files?', 'Can I use my domain?', 'How do I migrate?'],

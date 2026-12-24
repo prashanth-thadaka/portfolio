@@ -9,7 +9,9 @@
   const cash=n=>(n/100).toLocaleString('en-IN',{style:'currency',currency:'INR',minimumFractionDigits:n%100?2:0})
   const tabs={Overview:'LayoutDashboard',Orders:'ShoppingBag',Hosting:'Server',Domains:'Globe',Invoices:'ReceiptText',Payments:'Wallet',Renewals:'CalendarClock'}
   let demo=false,sampleApi,account,tab='Overview',ticket='',busy=false
-  const landing=new URLSearchParams(location.search).get('renewals')==='1'?'Renewals':'Overview'
+  const topic=new URLSearchParams(location.search).get('help')
+  const helpTopic=['start','hosting','domain','wordpress','email','ssl','billing','migration','security'].includes(topic)?topic:''
+  const landing=helpTopic?'Tickets':new URLSearchParams(location.search).get('renewals')==='1'?'Renewals':'Overview'
   tab=landing
   /*WORKSPACE*/
   /*DEMO*/
@@ -86,7 +88,7 @@
     const due=renewals.filter(({s})=>s.bill&&s.bill.payment!=='Paid')
     if(tab==='Invoices')return (due.length?section('Renewal invoices',list(due,({o,s})=>row(o,s.kind,'ReceiptText',
       s.bill.id,s.hostname+' · '+day(s.renewal),badge(s.bill.payment,3),cash(s.bill.total)))):'')+section('Paid invoices',list(invoices,o=>row(o,'invoice','ReceiptText',
-      o.invoice.number,day(o.invoice.issued)+' · '+o.id,status(o),cash(o.total)),'Invoices appear after payment is confirmed.'))
+      docNumber(o),day(o.invoice.issued)+' · '+o.id,status(o),cash(o.total)),'Invoices appear after payment is confirmed.'))
     if(tab==='Payments')return section('Payment history',list(payments,({o,a})=>row(o,'order','Wallet',a.txn,
       day(a.created)+' · Attempt '+a.attempt,badge(a.state,a.state==='Paid'?4:0),cash(o.total)),'No payment attempts yet.'))
     if(tab==='Renewals')return section('Renewal schedule',`<p>Select a service to review your invoice, pay once with PayU or choose email and WhatsApp reminders. Dates use India time.</p>`+
@@ -161,7 +163,7 @@
     download(o.id+'-'+s.kind+'.ics','text/calendar;charset=utf-8',lines.join('\r\n'))
   }
   function invoice(o){
-    return `<h3>Veehoster · ${esc(o.invoice.number)}</h3>
+    return `<h3>Veehoster · ${esc(docNumber(o))}</h3>${docDetails(o)}
       <p>${o.channel!=='live'?'Sample invoice · No live payment · ':''}${day(o.invoice.issued)} · Paid in INR</p>
       ${o.email?'<p>Billed to '+esc(o.name)+' · '+esc(o.email)+'</p>':''}<p>Order ${esc(o.id)}</p>
       <ul>${o.lines.map(line=>`<li>${esc(line)}</li>`).join('')}</ul>
@@ -194,7 +196,7 @@
       <p>${({Pending:'Awaiting confirmation. Check the status before paying again.',Review:'Your payment needs review. Contact support with the order reference.',
         Paid:o.fulfillment==='Completed'?'Service setup completed.':'Payment confirmed. Follow the service setup details below.',
         Failed:'Payment failed. A retry keeps the same order reference.'})[o.payment]||''}</p>
-      ${setupView(o)}<div class="salesDetail"><b>Payment timeline</b>
+      ${refundView(o)}${setupView(o)}<div class="salesDetail"><b>Payment timeline</b>
       ${o.attempts.map(a=>`<p>${day(a.created)} · Attempt ${a.attempt} · ${esc(a.state)}<br>
       ${esc(a.txn)}${a.provider?' · '+esc(a.provider):''}</p>`).join('')}</div>
       <div class="actions">${o.invoice?button('invoice','View invoice','ReceiptText','btn primary'):''}
@@ -284,7 +286,7 @@
       <p>${s.renewal?'Renewal date · '+day(s.renewal):'Renewal date awaiting confirmation'}</p>
       <div class="actions">${button('order','View order','ShoppingBag')}${access}${!account.limited&&o.payment==='Paid'&&o.id.startsWith('O-')?setupButton(o.id+'-'+s.kind,'Setup guide'):''}</div>
       ${account.limited?'<p>Sign in to manage this service.</p>':o.payment!=='Paid'?'<p>Service controls become available after payment.</p>':`
-      ${setupView(extension)}${extension&&s.kind==='domain'?'':setupView(setup)}${billView(o,s)}
+      ${serviceHealth(o,s)}${setupView(extension)}${extension&&s.kind==='domain'?'':setupView(setup)}${billView(o,s)}
       <form id="remind"><div class="fields"><label>Reminder timing<select name="days">
       ${[0,1,7,14,30,60].map(n=>`<option value="${n}" ${n===s.notice?'selected':''}>${n?n+' day'+(n===1?'':'s')+' before':'Off'}</option>`).join('')}
       </select></label></div>${channelOptions(s)}<div class="actions"><button class="btn outline">${ico('Bell')} Save reminder</button>
@@ -308,11 +310,12 @@
       <button id="salesClose" aria-label="Close">${ico('X')}</button></div><div id="salesForm">
       <p role="status">${esc(message)}</p>
       ${s?serviceView(o,s):view==='invoice'?invoice(o)+`<div class="actions">
-        ${button('download','Download invoice','FileDown','btn primary')}${button('order','View order','ShoppingBag')}</div>`:orderView(o)}
+        <button type="button" class="btn outline" data-pdf>Download PDF</button>${button('download','Download invoice','FileDown','btn primary')}${button('order','View order','ShoppingBag')}</div>`:orderView(o)}
       <div class="portalError" role="alert"></div></div>`
     $('#salesClose').onclick=()=>dialog.close()
     if(!dialog.open)dialog.showModal()
     dialog.scrollTop=0
+    bindService(dialog,o)
     dialog.querySelectorAll('[data-do]').forEach(b=>b.onclick=()=>{
       const action=b.dataset.do
       if(action==='demoOverdue'&&demo)run(async()=>{
@@ -323,8 +326,8 @@
         await api('demo-host',{id:o.id})
         await refresh('',o.id,'order','Payment confirmed. Your sample cPanel account is ready.')
       })
-      else if(action==='download')download(o.invoice.number+'.html','text/html;charset=utf-8',
-        `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(o.invoice.number)}</title><body>${invoice(o)}</body></html>`)
+      else if(action==='download')download(docNumber(o)+'.html','text/html;charset=utf-8',
+        `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(docNumber(o))}</title><body>${invoice(o)}</body></html>`)
       else if(action==='billDownload')download(s.bill.id+'.html','text/html;charset=utf-8',
         `<!doctype html><html lang="en"><meta charset="utf-8"><title>Veehoster · ${esc(s.bill.id)}</title><body><h2>Veehoster</h2>${billSummary(o,s)}</body></html>`)
       else if(action==='Paid'||action==='Failed')run(()=>renew(o,s,action))
@@ -344,7 +347,7 @@
       })
       else show(o,action)
     })
-    dialog.querySelectorAll('form').forEach(form=>form.onsubmit=e=>{
+    dialog.querySelectorAll('form:not([data-service])').forEach(form=>form.onsubmit=e=>{
       e.preventDefault()
       if(form.id==='demoRegistration'&&demo)return run(async()=>{
         await api('demo-register',{id:o.id,approved:true})

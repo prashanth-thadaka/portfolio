@@ -292,6 +292,7 @@
   }
   /*WORKSPACE*/
   /*CRM*/
+  /*LINKS*/
   function dashboard(view) {
     const { user } = state
     const nav=Object.entries(routes).filter(([k])=>k!=='manage'||user.owner)
@@ -307,7 +308,8 @@
       exit:`<button id="logOff">${ico('LogOut')} Sign out</button>`,
       content:`<div class="pLine hint"><small>${demoRoute?'Sample referrals · Changes stay in this tab.':state.live?'Only refer clients who gave permission.':preview}</small><button class="link" id="refresh">${ico('RefreshCw')} Refresh</button></div>
         <div role="status" class="pStatus">${esc(notice)}</div>
-        ${view==='new'?newLead():stats()+summary+'<div class="pCard ledger"></div>'}`})
+        ${view==='new'?newLead():stats()+summary+(view==='overview'&&!demoRoute&&!state.hosted?'<div id="linkTools" class="vhTools"></div>':'')+'<div class="pCard ledger"></div>'}`})
+    if($('#linkTools'))partnerTools($('#linkTools'),user)
     bindWorkspace(state.leads.filter(l=>l.stage==='Approved').map(l=>[l.client,'Commission approved · '+money(l.commission),()=>goto('payments')]),
       state.leads.map(l=>[l.client,l.id+' · '+l.service,()=>{notice='Showing referral '+l.id;partnerSearch=l.id;if(view==='leads')render();else goto('leads')}]))
     notice = ''

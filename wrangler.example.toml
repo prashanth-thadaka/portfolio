@@ -13,6 +13,11 @@ database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
 migrations_dir = "drizzle"
 
 [vars]
+# Verified catalogue and owner launch review are both required for live checkout.
+VH_APPROVED_BOOK = "false"
+RC_READS = "off"
+RC_DAILY_READ = "false"
+CLIENT_SSO = "off"
 # Set CLIENT_FACTOR_KEY as a protected secret, never as a plain variable.
 VH_ANALYTICS = "false"
 MESSAGING_MODE = "preview"

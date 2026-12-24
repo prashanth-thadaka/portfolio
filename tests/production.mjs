@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { randomBytes } from 'node:crypto'
+import { createHmac, randomBytes } from 'node:crypto'
 import fs from 'node:fs'
 import {database} from '../server/db.mjs'
 import worker from '../build/production/server/index.js'
@@ -87,4 +87,48 @@ test('production registration requires mailbox proof and ignores role fields',as
     assert.equal(options.requireLogin,true)
     assert.equal(options.prices.tax+options.prices.net,options.prices.total)
   }
+})
+
+test('owner launch requires live controls, reviewed catalogue and evidence, and revocation pauses checkout',async t=>{
+  const env=environment(),owner=visit(env),buyer=visit(env)
+  const email='launch@example.org',password=randomBytes(20).toString('hex')
+  let code
+  t.mock.method(globalThis,'fetch',async(url,options)=>{
+    assert.equal(url,'https://api.resend.com/emails')
+    code=JSON.parse(options.body).text.split('\n\n')[1]
+    return Response.json({id:'local'})
+  })
+  await owner('account-code',{purpose:'partner',email})
+  const {id}=await owner('register',{name:'QA Operator',email,password,recovery:code})
+  Object.assign(env,{OWNER_PARTNER_ID:id,VH_STAFF:JSON.stringify({[id]:{secret:'A'.repeat(32)}}),
+    VH_APPROVED_BOOK:'true',CLIENT_FACTOR_KEY:randomBytes(32).toString('hex'),
+    PAYU_LIVE_ENABLED:'true',PAYU_LIVE_KEY:'mock',PAYU_LIVE_SALT:'mock'})
+  const step=Buffer.alloc(8)
+  step.writeBigUInt64BE(BigInt(Math.floor(Date.now()/30000)))
+  const mac=createHmac('sha1',Buffer.alloc(20)).update(step).digest()
+  const otp=String((mac.readUInt32BE(mac[19]&15)&0x7fffffff)%1000000).padStart(6,'0')
+  await owner('login',{email,password,admin:true,otp})
+  const save=(data,status)=>owner('crm-business',data,status)
+  const open={action:'mode',mode:'Open',confirm:'Open'}
+  await save(open,409)
+  const publish=async(sku,item)=>{
+    for(const [version,stage] of ['Draft','Reviewed','Published'].entries())
+      await save({action:'book',sku,version,stage,item,confirm:sku})
+  }
+  await publish('business',{name:'QA',address:'Test location',gst:'',tax:1800,minimum:500,warning:550,support:'By appointment',activation:'After checks'})
+  const {products,checks}=await save({})
+  for(const p of products)await publish(p.sku,{...p,monthlyCost:80,cost:800,margin:20})
+  await publish('promotion',{code:'QA50',from:Date.now()-2000,until:Date.now()+60000,enabled:true,percent:50})
+  assert.equal((await save({})).complete,true)
+  await env.DB.prepare('INSERT INTO operations_log VALUES(?,?,?,?)').bind('Scheduler',1,Date.now(),0).run()
+  await save(open,409)
+  for(const item of checks)await save({action:'review',item,proof:'QA approval'})
+  await save(open)
+  const cart={items:[{key:'shared',tier:0}],term:'annual',code:''}
+  const options=await buyer('checkout-options',{cart})
+  assert.equal(options.channel,'live')
+  assert.equal(options.prices.rate,1800)
+  await buyer('checkout-options',{cart:{...cart,code:'QA50'}},400)
+  await save({action:'review',item:checks[0],proof:''})
+  assert.equal((await buyer('checkout-options',{cart})).channel,'disabled')
 })

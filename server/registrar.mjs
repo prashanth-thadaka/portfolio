@@ -4,7 +4,7 @@ const sampleRates = {com:[999,1299],in:[599,799],'co.in':[499,699],net:[1199,139
 const rcId = value => typeof value==='string' && /^[1-9]\d{0,15}$/.test(value)
 function registrar(env,mode) {
   const channel=env.RC_MODE || 'preview'
-  if (mode==='test' && channel==='preview') return {channel,rates:sampleRates}
+  if (mode==='test' && channel==='preview') return {channel,rates:env.book?.rates||sampleRates}
   const live=channel==='live'
   if (!(live && mode==='live' || channel==='sandbox' && mode==='test')) return null
   const prefix=live?'RC_LIVE_':'RC_TEST_'
@@ -14,6 +14,7 @@ function registrar(env,mode) {
   if (live) {
     try { rates=JSON.parse(env.RC_PRICES_INR || '{}') } catch { rates={} }
   }
+  if(env.book?.rates)rates=env.book.rates
   const ns=(env[prefix+'NAMESERVERS']||'').toLowerCase().split(',').map(s=>s.trim())
   const ready=env[prefix+'REGISTER']==='true' && ns.length>=2 && ns.length<=5 &&
     new Set(ns).size===ns.length && ns.every(n=>n.length<=253 && n.includes('.') &&

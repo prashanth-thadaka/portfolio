@@ -1,8 +1,7 @@
 // Run only in a secure deployment environment. Never echo configuration values.
-import {cartCatalog} from '../src/components/cart.mjs'
 const e=process.env,missing=[]
 const need=(label,test)=>{if(!test)missing.push(label)}
-need('approved catalogue in src/pricing.mjs',!cartCatalog.examplePricing)
+need('approved catalogue enabled (owner review also required)',e.VH_APPROVED_BOOK==='true')
 need('HUB_LIVE',e.HUB_LIVE==='true')
 need('PAYU_MODE',e.PAYU_MODE==='live')
 need('production HTTPS origin',/^https:\/\/[a-z0-9.-]+$/.test(e.PAYU_PUBLIC_ORIGIN||''))
@@ -13,7 +12,7 @@ need('client authenticator key',/^[0-9a-f]{64}$/.test(e.CLIENT_FACTOR_KEY||''))
 need('owner account ID',/^VH-[0-9A-F]{12}$/.test(e.OWNER_PARTNER_ID||''))
 need('verification sender',/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(e.AUTH_FROM||'')&&!/\.test$/i.test(e.AUTH_FROM))
 for(const key of ['AUTH_RESEND_KEY','PAYU_LIVE_KEY','PAYU_LIVE_SALT'])need(key,!!e[key])
-if(e.RC_MODE==='live')for(const k of ['RC_LIVE_USER_ID','RC_LIVE_API_KEY','RC_PRICES_INR'])need(k,!!e[k])
+if(e.RC_MODE==='live')for(const k of ['RC_LIVE_USER_ID','RC_LIVE_API_KEY'])need(k,!!e[k])
 try{
   const staff=JSON.parse(e.VH_STAFF||'{}'),secrets=new Set()
   need('owner authenticator enrollment',!!staff[e.OWNER_PARTNER_ID])

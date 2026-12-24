@@ -9,7 +9,7 @@ async function captureInquiry(request, env, q, now, data, website=false) {
   if (mode === 'disabled') return fail('Direct requests are unavailable. Please retry later.',503)
   const name = text(data.name,website?80:70,2)
   const addr = text(data.email,140,5).toLowerCase()
-  const plan = website ? websiteRequest(data,mode) : hubPlan(data.choices)
+  const plan = website ? websiteRequest(data,mode,baseBook(env)) : hubPlan(data.choices)
   if (website && !plan) return fail('Check the message and current package prices. Reopen your cart if pricing has changed.')
   if (!name || /[\x00-\x1f<>]/.test(name) || !plan || data.consent !== true)
     return fail('Check the name, action plan and permission to contact you.')
@@ -48,7 +48,7 @@ async function intakeLimit(request,q,now,action,limit=8) {
 
 // Source codes use the original 14-character reference format. All web leads
 // remain in the owner's existing inbox and do not grant messaging permission.
-function websiteRequest(data,mode) {
+function websiteRequest(data,mode,catalog=cartCatalog) {
   const channels = {Cart:'C-', Planner:'P-', Pricing:'T-', Contact:'E-', Website:'W-'}
   const message = text(data.message,2200,3)
   if (mode!==data.mode || !Object.hasOwn(channels,data.source) || !Object.hasOwn(cartCatalog.topics,data.topic) ||
@@ -56,7 +56,7 @@ function websiteRequest(data,mode) {
   let service = data.topic, order = ''
   if (data.source==='Cart') {
     if(['partners','access','support','careers'].includes(data.topic))return null
-    const result = cartEstimate(cartCatalog,data.cart,mode==='test')
+    const result = cartEstimate(catalog,data.cart,mode==='test')
     if (!result || data.summary!==result.summary) return null
     service = result.lines[0].service
     order = result.summary+'\n\n'
