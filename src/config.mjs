@@ -53,6 +53,7 @@ export const routes={
  ai:['services/ai-automation/','AI & Automation','Workflow','Map repetitive tasks, human reviews and integrations'],
  industries:['industries/','Industry Solutions','Factory','Explore websites, software and marketing by sector'],
  partners:['partners/','Refer & Earn','Handshake','Refer clients and earn 30% commission on their quotation'],
+ client:['client-dashboard/','Client Dashboard','LayoutDashboard','Manage your Veehoster services, orders, payments, invoices and renewals'],
  dashboard:['partners/dashboard/','Partner dashboard','LayoutDashboard','Track your leads, commission and payment history'],
  about:['company/about/','About Us','Building2','Meet the purpose and principles behind Veehoster'],
  brands:['company/brands/','Our Brands','Shapes','Discover EduWebs and ImpactWebs'],

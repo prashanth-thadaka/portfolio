@@ -1,0 +1,182 @@
+// Client sessions never confer partner or CRM rights. An order ticket cannot unlock an email account.
+const serviceActions={hosting:['Renew hosting','Change plan','Hosting support'],domain:['Renew domain','Change nameservers','Domain support']}
+function clientChannel(env){
+  const mode=env.PAYU_MODE||'preview'
+  return (env.HUB_LIVE==='true'?mode==='live':['preview','sandbox'].includes(mode))?mode:null
+}
+async function clientAuth(op,request,q,now,data,channel){
+  const cookie=value=>'vhClient='+value+'; HttpOnly; SameSite=Strict; Path=/api/partner/; Max-Age='+
+    (value?28800:0)+(request.url.startsWith('https:')?'; Secure':'')
+  const token=await digest(request.headers.get('cookie')?.match(/(?:^|;\s*)vhClient=([a-f0-9]{64})\b/)?.[1]||'')
+  if(op==='client-logout'){
+    await q('DELETE FROM client_sessions WHERE token=?',token).run()
+    return reply({ok:true},200,cookie(''))
+  }
+  if(op!=='client-login' && op!=='client-activate')
+    return q(`SELECT a.email FROM client_sessions s JOIN client_accounts a ON s.account=a.id
+      WHERE s.token=? AND s.expires>? AND s.revision=a.revision AND a.channel=?`,token,now,channel).first()
+  const email=text(data.email,140).toLowerCase()
+  if (!await intakeLimit(request,q,now,'client-login',10) ||
+      !await intakeLimit(request,q,now,'client-login:'+email,6))return fail('Too many attempts. Try again in ten minutes.',429)
+  if(typeof data.password!=='string' || data.password.length<12 || data.password.length>128)
+    return fail('Use a password of 12 to 128 characters.')
+  const account=await q('SELECT * FROM client_accounts WHERE channel=? AND email=?',channel,email).first()
+  const activate=op==='client-activate', salt=activate?key(16):account?.salt||key(16)
+  const hash=await passwordHash(data.password,salt)
+  const denied=()=>fail('Check your email and credentials or request a new activation code.',401)
+  if(!account)return denied()
+  if(activate){
+    const proof=await digest(text(data.code,32,32).toLowerCase())
+    const used=await q(`UPDATE client_accounts SET salt=?,password_hash=?,revision=revision+1,code_hash=NULL,code_expiry=NULL
+      WHERE id=? AND code_hash=? AND code_expiry>? AND revision=?`,salt,hash,account.id,proof,now,account.revision).run()
+    if(!used.meta.changes)return denied()
+    account.revision++
+  }else if(!account.password_hash || account.password_hash!==hash)return denied()
+  const session=key()
+  await q('DELETE FROM client_sessions WHERE expires<=? OR token=?',now,token).run()
+  await q('INSERT INTO client_sessions VALUES(?,?,?,?)',await digest(session),account.id,account.revision,now+28800000).run()
+  return reply({ok:true},200,cookie(session))
+}
+
+function clientServices(row,cart,records) {
+  const services=[]
+  for(const kind of ['hosting','domain']){
+    const domain=kind==='domain'
+    const index=cart.items.findIndex(i=>domain?i.key==='domains':cartCatalog.plans[i.key]?.service==='host')
+    if(index<0 || (domain && !cart.registration))continue
+    const stored=records.find(s=>s.kind===kind)
+    const label=domain?cart.registration.domain:cart.invoiceLines[index].split(' · ₹')[0]
+    const term=domain?cart.registration.years+(cart.registration.years===1?' year':' years'):cart.term
+    const registered=['Registered','Simulated'].includes(row.domain_state)
+    const eligible=row.payment==='Paid' && (!domain || registered)
+    const renewal=eligible && stored?.renewal || ''
+    const state=row.payment!=='Paid'?'Payment '+row.payment.toLowerCase():
+      domain && !registered?row.domain_state||'Registration requested':renewal?'Active':domain?'Registered':'Setup pending'
+    services.push({kind,label,term,state,renewal,eligible,notice:stored?.notice??30,revision:stored?.revision||0,
+      hostname:domain?label:stored?.hostname||'',actions:serviceActions[kind]})
+  }
+  return services
+}
+const clientSelect=`SELECT o.id,o.cart,o.total,o.channel,o.payment,o.fulfillment,i.name,i.email,i.consent_at created,
+    d.state domain_state,
+    (SELECT json_group_array(json_object('kind',s.kind,'hostname',s.hostname,'renewal',s.renewal,'notice',s.notice,'revision',s.revision))
+      FROM client_services s WHERE s.lead=o.id) AS services,
+    (SELECT json_group_array(json_object('id',r.id,'kind',r.kind,'action',r.action,'details',r.details,'created',r.created,
+      'state',r.state,'response',r.response,'closed',r.closed)) FROM client_requests r WHERE r.lead=o.id) AS requests
+  FROM shop_orders o JOIN inquiries i ON o.id=i.id LEFT JOIN domain_registrations d ON d.lead=o.id`
+function clientRecord(row){
+  const cart=JSON.parse(row.cart)
+  const services=clientServices(row,cart,JSON.parse(row.services))
+  return {services,requests:JSON.parse(row.requests).sort((a,b)=>b.created-a.created)}
+}
+async function clientOrders(q,channel,account,proof) {
+  const {results}=await q(clientSelect.replace('FROM shop_orders o',`,
+    (SELECT json_group_array(json_object('attempt',a.attempt,'txn',a.txn,'state',a.state,'provider',a.provider_id,
+      'created',a.created,'checked',a.checked)) FROM payment_attempts a WHERE a.lead=o.id) AS attempts
+    FROM shop_orders o`)+
+    ' WHERE o.channel=? AND '+(account?'i.email=?':'o.ticket_hash=?')+' ORDER BY i.consent_at DESC',
+    channel,account?account.email:proof).all()
+  return results.map(row=>{
+    const {id,created,total,payment,fulfillment,name,email}=row
+    const cart=JSON.parse(row.cart)
+    const attempts=JSON.parse(row.attempts).sort((a,b)=>b.attempt-a.attempt)
+    const invoice=payment==='Paid'?{number:'INV-'+id.slice(2),issued:attempts[0].checked||created}:null
+    return {id,created,total,payment,fulfillment,name,email,channel,attempts,invoice,
+      lines:cart.invoiceLines,...clientRecord(row)}
+  })
+}
+function panelOrigin(env){
+  const origin=env.CLIENT_CPANEL_ORIGIN
+  return typeof origin==='string' && /^https:\/\/[a-z0-9.-]+\.[a-z]{2,}(?::2083)?$/.test(origin)?origin:''
+}
+async function clientApi(op,request,env,q,now,data){
+  const channel=clientChannel(env)
+  if(!channel && op!=='client-logout')return fail('Client access is unavailable.',503)
+  const account=await clientAuth(op,request,q,now,data,channel)
+  if(account instanceof Response)return account
+  const proof=!account && typeof data.ticket==='string' && /^[a-f0-9]{64}$/.test(data.ticket)?await digest(data.ticket):''
+  if(!account && !proof)return fail('Sign in to see your orders.',401)
+  const orders=await clientOrders(q,channel,account,proof)
+  if(!account && !orders.length)return fail('This checkout session is unavailable.',401)
+  if(!account)for(const order of orders){
+    order.requests=[]
+    delete order.name
+    delete order.email
+    for(const a of order.attempts)delete a.provider
+  }
+  if(op==='client-dashboard')return reply({orders,channel,limited:!account,panel:account?panelOrigin(env):''})
+  if(!account)return fail('Sign in to manage your services.',403)
+  const order=orders.find(o=>o.id===data.id)
+  if(!order)return fail('Order unavailable.',404)
+  if(op==='client-refresh'){
+    if(!await intakeLimit(request,q,now,'client-verify',12))return fail('Please try again later.',429)
+    const config=payuSettings(env), o=await lastOrder(q,order.id)
+    if(config?.verify && config.channel===channel && o.payment==='Pending' && (!o.checked || now-o.checked>10000))
+      await applyPayment(env,q,o,await verifiedPayment(config,o))
+    return reply({ok:true})
+  }
+  const service=order.services.find(s=>s.kind===data.kind)
+  if(!service || order.payment!=='Paid')return fail('Choose a paid service.',409)
+  if(op==='client-reminder'){
+    if(![0,1,7,14,30,60].includes(data.days))return fail('Choose a reminder period.')
+    await q(`INSERT INTO client_services(lead,kind,notice) VALUES(?,?,?)
+      ON CONFLICT(lead,kind) DO UPDATE SET notice=excluded.notice`,order.id,service.kind,data.days).run()
+    return reply({ok:true})
+  }
+  if(op==='client-request'){
+    const details=text(data.details,400,0)
+    if(!service.actions.includes(data.action) || details!==data.details || /[<>\x00-\x1f]/.test(details) ||
+      (!data.action.startsWith('Renew') && details.length<3) || data.consent!==true)
+      return fail('Check the action, details and permission to submit.')
+    if(!await intakeLimit(request,q,now,'client-request',12))return fail('Too many requests. Try again later.',429)
+    const id='S-'+key(6).toUpperCase()
+    const saved=await q(`INSERT OR IGNORE INTO client_requests(id,lead,kind,action,details,due,created)
+      VALUES(?,?,?,?,?,?,?)`,id,order.id,service.kind,data.action,details,service.renewal,now).run()
+    return saved.meta.changes?reply({id}):fail('This request is already open.',409)
+  }
+  return fail('Unknown action.',404)
+}
+
+// Only reached through the authenticated owner CRM gate. No billing or infrastructure changes.
+async function ownerClient(op,data,before,q,now,env,hosted){
+  const {id,order,email}=before
+  if(!order || order.channel!==clientChannel(env) || hosted && order.channel!=='preview')return fail('Order unavailable.',403)
+  if(op==='crm-client-access'){
+    if(data.confirm!==email)return fail('Confirm the verified account email.')
+    if(data.revoke===true){
+      await q(`UPDATE client_accounts SET revision=revision+1,password_hash=NULL,salt=NULL,code_hash=NULL,code_expiry=NULL
+        WHERE email=? AND channel=?`,email,order.channel).run()
+      return reply({revoked:true})
+    }
+    const code=key(16)
+    await q(`INSERT INTO client_accounts(id,channel,email,code_hash,code_expiry) VALUES(?,?,?,?,?)
+      ON CONFLICT(channel,email) DO UPDATE SET code_hash=excluded.code_hash,code_expiry=excluded.code_expiry`,
+      key(16),order.channel,email,await digest(code),now+1800000).run()
+    return reply({code})
+  }
+  const service=order.client.services.find(s=>s.kind===data.kind)
+  if(!service || order.payment!=='Paid')return fail('Select a paid service.',409)
+  if(op==='crm-client-service'){
+    const hostname=service.kind==='domain'?service.label:text(data.hostname,253).toLowerCase()
+    const renewal=text(data.renewal,10)
+    if(!service.eligible || !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(hostname) ||
+      hostname.split('.').some(part=>!part || part.length>63 || part.startsWith('-') || part.endsWith('-')) ||
+      !/^20\d\d-\d\d-\d\d$/.test(renewal) || !Number.isFinite(Date.parse(renewal)) ||
+      new Date(renewal).toISOString().slice(0,10)!==renewal)return fail('Confirm service activation, hostname and renewal date.')
+    if(data.serviceRevision!==service.revision)return fail('Refresh before updating this service.',409)
+    const saved=await q(`INSERT INTO client_services(lead,kind,hostname,renewal,revision) VALUES(?,?,?,?,1)
+      ON CONFLICT(lead,kind) DO UPDATE SET hostname=excluded.hostname,renewal=excluded.renewal,revision=revision+1
+      WHERE revision=?`,id,service.kind,hostname,renewal,data.serviceRevision).run()
+    return saved.meta.changes?reply({ok:true}):fail('Service changed. Refresh and review.',409)
+  }
+  if(op==='crm-client-resolve'){
+    const note=text(data.response,300,3)
+    if(!note || /[<>\x00-\x1f]/.test(note) || !['Completed','Declined'].includes(data.state))
+      return fail('Write a customer-facing resolution.')
+    const closed=await q(`UPDATE client_requests SET response=?,state=?,closed=? WHERE id=? AND lead=? AND kind=?
+      AND state='Open' AND (?='Declined' OR action NOT LIKE 'Renew%' OR due<?)`,
+      note,data.state,now,text(data.request,14),id,service.kind,data.state,service.renewal).run()
+    return closed.meta.changes?reply({ok:true}):fail('Refresh the request. A completed renewal needs a later confirmed date.',409)
+  }
+  return fail('Unknown client action.',404)
+}

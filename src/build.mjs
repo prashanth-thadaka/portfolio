@@ -8,6 +8,7 @@ import {enrich} from './components/next.mjs'
 import {collectSymbols} from './components/hero-art.mjs'
 import * as guides from './pages/guides.mjs'
 import {expandPage} from './components/context.mjs'
+import {client} from './pages/client.mjs'
 import {dashboard} from './pages/dashboard.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -23,7 +24,7 @@ if(!['review','qa','production','offline','edu','impact'].includes(mode))throw E
 const output=['review','qa'].includes(mode)?'dist':'build/'+mode
 const site=solo?'https://'+mode+'webs.veehoster.com/':brand.url
 import {extraPages} from './pages/directory.mjs'
-const pages={hub,...industryPages,websiteplanner,dashboard,...extraPages,...guides,...products,...sectors,...services,...company},web=mode!=='offline'
+const pages={client,hub,...industryPages,websiteplanner,dashboard,...extraPages,...guides,...products,...sectors,...services,...company},web=mode!=='offline'
 const keys=solo?[mode]:Object.keys(routes)
 const read=file=>fs.readFileSync(file,'utf8'),write=(p,data)=>{p=path.join(output,p);fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,data)}
 const target=k=>(solo?'':routes[k][0])+(web||k==='lost'?'':'index.html')
@@ -31,7 +32,7 @@ const css=sass.compile('src/styles/site.scss',{loadPaths:['node_modules'],style:
 const sources={}
 for(const k of keys){
  const [route,n,,desc]=routes[k],canonical=site+(solo?'':route)
- const noindex=k==='dashboard'||review||k==='lost'
+ const noindex=k==='client'||k==='dashboard'||review||k==='lost'
  const root=k==='lost'&&web?'/':solo?'':route.split('/').slice(1).map(()=> '../').join('')
  const title=k==='home'?'Web Design, Hosting & Software Development | Veehoster':(k==='partners'?'Referral & Agency Partner Programme':sectorsByPage[k]?.title||n)+' | '+brand.name
  const symbols=new Set()
@@ -67,7 +68,7 @@ for(const k of keys){
 <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/manrope.woff2"><link rel="preload" as="font" type="font/woff2" crossorigin href="assets/dm-sans-regular.woff2">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/dm-sans-semibold.woff2">
 <link rel="stylesheet" href="assets/site.css">
-<script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org','@graph':graph})}</script><script defer src="assets/main.js"></script>${k==='dashboard'?'<script defer src="assets/partner.js"></script>':''}</head>
+<script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org','@graph':graph})}</script><script defer src="assets/main.js"></script>${k==='dashboard'?'<script defer src="assets/partner.js"></script>':k==='client'?'<script defer src="assets/client.js"></script>':''}</head>
 <body id="top" class="page-${k} ${solo?'standalone':''}"><svg class="sprite" width="0" height="0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">${sprite}</svg>${body}</body></html>`
  sources[k]=html.replace(/[ \t]+$/gm,"").replaceAll('"assets/','"'+root+'assets/').replaceAll(', assets/',', '+root+'assets/')
 }
@@ -93,11 +94,12 @@ const app=read('src/scripts/app.js').replace('/*READERS*/',()=>read('src/scripts
   .replace('/*WEBSITE_PLANNER*/',()=>solo?'':read('src/scripts/planner-model.mjs').replace('export function','function')+'\n'+read('src/scripts/website-planner.js'))
   .replace('/*ADVISOR*/',()=>solo?'':read('src/scripts/advisor.js'))
 write('assets/main.js',app)
+if(!solo)write('assets/client.js',read('src/scripts/client.js').replace('/*DEMO*/',()=>review?read('src/scripts/client-demo.js'):''))
 write('assets/partner.js',read('src/scripts/partner.js').replace('/*CRM*/',()=>
   read('src/scripts/crm-model.mjs').replace(/^export /gm,'')+'\n'+read('src/scripts/messages-model.mjs').replace(/^export /gm,'')+'\n'+
   read('src/scripts/crm.js').replace('/*MESSAGES*/',()=>read('src/scripts/messages.js'))))
 write('robots.txt',review?'User-agent: *\nDisallow: /\n':'User-agent: *\nAllow: /\nSitemap: '+site+'sitemap.xml\n')
-write('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+keys.filter(k=>k!=='lost'&&k!=='dashboard').map(k=>'<url><loc>'+site+(solo?'':routes[k][0])+'</loc></url>').join('')+'</urlset>')
+write('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+keys.filter(k=>k!=='lost'&&k!=='dashboard'&&k!=='client').map(k=>'<url><loc>'+site+(solo?'':routes[k][0])+'</loc></url>').join('')+'</urlset>')
 if(mode==='production')write('.htaccess','DirectoryIndex index.html\nErrorDocument 404 /404.html\nRewriteEngine On\n'+Object.entries(webRedirects).map(([from,id])=>'RewriteRule ^'+from+'(?:/index[.]html|/)?$ /'+routes.web[0]+'#'+id+' [R=301,NE,L]').join('\n')+'\n')
 if(mode==='qa'){
  write('qa.html',read('tests/qa.html'))

@@ -14,7 +14,7 @@ export const chat='https://wa.me/'+brand.whatsapp
 export const icon=k=>'[i:'+k+']'
 // Explicit artwork belongs to the action. Use direction only when the next step is navigation.
 const actionIcons = {
-  account: 'UserRound', 'dashboard#login':'LogIn', 'dashboard#join':'UserPlus',
+  account: 'UserRound', client:'LogIn', 'dashboard#login':'LogIn', 'dashboard#join':'UserPlus',
   'dashboard#crm':'ShieldCheck', 'dashboard#manage':'ShieldCheck', 'dashboard#new':'UserPlus', 'dashboard#recover':'KeyRound',
   dashboard:'LayoutDashboard', contact:'Mail', 'contact?service=access':'Headset',
   'host#hosting':'Columns3', 'web#packages':'Tags', migrate:'ArrowRightLeft',
@@ -108,7 +108,7 @@ export function quoteForm(id,service,roles){
 }
 
 function footer(k,logo){
- const cols={'Hosting & domains':['pricing','host','cpanel','migrate','email','vps','domains','transfer'],Websites:['web','websiteplanner','branding','software','growth','ai'],Industries:groups.Industries,Company:['about','technology','brands','portfolio','cases','careers','contact'],Resources:['faq','hub','blog','account','partners','dashboard']}
+ const cols={'Hosting & domains':['pricing','host','cpanel','migrate','email','vps','domains','transfer'],Websites:['web','websiteplanner','branding','software','growth','ai'],Industries:groups.Industries,Company:['about','technology','brands','portfolio','cases','careers','contact'],Resources:['faq','hub','blog','account','client','partners','dashboard']}
  const columns=solo?'':Object.entries(cols).map(([title,arr])=>`<div><h3><span>${title}</span><button type="button" hidden aria-controls="foot-${arr[0]}" aria-expanded="false">${title} [i:ChevronDown]</button></h3><div id="foot-${arr[0]}">${arr.map(j=>href(j)).join('')}</div></div>`).join('')
  return `<footer class="dark" id="company"><div class="wrap"><div class="footWrap"><div class="footerIntro">${logo}
  <strong>${solo?'A Veehoster brand':'Build. Host. Grow.'}</strong><p>${solo?routes[k][3]+'.':'Design, hosting and software for growing businesses.'}</p>
@@ -158,7 +158,7 @@ function dialogs(target,guide){
  <p>Look for our reply by email or WhatsApp. We’ll discuss how you’d like to work and agree on any terms before you share client information.</p>
  <p>If you need to follow up, reply in the same conversation or contact ${brand.mail}.</p><button class="btn primary" id="done">[i:Check] Done</button></div>
  <div id="zoom" hidden><div></div><div class="actions"><button class="btn outline" id="prev">[i:ChevronLeft] Previous</button><button class="btn outline" id="next">Next [i:ChevronRight]</button></div></div>
- ${cartView({field,href,solo,review})}${requestViews}</div></dialog>
+ ${cartView({field,href,solo,review})}${requestViews.replace('<!--CLIENT-->',solo?'':href('client?recent=1','[i:LayoutDashboard] Client Dashboard','link'))}</div></dialog>
  <template id="removeIcon">[i:Trash2]</template><div id="toast" role="status"></div>`
 }
 export function shell(k,body,guide){

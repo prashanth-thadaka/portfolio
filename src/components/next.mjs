@@ -151,6 +151,16 @@ const questions = {
     'What if the welcome email is missing?',
     'Search the inbox used when ordering. If you still need help, give support the domain and order reference. Keep passwords private.',
   ],
+  client: [
+    'Managing your account',
+    '',
+    'contact?service=access',
+    'Get account support',
+    'How do I activate my account?',
+    'Contact Veehoster from your checkout email. After verification, use the one-time code under Activate account or reset password. Your hosting and email passwords stay separate.',
+    'When will I see a renewal reminder?',
+    'Once your service date is confirmed, the dashboard shows reminders 30 days in advance. Open the service to change the timing, turn reminders off or add a calendar alert.',
+  ],
   dashboard: [
     'Using your partner ID',
     '',

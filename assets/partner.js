@@ -432,17 +432,69 @@ function salesDesk(snapshot, request, current) {
             ${dueText(r)||(!salesOpen(r)?esc(r.reason||'Converted'):'')}</button>`).join('')||blank('No leads')}</section>`
       }).join('')}</div>`:`<section class="salesBox">${visible.map(r=>leadRow(r)).join('')||blank('No leads in this selection.')}</section>`}`
   }
+  function clientPanel(r){
+    const client=r.order?.client
+    if(!client)return ''
+    const act=(op,title,kind='',key='')=>`<button type="button" class="link" data-client="${op}" data-kind="${kind}" data-key="${key}">${title}</button>`
+    return `<details class="salesDetail"><summary>Client access &amp; services · ${openRequests(r)} open requests</summary>
+      <p>Verify control of ${esc(r.email)} first. The one-time code grants access to every ${esc(r.order.channel)} order for this email.</p>
+      <div class="actions">${act('issue','Issue access code')}${act('revoke','Revoke client access')}</div>
+      <p id="rcCode" role="status"></p>
+      ${client.services.filter(s=>s.eligible).map(s=>`<h3>${esc(s.label)}</h3>
+        <div class="fields"><label>Hostname<input id="rcHost${s.kind}" maxlength="253" value="${esc(s.hostname)}" ${s.kind==='domain'?'readonly':''}></label>
+        <label>Confirmed renewal date<input id="rcDate${s.kind}" type="date" value="${esc(s.renewal)}"></label></div>
+        ${act('service','Confirm '+s.kind+' details',s.kind)}`).join('')}
+      ${client.requests.map(req=>`<h3>${esc(req.action)} · ${esc(req.state)}</h3>
+        <p>${esc(req.id)} · ${day(req.created)} · ${esc(req.details)}</p>
+        ${req.state==='Open'?`<div class="fields"><label>Response to client<input id="rcReply${req.id}" maxlength="300"></label></div>
+        <div class="actions">${act('Completed','Complete request',req.kind,req.id)}${act('Declined','Decline request',req.kind,req.id)}</div>`:`<p>${esc(req.response)}</p>`}`).join('')}
+      <p id="rcClientNotice" role="alert"></p></details>`
+  }
+  function clientEvents(form,r,dirty,modal){
+    form.querySelectorAll('[data-client]').forEach(button=>button.onclick=async()=>{
+      const notice=$('#rcClientNotice'),{client:action,kind,key}=button.dataset
+      if(dirty()){notice.textContent='Save the lead and reopen the order first.';return}
+      const body={id:r.id,revision:r.revision,kind}
+      let op='resolve'
+      if(action==='issue'||action==='revoke'){
+        if(!confirm((action==='issue'?'I verified ownership of this email and will deliver the code only to that address. ':'Revoke all client sessions and credentials for ')+r.email+'?'))return
+        op='access'
+        Object.assign(body,{confirm:r.email,revoke:action==='revoke'})
+        $('#rcCode').textContent=''
+      }else if(action==='service'){
+        op='service'
+        Object.assign(body,{hostname:$('#rcHost'+kind).value,renewal:$('#rcDate'+kind).value,
+          serviceRevision:r.order.client.services.find(s=>s.kind===kind).revision})
+      }else Object.assign(body,{request:key,state:action,response:$('#rcReply'+key).value})
+      notice.textContent='Saving…'
+      button.disabled=true
+      try{
+        const result=await request('crm-client-'+op,body)
+        if(current!==version||!form.isConnected)return
+        notice.textContent=''
+        if(op==='access'){
+          $('#rcCode').textContent=result.code?'One-time code (30 minutes) · '+result.code:'Access revoked.'
+          return
+        }
+        modal.close()
+        await reload('Client record updated.',r.id)
+      }catch(err){notice.textContent=err.message}
+      finally{button.disabled=false}
+    })
+  }
+  const openRequests=r=>r.order.client?.requests.filter(req=>req.state==='Open').length||0
   function orders(list){
+    const matches=(r,state)=>state==='Requests'?openRequests(r)>0:!state||r.order.payment===state
     const group=list.filter(r=>r.order)
-    const shown=group.filter(r=>!stage || r.order.payment===stage)
+    const shown=group.filter(r=>matches(r,stage))
     const captured=group.filter(r=>r.order.channel==='live' && r.order.payment==='Paid')
     return `<div class="salesLine"><h2>Orders</h2><b>Live payments · ${cash(captured.reduce((sum,r)=>sum+r.order.total,0))}</b></div>
       <p>Open an order to review payment attempts and manage fulfilment. Live totals exclude simulations and sandbox orders.</p>
-      <div class="salesStages">${['','Pending','Paid','Failed','Review'].map(state=>
-        `<button data-stage="${state}" aria-pressed="${stage===state}">${state||'All orders'} · ${group.filter(r=>!state||r.order.payment===state).length}</button>`).join('')}</div>
+      <div class="salesStages">${['','Pending','Paid','Failed','Review','Requests'].map(state=>
+        `<button data-stage="${state}" aria-pressed="${stage===state}">${state||'All orders'} · ${group.filter(r=>matches(r,state)).length}</button>`).join('')}</div>
       <section class="salesBox">${shown.map(({id,name,order:o})=>`<button class="salesRow" data-lead="${id}">
         <span class="salesAvatar">${ico('Wallet')}</span>
-        <span><b>${esc(name)} · ${id}</b><small>${esc(o.channel)} · ${esc(o.fulfillment)}</small></span>
+        <span><b>${esc(name)} · ${id}</b><small>${esc(o.channel)} · ${esc(o.fulfillment)}${openRequests({order:o})?' · Open request':''}</small></span>
         <span class="salesBadge tone${o.payment==='Paid'?4:o.payment==='Pending'?1:5}">${esc(o.payment)}</span>
         <b>${cash(o.total)}</b>${ico('ChevronRight')}</button>`).join('')||blank('No matching orders.')}</section>`
   }
@@ -827,7 +879,7 @@ function salesDesk(snapshot, request, current) {
       ${r.source==='Manual'?'<button type="button" id="salesEdit" class="link">Edit contact &amp; brief</button>':''}
       <div><button class="link" type="button" id="openMessages">${ico('MessageCircle')} Messages &amp; schedules</button></div>
       ${messages.entries.some(m=>m.lead===r.id&&pendingMessage(m))?'<small class="late">Saving lead changes will cancel the pending follow-up for review.</small>':''}
-      ${orderDetails(r.order)}
+      ${orderDetails(r.order)}${clientPanel(r)}
       ${registrationPanel(r)}
       <details><summary>Project brief · ${esc(r.original)}</summary><p class="requestBrief">${esc(r.brief)}</p></details>
       ${r.source==='Referral'?'<small>CRM updates are private. Manage partner quotes and payments in Referral review.</small>':''}</div>
@@ -884,6 +936,7 @@ function salesDesk(snapshot, request, current) {
       historyFor(r)
       let dirty=false
       form.oninput=form.onchange=e=>{if(!e.target.id.startsWith('rc'))dirty=true}
+      clientEvents(form,r,()=>dirty,modal)
       form.querySelectorAll('[data-order-action]').forEach(button=>button.onclick=async()=>{
         const notice=$('#orderNotice'),action=button.dataset.orderAction
         if(dirty){notice.textContent='Save your lead changes and reopen the order first.';return}

@@ -33,9 +33,14 @@ async function salesRows(q, id) {
     LEFT JOIN shop_orders o ON o.id=b.id
     LEFT JOIN domain_registrations d ON d.lead=b.id
     ${id?'WHERE b.id=?':''} ORDER BY b.created DESC`,...(id?[id]:[])).all()
+  const clients=new Map()
+  if(results.some(r=>r.gateway)){
+    const records=await q(clientSelect+(id?' WHERE o.id=?':''),...(id?[id]:[])).all()
+    for(const row of records.results)clients.set(row.id,clientRecord(row))
+  }
   return results.map(({gateway,total,payment,fulfillment,phone,orderRevision,attempts,updates,updatedPriority,amount,domain,years,channel,price,renewal,state,order_id,...row})=>{
     const initial = {Closed:'Lost',Contacted:'Contacted',Quoted:'Proposal',Approved:'Proposal',Paid:'Proposal'}
-    return {...row, ...(gateway?{order:{channel:gateway,total,payment,fulfillment,phone,revision:orderRevision,
+    return {...row, ...(gateway?{order:{client:clients.get(row.id),channel:gateway,total,payment,fulfillment,phone,revision:orderRevision,
       attempts:JSON.parse(attempts),updates:JSON.parse(updates)}}:{}), ...(domain?{registration:{domain,years,channel,price,renewal,state,order:order_id}}:{}),
       revision:row.revision || 0, priority:updatedPriority || row.priority,
       stage:row.stage || initial[row.original] || 'New', value:row.value ?? amount,
@@ -76,6 +81,7 @@ async function salesApi(op, data, q, now, env, hosted) {
     return reply({results})
   }
   if (before.revision!==data.revision) return fail('This lead changed. Refresh the CRM and review the latest entry.',409)
+  if (op.startsWith('crm-client-'))return ownerClient(op,data,before,q,now,env,hosted)
   if (op==='crm-order')return manageOrder(data,env,q,now,before,hosted)
   if (before.order && op==='crm-delete')return fail('Order records must be retained.',409)
   if (before.order && before.order.payment!=='Paid' &&

@@ -83,6 +83,7 @@ export const requestViews = `<div id="checkoutView" hidden>
   <div class="actions margin">
     <button type="button" id="retryOrder" class="btn primary" hidden>[i:RefreshCw] Retry payment</button>
     <button type="button" class="link" id="refreshOrder">[i:RefreshCw] Refresh status</button>
+    <!--CLIENT-->
     <button type="button" class="link" id="downloadOrder">[i:Download] Save order summary</button>
     <button type="button" class="link" data-return-cart>[i:ShoppingBag] Back to cart</button>
   </div>

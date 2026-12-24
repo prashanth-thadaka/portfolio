@@ -48,6 +48,7 @@ fs.writeFileSync(
     fs.readFileSync('src/scripts/cart-model.mjs','utf8').replace(/^export /gm,'') + '\n' +
     fs.readFileSync('src/scripts/domain-name.mjs','utf8').replace(/^export /gm,'') + '\n' +
     source('payments') + '\n' +
+    source('clients') + '\n' +
     source('orders') + '\n' +
     source('registrar') + '\n' +
     source('messages') + '\n' +

@@ -150,7 +150,7 @@ const account = () => {
   const options = [
     ['Handshake','Partner','Refer clients, review their quotations and track your commission.','dashboard#login','Partner sign in'],
     ['ShieldCheck','Admin','Manage leads, review follow-ups and track sales conversions as the owner.','dashboard#crm','Admin sign in'],
-    ['CircleUserRound','Hosting customer','Find the sign-in instructions for cPanel and your business email.','#user-access','Hosting & email access'],
+    ['CircleUserRound','Client','Manage your hosting, domains, invoices and renewals.','client','Client sign in'],
   ]
   return `<section class="accessHub"><div class="wrap">
     <div class="accessTitle"><h1>Sign in to Veehoster</h1><p>Choose the account you’d like to access.</p></div>
@@ -158,13 +158,13 @@ const account = () => {
     ${n===0?currents('account'):''}
     <div class="roleBadge">${icon(i)}</div>
     <h2>${h}</h2><p>${p}</p>
-    ${key.startsWith('#')?' <button class="btn outline" id="userAccess" aria-expanded="false" aria-controls="user-access">Hosting &amp; email access [i:ChevronDown]</button>':btn(key,label,n===0?'white':'outline')}
+    ${btn(key,label,n===0?'white':'outline')}
     </article>`).join('')}</div>
     <div class="accessInfo" id="user-access" tabindex="-1" hidden>
       <div><h2>[i:Server] Hosting control panel</h2><p>Open the cPanel link in your hosting welcome email. Use the hosting username in that message and your cPanel password.</p>${href('cpanel#tour', 'Explore the cPanel guide', 'link')}</div>
       <div><h2>[i:Mail] Business email</h2><p>Use the webmail address from your mailbox setup message and sign in with your full email address and mailbox password.</p>${href('contact?service=access', 'Request access help', 'link')}</div>
     </div>
-    <div class="accessHelp">${href('dashboard#join', '[i:UserPlus] Create a partner ID', 'link')}${href('dashboard#recover', '[i:KeyRound] Recover partner account', 'link')}${href('contact?service=access', 'Get access help', 'link')}</div>
+    <div class="accessHelp"><button class="link" id="userAccess" aria-expanded="false" aria-controls="user-access">Hosting &amp; email access [i:ChevronDown]</button>${href('dashboard#join', '[i:UserPlus] Create a partner ID', 'link')}${href('dashboard#recover', '[i:KeyRound] Recover partner account', 'link')}${href('contact?service=access', 'Get access help', 'link')}</div>
   </div></section>`
 }
 
@@ -270,6 +270,10 @@ const policies = {
     [
       'Enquiries',
       'Review your draft first. Direct submission saves your name, email, message and selected package summary for owner follow-up. It does not authorise automated messages. Keep your reference to check progress with the same email or request deletion. You can instead share a draft through email or WhatsApp, which then handle that message.',
+    ],
+    [
+      'Client Dashboard',
+      'Client sessions use a separate sign-in cookie. Verified clients can see orders for their email, download invoices and manage service requests and renewal preferences. We retain the service details, dates, requests and responses needed to support your account. Never share a password or activation code in a request.',
     ],
     [
       'Checkout and orders',

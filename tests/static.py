@@ -36,7 +36,7 @@ def check(folder):
   titles.append(re.search('<title>(.*?)</title>',html.src)[1]);descriptions.append(html.meta['description'])
   json.loads(re.search('<script type="application/ld\\+json">(.*?)</script>',html.src)[1])
   if folder in ['dist','build/offline'] or p.name=='404.html':assert 'noindex' in html.meta['robots']
-  elif 'class="page-dashboard ' in html.src:assert 'noindex' in html.meta['robots']
+  elif 'class="page-dashboard ' in html.src or 'class="page-client ' in html.src:assert 'noindex' in html.meta['robots']
   else:assert 'noindex' not in html.meta['robots'] and 'Policy drafts' not in html.src
   for id,n in Counter(html.ids).items():
    if n>1:errors.append((local,'duplicate',id))

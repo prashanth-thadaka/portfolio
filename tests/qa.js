@@ -793,8 +793,44 @@ async function orderDeskJourney(){
     log.innerText+=width+' owner order journey passed\n'
   }
 }
+async function clientJourney(){
+  for(const width of [320,375,768,1080,1440]){
+    frame.width=width
+    await new Promise(resolve=>{frame.onload=resolve;frame.src='client-dashboard/?demo=1'})
+    const d=frame.contentDocument, get=s=>d.querySelector(s)
+    const until=async fn=>{
+      for(let i=0;i<90;i++){
+        if(fn())return
+        await new Promise(done=>setTimeout(done,40))
+      }
+      throw Error(width+' client UI failed '+get('#portalContent').textContent.slice(-230))
+    }
+    await until(()=>get('#salesDesk'))
+    for(const tab of ['Overview','Orders','Hosting','Domains','Invoices','Payments','Renewals']){
+      get('.salesNav [data-tab="'+tab+'"]').click()
+      if(d.documentElement.scrollWidth>width+1)throw Error('Page overflow '+width+' '+tab)
+      get('.salesRow').click()
+      const modal=get('#salesDialog')
+      if(!modal.open || modal.scrollWidth>modal.clientWidth+2)throw Error('Dialog '+width+' '+tab)
+      if(tab==='Invoices'&&!get('[data-do=download]'))throw Error('Invoice download missing')
+      if(tab==='Renewals'){
+        get('#remind select').value='7'
+        get('#remind').requestSubmit()
+        await until(()=>get('dialog [role=status]')?.textContent==='Reminder saved.')
+        if(get('#remind select').value!=='7')throw Error('Reminder lost')
+        if(width===320&&get('#serviceRequest')){
+          get('#serviceRequest input[type=checkbox]').checked=true
+          get('#serviceRequest').requestSubmit()
+          await until(()=>get('.salesHistory')?.textContent.includes('Open'))
+        }
+      }
+      get('#salesClose').click()
+    }
+    log.innerText+=width+' client journey passed\n'
+  }
+}
 const review = new URLSearchParams(location.search)
 if (paths.includes(review.get('page'))) {
   frame.width = Math.max(320, Math.min(1920, Number(review.get('w')) || 390))
   frame.src = review.get('page')
-} else (review.has("orderDesk") ? orderDeskJourney() : review.has("cart") || review.has("registration") || review.has("checkout") ? cartJourneys() : review.has("hub") ? kitJourneys() : review.has("industry") ? industryJourneys() : run()).catch((e) => (log.innerText += e.message + e.stack))
+} else (review.has("clients") ? clientJourney() : review.has("orderDesk") ? orderDeskJourney() : review.has("cart") || review.has("registration") || review.has("checkout") ? cartJourneys() : review.has("hub") ? kitJourneys() : review.has("industry") ? industryJourneys() : run()).catch((e) => (log.innerText += e.message + e.stack))
