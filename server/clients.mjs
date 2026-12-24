@@ -62,6 +62,10 @@ function clientServices(row,cart,records) {
 }
 const clientSelect=`SELECT o.id,o.cart,o.total,o.channel,o.payment,o.fulfillment,i.name,i.email,i.consent_at created,
     d.state domain_state,
+    (SELECT json_object('kind',j.kind,'host',j.host,'state',j.state,'note',j.note,'updated',j.updated,
+      'challenge',CASE WHEN j.state IN ('Queued','Checking') AND j.channel<>'preview' THEN j.challenge END,
+      'username',CASE WHEN j.state='Completed' THEN j.username END,'renewal',j.completed_date)
+      FROM service_jobs j WHERE j.id=o.id) setup,
     (SELECT json_group_array(json_object('id',b.id,'kind',b.kind,'hostname',b.hostname,'term',b.term,
         'total',b.total,'issued',b.issued,'due',b.due,'payment',COALESCE(p.payment,'Due'),
         'attempt',COALESCE((SELECT MAX(attempt) FROM payment_attempts WHERE lead=b.id),0),
@@ -77,7 +81,7 @@ const clientSelect=`SELECT o.id,o.cart,o.total,o.channel,o.payment,o.fulfillment
 function clientRecord(row){
   const cart=JSON.parse(row.cart)
   const services=clientServices(row,cart,JSON.parse(row.services))
-  return {services,requests:JSON.parse(row.requests).sort((a,b)=>b.created-a.created)}
+  return {services,setup:row.setup?JSON.parse(row.setup):null,requests:JSON.parse(row.requests).sort((a,b)=>b.created-a.created)}
 }
 async function clientOrders(q,channel,account,proof) {
   const {results}=await q(clientSelect.replace('FROM shop_orders o',`,
@@ -119,6 +123,7 @@ async function clientApi(op,request,env,q,now,data){
     }
     delete order.name
     delete order.email
+    if(order.setup)delete order.setup.username
     for(const a of order.attempts)delete a.provider
   }
   if(op==='client-dashboard')return reply({orders,channel,limited:!account,panel:account?panelOrigin(env):''})
@@ -194,7 +199,9 @@ async function ownerClient(op,data,before,q,now,env,hosted){
         whatsapp_at=CASE WHEN excluded.verified_phone=verified_phone AND hostname=excluded.hostname THEN whatsapp_at END,
         email_at=CASE WHEN hostname=excluded.hostname THEN email_at END,
         verified_phone=excluded.verified_phone,hostname=excluded.hostname,renewal=excluded.renewal,revision=revision+1
-      WHERE revision=? AND NOT EXISTS(SELECT 1 FROM renewal_bills b JOIN shop_orders p ON b.id=p.id
+      WHERE revision=? AND NOT EXISTS(SELECT 1 FROM service_jobs j WHERE j.source=client_services.lead
+        AND j.kind=client_services.kind AND j.state IN ('Queued','Checking','Verifying'))
+        AND NOT EXISTS(SELECT 1 FROM renewal_bills b JOIN shop_orders p ON b.id=p.id
         WHERE b.lead=client_services.lead AND b.kind=client_services.kind AND b.due=client_services.renewal
           AND (p.payment IN ('Pending','Review') OR (p.payment='Paid' AND excluded.renewal<=b.due)))`,
         id,service.kind,hostname,renewal,phone,data.serviceRevision).run()

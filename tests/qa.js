@@ -796,7 +796,7 @@ async function orderDeskJourney(){
 async function clientJourney(){
   for(const width of [320,375,768,1080,1440]){
     frame.width=width
-    sessionStorage.removeItem('vee.dashboard.demo.v35')
+    sessionStorage.removeItem('vee.dashboard.demo.v36')
     await new Promise(resolve=>{frame.onload=resolve;frame.src='client-dashboard/?demo=1&renewals=1'})
     const d=frame.contentDocument, get=s=>d.querySelector(s)
     const until=async fn=>{
@@ -810,6 +810,12 @@ async function clientJourney(){
     for(const tab of ['Overview','Orders','Hosting','Domains','Invoices','Payments','Renewals']){
       get('.salesNav [data-tab="'+tab+'"]').click()
       if(d.documentElement.scrollWidth>width+1)throw Error('Page overflow '+width+' '+tab)
+      if(tab==='Overview'){
+        get('.salesBox button[data-view="order"]').click()
+        get('[data-do=demoHost]').click()
+        await until(()=>get('#salesForm')?.textContent.includes('vhdemo01'))
+        get('#salesClose').click()
+      }
       get('.salesRow').click()
       const modal=get('#salesDialog')
       if(!modal.open || modal.scrollWidth>modal.clientWidth+2)throw Error('Dialog '+width+' '+tab)
@@ -835,7 +841,7 @@ async function clientJourney(){
           get('[data-do='+result+']').click()
           await until(()=>get('dialog [role=status]')?.textContent.includes(result))
         }
-        if(get('#renewPay')||!get('#salesForm').textContent.includes('Payment confirmed'))throw Error('Paid renewal offered again')
+        if(get('#renewPay')||!get('#salesForm').textContent.includes('New expiry')||!get('#salesForm').textContent.includes('Payment confirmed'))throw Error('Paid renewal offered again')
       }
       get('#salesClose').click()
     }

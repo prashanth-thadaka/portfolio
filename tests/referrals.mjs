@@ -775,20 +775,23 @@ test('a combined checkout blocks registration until paid and delivery until regi
   await owner.call('crm-order',finish)
 })
 
-async function gatewayFixture(t){
+async function gatewayFixture(t,options={}){
   const {env,owner,visitor}=await shop()
   const salt='fake-salt-only-for-tests'
   Object.assign(env,{PAYU_MODE:'sandbox',PAYU_TEST_KEY:'testkey',PAYU_TEST_SALT:salt,PAYU_PUBLIC_ORIGIN:'https://studio.test'})
+  Object.assign(env,options.env)
   const calls=[]
   let verified={status:'success',unmappedstatus:'captured'}
   t.mock.method(globalThis,'fetch',async(url,options)=>{
     const params=new URLSearchParams(options.body), txnid=params.get('var1')
+    if(!url.startsWith('https://test.payu.in/')&&external)return external(url,options)
     calls.push({url,params,options})
     if(!verified)throw Error('timeout')
     return Response.json({status:1,transaction_details:{[txnid]:{
       txnid,transaction_amount:'1990.00',amt:'1990',mihpayid:'7001',...verified}}})
   })
-  const body=checkoutInput('sandbox')
+  const external=options.external
+  const body=options.body||checkoutInput('sandbox')
   const order=await visitor.call('checkout',body)
   const fields=order.gateway.fields
   function callback(fields,changes={},route='webhook'){
@@ -1072,4 +1075,186 @@ test('renewal preferences honour unsubscribe, WhatsApp STOP, overdue dates and r
   await visitor.call('client-activate',{email:body.email,code,password:crypto.randomUUID()})
   await visitor.call('client-renew',{...pay,bill:b.id},409)
   assert.equal(network.mock.calls.length,0)
+})
+
+const whmEnv={SERVICE_AUTOMATION:'sandbox',WHM_TEST_ORIGIN:'https://panel.example.test:2087',
+  WHM_TEST_TOKEN:'fixture-only',WHM_TEST_USER:'reseller',WHM_TEST_PLANS:JSON.stringify({shared:['reseller_Launch']})}
+test('WHM setup requires capture and DNS proof, reconciles ambiguous creation once, and keeps secrets out of the portal',async t=>{
+  let now=Date.parse('2027-01-31T05:00Z')
+  t.mock.method(Date,'now',()=>now)
+  let dns='unrelated',account,ready=false
+  const sends=[]
+  const external=async(url,options)=>{
+    if(url.startsWith('https://dns.google/'))return Response.json({Status:0,Answer:[
+      {name:'_veehoster.blue-oak.co.in.',type:16,data:'"'+dns+'"'}]})
+    const params=Object.fromEntries(new URLSearchParams(options.body))
+    sends.push({url,options,params})
+    if(url.includes('createacct')){
+      account={user:params.username,domain:params.domain,owner:'reseller',plan:params.plan,suspended:0,email:params.contactemail}
+      throw Error('response lost')
+    }
+    return Response.json({metadata:{result:1},data:{acct:ready?[account]:[]}})
+  }
+  const input=checkoutInput('sandbox',{...buyCart,term:'monthly'})
+  input.hostingDomain='blue-oak.co.in'
+  const f=await gatewayFixture(t,{env:whmEnv,body:input,external})
+  const tick=()=>worker.scheduled({},f.env)
+  const view=async()=>(await f.visitor.call('client-dashboard',{ticket:input.ticket})).orders[0]
+  await tick()
+  assert.equal(sends.length,0)
+  assert.equal((await view()).setup.state,'Awaiting payment')
+  f.set({status:'success',unmappedstatus:'captured',amt:'199',transaction_amount:'199.00'})
+  await f.callback(f.fields)
+  await tick()
+  assert.equal(sends.length,0)
+  dns=(await view()).setup.challenge
+  assert.match(dns,/^[a-f0-9]{32}$/)
+  now+=310000
+  await Promise.all([tick(),tick()])
+  assert.equal((await view()).setup.state,'Verifying')
+  assert.equal(sends[0].url,'https://panel.example.test:2087/json-api/createacct?api.version=1')
+  assert.equal(sends[0].options.headers.Authorization,'whm reseller:fixture-only')
+  assert.equal(sends[0].params.plan,'reseller_Launch')
+  assert.equal(sends[0].params.domain,input.hostingDomain)
+  assert.equal(sends[0].params.reseller,'0')
+  assert.equal(sends[0].options.method,'POST')
+  assert.equal(sends[0].options.redirect,'error')
+  assert.ok(sends[0].params.password.length>=24)
+  await f.owner.call('crm-order',{id:f.order.id,revision:0,orderRevision:0,action:'In progress'},409)
+  ready=true
+  now+=310000
+  await f.callback(f.fields)
+  await tick()
+  await tick()
+  const result=await view()
+  assert.equal(result.setup.state,'Completed')
+  assert.equal(result.fulfillment,'Completed')
+  assert.equal(result.services[0].renewal,'2027-02-28')
+  assert.equal(result.setup.username,undefined)
+  const crm=await f.owner.call('crm')
+  assert.equal(crm.rows[0].order.client.setup.username,account.user)
+  assert.ok(!JSON.stringify([result,crm]).includes(sends[0].params.password))
+  assert.equal(sends.filter(x=>x.url.includes('createacct')).length,1)
+})
+test('failed payment, invalid domain, missing provider credentials and manual takeover prevent setup',async t=>{
+  const input={...checkoutInput('sandbox'),hostingDomain:'blue-oak.co.in'}
+  const f=await gatewayFixture(t,{body:input,env:{SERVICE_AUTOMATION:'sandbox'}})
+  await f.visitor.call('checkout',{...input,hostingDomain:'https://example.test/path'},400)
+  f.set({status:'failure',unmappedstatus:'failed'})
+  await f.callback(f.fields)
+  const tick=()=>worker.scheduled({},f.env)
+  await tick()
+  assert.equal((await f.owner.call('crm')).rows[0].order.client.setup.state,'Awaiting payment')
+  f.set({status:'success',unmappedstatus:'captured'})
+  await f.callback(f.fields)
+  await tick()
+  assert.equal((await f.owner.call('crm')).rows[0].order.client.setup.state,'Queued')
+  await f.owner.call('crm-order',{id:f.order.id,revision:0,orderRevision:0,action:'In progress'})
+  assert.equal((await f.owner.call('crm')).rows[0].order.client.setup.state,'Manual')
+})
+async function registrarRenewal(t){
+  let now=Date.parse('2027-01-03T05:00Z'),expiry=Date.parse('2027-01-10T04:00Z')/1000,customer=100
+  t.mock.method(Date,'now',()=>now)
+  const registration={...previewDomain,years:1,channel:'sandbox'}
+  const body=checkoutInput('sandbox',{items:[{key:'domains'}],term:'annual',code:'',registration})
+  const writes=[]
+  const external=async(url,options)=>{
+    if(url.includes('available.json'))return Response.json({[registration.domain]:{status:'available'}})
+    if(url.includes('/details.json'))return Response.json({currentstatus:'Active',endtime:expiry,orderid:456,
+      domainname:registration.domain,customerid:customer})
+    if(url.endsWith('renew.json')){
+      writes.push({url,method:options.method,form:Object.fromEntries(new URLSearchParams(options.body))})
+      throw Error('lost response')
+    }
+    return Response.json({entityid:456,description:registration.domain,actionstatus:'Success'})
+  }
+  const f=await gatewayFixture(t,{external,body,env:{SERVICE_AUTOMATION:'sandbox',RC_MODE:'sandbox',RC_TEST_USER_ID:'111',
+    RC_TEST_API_KEY:'mock',RC_TEST_REGISTER:'true',RC_TEST_RENEW:'true',RC_TEST_NAMESERVERS:'ns1.example.org,ns2.example.org'}})
+  f.set({status:'success',unmappedstatus:'captured',amt:'499',transaction_amount:'499.00'})
+  await f.callback(f.fields)
+  await f.owner.call('crm-register',{...approval,id:f.order.id,channel:'sandbox',years:1,customer:'100',contact:'200'})
+  const {pay,get}=await activateRenewals(f,body,f.order.id,'2027-01-10','domain')
+  const invoice=await f.visitor.call('client-renew',pay)
+  const tick=()=>worker.scheduled({},f.env)
+  await tick()
+  assert.equal(writes.length,0)
+  f.set({status:'success',unmappedstatus:'captured',amt:'699',transaction_amount:'699.00',mihpayid:'7002'})
+  const capture=()=>f.callback(invoice.gateway.fields,{mihpayid:'7002'})
+  await capture()
+  return {get,tick,writes,capture,advance:()=>{now+=310000},expiry:value=>{expiry=value},customer:value=>{customer=value},
+    job:async()=>(await f.owner.call('crm')).rows.find(r=>r.id===pay.bill).order.client.setup}
+}
+test('ResellerClub uses matching expiry, submits once and waits for a confirmed one-year extension',async t=>{
+  const f=await registrarRenewal(t)
+  await Promise.all([f.tick(),f.tick()])
+  assert.equal((await f.job()).state,'Verifying')
+  assert.equal((await f.get()).renewal,'2027-01-10')
+  assert.equal(f.writes[0].url,'https://test.httpapi.com/api/domains/renew.json')
+  assert.equal(f.writes[0].method,'POST')
+  assert.deepEqual(f.writes[0].form,{'auth-userid':'111','api-key':'mock','order-id':'456',years:'1',
+    'invoice-option':'NoInvoice','exp-date':String(Date.parse('2027-01-10T04:00Z')/1000)})
+  await f.capture()
+  f.advance()
+  f.expiry(Date.parse('2028-01-10T04:00Z')/1000)
+  await f.tick()
+  assert.equal((await f.job()).state,'Completed')
+  assert.equal((await f.get()).renewal,'2028-01-10')
+  assert.equal(f.writes.length,1)
+})
+test('wrong registrar customer and stale registry expiry prevent renewal',async t=>{
+  const f=await registrarRenewal(t)
+  f.customer(999)
+  await f.tick()
+  assert.equal((await f.job()).state,'Queued')
+  f.customer(100)
+  f.expiry(Date.parse('2028-01-10T04:00Z')/1000)
+  f.advance()
+  await f.tick()
+  assert.equal((await f.job()).state,'Review')
+  assert.equal(f.writes.length,0)
+})
+
+test('preview simulates a bundled registration and hosting, blocks duplicate hosting and never calls external services',async t=>{
+  const calls=t.mock.method(globalThis,'fetch',()=>{throw Error('provider called')})
+  let now=Date.parse('2027-01-03T05:00Z')
+  t.mock.method(Date,'now',()=>now)
+  const setup=await shop(),{env,owner,visitor}=setup
+  env.SERVICE_AUTOMATION='preview'
+  const tick=()=>worker.scheduled({},env)
+  const body=checkoutInput('preview',{...buyCart,items:[...buyCart.items,{key:'domains'}],registration:previewDomain})
+  const {id}=await visitor.call('checkout',body)
+  await visitor.call('order-simulate',{id,ticket:body.ticket,attempt:1,outcome:'Paid'})
+  const read=async()=>(await visitor.call('client-dashboard',{ticket:body.ticket})).orders[0]
+  await tick()
+  assert.equal((await read()).setup.state,'Queued')
+  await owner.call('crm-register',{...approval,id})
+  now+=310000
+  await tick()
+  const result=await read()
+  assert.equal(result.fulfillment,'Completed')
+  assert.equal(result.services[0].hostname,previewDomain.domain)
+  const other={...checkoutInput(),hostingDomain:previewDomain.domain}
+  const duplicate=await visitor.call('checkout',other)
+  await visitor.call('order-simulate',{id:duplicate.id,ticket:other.ticket,attempt:1,outcome:'Paid'})
+  await tick()
+  const held=(await visitor.call('client-dashboard',{ticket:other.ticket})).orders[0]
+  assert.equal(held.setup.state,'Review')
+  assert.equal(held.services[0].renewal,'')
+  const {pay,get}=await activateRenewals(setup,body,id,'2027-01-10','domain')
+  await visitor.call('client-renew',pay)
+  await visitor.call('client-renew',{...pay,attempt:1,outcome:'Paid'})
+  await tick()
+  assert.equal((await get()).renewal,'2028-01-10')
+  assert.equal(calls.mock.calls.length,0)
+})
+test('ambiguous PayU amount and channel mismatch never reach DNS, WHM or the registrar',async t=>{
+  const external=t.mock.fn(()=>{throw Error('unexpected request')})
+  const f=await gatewayFixture(t,{body:{...checkoutInput('sandbox'),hostingDomain:'blue-oak.co.in'},env:whmEnv,external})
+  f.set({status:'success',unmappedstatus:'captured',amt:'0.01'})
+  await f.callback(f.fields)
+  await worker.scheduled({},f.env)
+  assert.equal((await f.owner.call('crm')).rows[0].order.client.setup.state,'Review')
+  f.env.SERVICE_AUTOMATION='live'
+  await worker.scheduled({},f.env)
+  assert.equal(external.mock.calls.length,0)
 })

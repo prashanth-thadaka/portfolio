@@ -102,7 +102,12 @@ async function applyPayment(env,q,o,result) {
       updated=? WHERE id=?`,o.id,o.id,o.id,stamp,o.id),
     q(`UPDATE shop_orders SET fulfillment=CASE
       WHEN payment='Paid' AND fulfillment='Awaiting payment' THEN 'Ready'
-      WHEN payment='Review' THEN 'On hold' ELSE fulfillment END WHERE id=?`,o.id)
+      WHEN payment='Review' THEN 'On hold' ELSE fulfillment END WHERE id=?`,o.id),
+    q(`UPDATE service_jobs SET state='Queued',updated=?,note='Payment confirmed. Waiting for setup checks.'
+      WHERE id=? AND state='Awaiting payment' AND ${serviceGuard}`,stamp,o.id),
+    q(`UPDATE service_jobs SET state='Review',updated=?,note='Payment under review. Reconcile provider status.'
+      WHERE (id=? OR source=?) AND state<>'Completed' AND EXISTS(SELECT 1 FROM shop_orders WHERE id=? AND payment='Review')`,
+      stamp,o.id,o.id,o.id)
   ])
 }
 async function payuCallback(request,env,webhook) {

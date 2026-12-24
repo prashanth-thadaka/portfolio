@@ -273,7 +273,7 @@ const policies = {
     ],
     [
       'Client Dashboard',
-      'Client sessions use a separate sign-in cookie. Verified clients can see their orders, download invoices and manage renewal reminders. If you opt in, we use your account email or verified WhatsApp number to send renewal notices. You can change your preferences in Renewals, unsubscribe by email or reply STOP on WhatsApp. We retain the service details, dates, requests and responses needed to support your account. Never share a password or activation code in a request.',
+      'Client sessions use a separate sign-in cookie. Verified clients can see their orders, download invoices and manage renewal reminders. For automatic setup we check domain ownership using public DNS or registrar records and share the domain, hosting plan and contact email with the hosting provider. We send domain renewal instructions to the registrar after payment verification. If you opt in, we use your account email or verified WhatsApp number to send renewal notices. You can change your preferences in Renewals, unsubscribe by email or reply STOP on WhatsApp. We retain the service details, dates, requests and responses needed to support your account. Never share a password or activation code in a request.',
     ],
     [
       'Checkout and orders',

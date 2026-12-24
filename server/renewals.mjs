@@ -80,7 +80,8 @@ async function payRenewal(request,env,q,now,data,order,service){
         q(`INSERT INTO shop_orders(id,ticket_hash,fingerprint,channel,phone,cart,total,updated)
            SELECT ?,?,?,channel,phone,?,?,? FROM shop_orders WHERE id=?`,
           id,await digest(key()),await digest(snapshot),snapshot,b.total,now,order.id),
-        q('INSERT INTO payment_attempts(txn,lead,attempt,created) VALUES(?,?,1,?)',txn,id,now)
+        q('INSERT INTO payment_attempts(txn,lead,attempt,created) VALUES(?,?,1,?)',txn,id,now),
+        ...extensionJob(env,q,b,order,service.kind,now)
       ])
     }catch{return fail('Refresh your invoice before starting another payment.',409)}
   }

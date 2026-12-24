@@ -104,7 +104,12 @@
     const metrics=[['ShoppingBag','Orders',orders.length,orders.filter(o=>o.payment==='Pending').length+' pending payment'],
       ['Server','Services',services.filter(r=>r.s.state==='Active'&&r.days>=0).length,'Active plans & domains'],
       ['Bell','Reminders',reminders.length,'Renewals to review'],['ReceiptText','Invoices',invoices.length,'Paid orders']]
-    return `<div class="salesMetrics">${metrics.map(([icon,title,n,hint])=>
+    const hosting=orders.find(o=>o.setup?.kind==='hosting')
+    const domain=services.find(r=>r.s.kind==='domain'&&r.s.bill)||services.find(r=>r.s.kind==='domain'&&orders.some(p=>p.setup?.host===r.s.hostname))
+    const examples=demo&&hosting&&domain?section('Automatic fulfilment',`<p>Try both flows with a simulated PayU payment. No provider accounts or domains will change.</p>
+      <div class="actions"><button class="btn primary" data-order="${hosting.id}" data-view="order">${ico('Server')} ${hosting.payment==='Paid'?'View cPanel setup':'Try hosting setup'}</button>
+      <button class="btn outline" data-order="${domain.o.id}" data-view="domain">${ico('Globe')} ${domain.s.bill?'Try domain renewal':'View renewed domain'}</button></div>`):''
+    return `${examples}<div class="salesMetrics">${metrics.map(([icon,title,n,hint])=>
       `<article><span>${ico(icon)} ${title}</span><strong>${n}</strong><small>${esc(hint)}</small></article>`).join('')}</div>
       <div class="salesColumns">${section('Recent orders',list(orders.slice(0,4),orderRow,'No orders yet.'),'Orders')}
       ${section('Renewal reminders',list(reminders.slice(0,4),serviceRow,'No reminders due. View all to check your schedule.'),'Renewals')}</div>
@@ -149,11 +154,26 @@
       <ul>${o.lines.map(line=>`<li>${esc(line)}</li>`).join('')}</ul>
       <h3>Total paid · ${cash(o.total)}</h3><p>Transaction ${esc(o.attempts[0].txn)}</p>`
   }
+  function setupView(o){
+    const j=o?.setup
+    if(!j)return ''
+    const hosting=j.kind==='hosting'
+    return `<div class="salesDetail"><div class="salesLine"><b>${hosting?'WHM / cPanel setup':'ResellerClub renewal'}</b>
+      ${badge(j.state,j.state==='Completed'?4:j.state==='Review'?5:3)}</div>
+      <p>${esc(j.host)} · ${esc(j.note)}</p>
+      ${j.challenge?`<p>Add this TXT record with your DNS provider. We check it automatically. Leave nameservers unchanged.</p>
+        <p><b>Name</b> _veehoster.${esc(j.host)}<br><b>Value</b> ${esc(j.challenge)}</p>`:''}
+      ${j.renewal?`<p>${hosting?'Next renewal':'New expiry'} · ${day(j.renewal)}</p>`:''}
+      ${j.username?`<p>cPanel username · <b>${esc(j.username)}</b></p>
+        <p>${demo?'Sample account only.':'Use the password reset option on your cPanel sign-in page or contact support for first access.'}</p>`:''}
+      ${demo&&hosting&&j.state==='Awaiting payment'?`<div class="actions">${button('demoHost','Simulate PayU success','Wallet','btn primary')}</div>`:''}
+      </div>`
+  }
   function orderView(o){
     return `<div class="salesLine"><h3>${cash(o.total)}</h3>${status(o)}</div>
       <p>${day(o.created)} · ${esc(o.fulfillment)}</p>
       <ul>${o.lines.map(line=>`<li>${esc(line)}</li>`).join('')}</ul>
-      <div class="salesDetail"><b>Payment timeline</b>
+      ${setupView(o)}<div class="salesDetail"><b>Payment timeline</b>
       ${o.attempts.map(a=>`<p>${day(a.created)} · Attempt ${a.attempt} · ${esc(a.state)}<br>
       ${esc(a.txn)}${a.provider?' · '+esc(a.provider):''}</p>`).join('')}</div>
       <div class="actions">${o.invoice?button('invoice','View invoice','ReceiptText','btn primary'):''}
@@ -174,9 +194,9 @@
     const pay=['Due','Failed'].includes(b.payment)&&!expired&&b.attempt<4
     const preview=o.channel==='preview'
     return `<div class="salesDetail">${billSummary(o,s)}
-      <p>${b.payment==='Paid'?'Payment confirmed. Veehoster will confirm your new service date after extension.':
+      <p>${b.payment==='Paid'?'Payment confirmed. Your next service date will appear after the extension is verified.':
         b.payment==='Pending'?'Payment pending. Check the status before making another payment.':
-        pay?'One-time payment. No automatic charges. Veehoster confirms the service extension separately.':
+        pay?'One-time payment. We verify the service extension separately.':
         'Contact support to review the renewal before paying.'}</p>
       <div class="actions">${button('billDownload','Download invoice','FileDown')}</div>
       ${pay?`<form id="renewPay"><label class="salesCheck"><input type="checkbox" required>${preview?'Simulate a one-time PayU payment':'Approve a one-time payment'} of ${cash(b.total)}</label>
@@ -210,10 +230,12 @@
       document.body.append(form)
       form.submit()
       form.remove()
-    }else await refresh('',o.id,s.kind,'Preview payment · '+result.payment)
+    }else await refresh('',o.id,s.kind,demo&&s.kind==='domain'&&result.payment==='Paid'?'Paid · Payment confirmed. Domain renewed for one year.':'Preview payment · '+result.payment)
   }
   function serviceView(o,s){
     const due=s.renewal&&s.renewal<dateKey(Date.now())
+    const setup=s.kind==='hosting'?o:account.orders.find(p=>p.setup?.kind==='domain'&&p.setup.host===s.hostname&&
+      (p.id===s.bill?.id||p.setup.renewal===s.renewal))
     const requests=o.requests.filter(r=>r.kind===s.kind)
     const actions=s.actions.filter(a=>!(s.bill&&a.startsWith('Renew')&&!due)&&!requests.some(r=>r.action===a&&r.state==='Open'))
     const access=s.kind==='hosting'?(account.panel&&s.state==='Active'&&!due?
@@ -222,7 +244,7 @@
       <p>${s.renewal?'Renewal date · '+day(s.renewal):'Renewal date awaiting confirmation'}</p>
       <div class="actions">${button('order','View order','ShoppingBag')}${access}</div>
       ${account.limited?'<p>Sign in to manage this service.</p>':o.payment!=='Paid'?'<p>Service controls become available after payment.</p>':`
-      ${billView(o,s)}
+      ${setupView(setup)}${billView(o,s)}
       <form id="remind"><div class="fields"><label>Reminder timing<select name="days">
       ${[0,1,7,14,30,60].map(n=>`<option value="${n}" ${n===s.notice?'selected':''}>${n?n+' day'+(n===1?'':'s')+' before':'Off'}</option>`).join('')}
       </select></label></div>${channelOptions(s)}<div class="actions"><button class="btn outline">${ico('Bell')} Save reminder</button>
@@ -251,7 +273,11 @@
     dialog.scrollTop=0
     dialog.querySelectorAll('[data-do]').forEach(b=>b.onclick=()=>{
       const action=b.dataset.do
-      if(action==='download')download(o.invoice.number+'.html','text/html;charset=utf-8',
+      if(action==='demoHost'&&demo)run(async()=>{
+        await api('demo-host',{id:o.id})
+        await refresh('',o.id,'order','Payment confirmed. Your sample cPanel account is ready.')
+      })
+      else if(action==='download')download(o.invoice.number+'.html','text/html;charset=utf-8',
         `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(o.invoice.number)}</title><body>${invoice(o)}</body></html>`)
       else if(action==='billDownload')download(s.bill.id+'.html','text/html;charset=utf-8',
         `<!doctype html><html lang="en"><meta charset="utf-8"><title>Veehoster · ${esc(s.bill.id)}</title><body><h2>Veehoster</h2>${billSummary(o,s)}</body></html>`)

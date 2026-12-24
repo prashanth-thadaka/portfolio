@@ -22,11 +22,11 @@ function registrar(env,mode) {
 }
 
 async function rcCall(config,action,fields) {
-  const check=action==='available', read=action!=='register'
+  const check=action==='available', read=action!=='register'&&action!=='renew'
   const host=config.channel==='sandbox'?'test.httpapi.com':check?'domaincheck.httpapi.com':'httpapi.com'
   const params=new URLSearchParams({'auth-userid':config.user,'api-key':config.secret,...fields})
   if (action==='details') params.append('options','StatusDetails')
-  if (!read) for (const server of config.ns) params.append('ns',server)
+  if (action==='register') for (const server of config.ns) params.append('ns',server)
   const url='https://'+host+'/api/domains/'+action+'.json'
   const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),check?7000:20000)
   try {

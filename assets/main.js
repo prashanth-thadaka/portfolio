@@ -1908,11 +1908,12 @@ click('#reviewPayment',async()=>{
     const simulation=channel==='preview'
     mode.textContent=simulation?'Simulation only. Use a fictional name, ten digits and a .test email. No money moves.':
       channel==='sandbox'?'PayU sandbox. Use test details, a .test email and PayU test instruments only.':
-      'Enter your contact details here. Enter payment details only on PayU. Services start after verification and owner review.'
+      'Enter your contact details here. Enter payment details only on PayU. Hosting setup requires verified payment and domain ownership.'
     $('#paymentConsent').textContent=simulation?'Save my fictional order in the private preview.':
       'I agree to Veehoster saving this order and sharing my contact details and payment amount with PayU for this transaction.'
     $('#payNow span').textContent=simulation?'Start payment simulation':'Continue to PayU · '+formatINR(result.first)
-    checkoutDraft={stamp,channel,cart:cartSelection(),summary:result.summary,context:note}
+    const hostingDomain=cart.choice===0 && cart.domain && result.lines.some(line=>line.service==='host')?parseDomain(cart.domain).name:''
+    checkoutDraft={stamp,channel,cart:cartSelection(),summary:result.summary,context:note,hostingDomain}
     checkoutForm.hidden=false
   }catch{mode.textContent='Online checkout is unavailable. Return to the cart to send a guest enquiry.'}
 })
@@ -1965,7 +1966,7 @@ async function presentOrder(info,credentials){
   $('#simulateActions').hidden=!(preview && payment==='Pending' && credentials.ticket)
   $('#retryOrder').hidden=!(credentials.ticket && payment==='Failed' && attempt<4)
   $('#paymentNote').textContent=(channel==='live'?'':'Test order only. No money was collected. ')+({
-    Paid:fulfillment==='Completed'?'Your order is complete.':'Payment confirmed. Track service setup with this reference.',
+    Paid:fulfillment==='Completed'?'Your order is complete.':'Payment confirmed. Open Client Dashboard to check setup and domain verification.',
     Pending:preview?'Choose a simulated result.':'Awaiting verification. Check the status before trying another payment.',
     Failed:attempt<4 && credentials.ticket?'Payment failed. You can retry this order.':'Payment failed. Contact us with your reference.',
     Review:'Payment needs review. Keep this reference and contact us before paying again.'

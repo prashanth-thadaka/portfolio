@@ -6,11 +6,11 @@
 2. Review the one-time INR amount and renewal terms. Use a fictional name, ten digits and an email such as buyer@example.test. Choose **Start payment simulation**. The simulator never calls PayU or asks for a payment instrument.
 3. Try **Simulate failure**, **Retry payment** and **Simulate success**. A retry keeps the order reference and creates a fresh transaction. The private preview labels test orders and excludes them from live totals.
 4. Save the order summary. Use **Track an order** in the cart. The current tab can resume its latest order. The reference and matching email provide limited status on another device. Only the original checkout session can retry. Preserve the order reference before leaving the site.
-5. In **Lead management → Orders**, search by order ID, transaction ID, PayU reference or customer. Review the payment history, start work, place it on hold or mark it completed. Complete the separate owner domain approval before finishing a registration order. Payments never provision hosting, send marketing messages, register domains or automatically mark sales won.
+5. In **Lead management → Orders**, search by order ID, transaction ID, PayU reference or customer. Review the payment history, start work, place it on hold or mark it completed. Complete the separate owner domain approval before finishing a registration order. Verified payments can trigger [configured hosting provisioning and registrar renewals](Fulfillment.md). New registrations still require owner approval.
 
 ## Environments
 
-The hosted preview defaults to simulation. The static files alone cannot run checkout. Use the standalone HTTPS Worker and D1 for PayU. Apply all migrations through [0005_orders.sql](../drizzle/0005_orders.sql) before enabling the Worker. Local SQLite applies migrations automatically.
+The hosted preview defaults to simulation. The static files alone cannot run checkout. Use the standalone HTTPS Worker and D1 for PayU. Apply all migrations through [0008_fulfillment.sql](../drizzle/0008_fulfillment.sql) before enabling the Worker. Local SQLite applies migrations automatically.
 
 | Setting | Preview | PayU sandbox | Live |
 | --- | --- | --- | --- |

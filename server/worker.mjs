@@ -2,7 +2,7 @@ const redirects = /*ALIASES*/ {}
 export default {
   async scheduled(event,env) {
     const now=Date.now()
-    await Promise.all([processMessages(env,now),reconcilePayments(env,now).then(()=>processRenewals(env,now))])
+    await Promise.all([processMessages(env,now),reconcilePayments(env,now).then(()=>Promise.all([processServices(env,now),processRenewals(env,now)]))])
   },
   async fetch(request, env) {
     try {

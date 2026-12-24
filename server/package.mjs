@@ -47,6 +47,8 @@ fs.writeFileSync(
     'const cartCatalog='+JSON.stringify(cartCatalog)+'\n' +
     fs.readFileSync('src/scripts/cart-model.mjs','utf8').replace(/^export /gm,'') + '\n' +
     fs.readFileSync('src/scripts/domain-name.mjs','utf8').replace(/^export /gm,'') + '\n' +
+    source('providers') + '\n' +
+    source('fulfillment') + '\n' +
     source('payments') + '\n' +
     source('renewals') + '\n' +
     source('clients') + '\n' +

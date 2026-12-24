@@ -1,7 +1,7 @@
 // Isolated browser fixture. Never mix sample customers with the site's API or payment sessions.
 if(new URLSearchParams(location.search).get('demo')==='1' || location.protocol==='file:'){
   demo=true
-  const fixtureKey='vee.dashboard.demo.v35'
+  const fixtureKey='vee.dashboard.demo.v36'
   const example=(ref,ago,total,payment,fulfillment,lines,services)=>{
     const created=Date.now()-ago*86400000, id='O-'+ref
     const paid=payment==='Paid'
@@ -20,6 +20,7 @@ if(new URLSearchParams(location.search).get('demo')==='1' || location.protocol==
       [['hosting','Shared hosting · Grow','paperlane.com','annual',20]]),
     example('EB24169F1224',359,59900,'Paid','Completed',['paperlane.in · 1 year · ₹599'],
       [['domain','paperlane.in','paperlane.in','1 year',6]])]
+  records[0].setup={kind:'hosting',host:'studio-example.in',state:'Awaiting payment',note:'Domain ownership verified for this example.'}
   for(const o of records)for(const s of o.services){
     s.phoneHint='0142'
     if(s.renewal>dateKey(Date.now()+60*86400000))continue
@@ -29,10 +30,29 @@ if(new URLSearchParams(location.search).get('demo')==='1' || location.protocol==
   function oneDayDemo(n){return n*86400000}
   const fixture={channel:'preview',limited:false,orders:records}
   try{const saved=JSON.parse(sessionStorage.getItem(fixtureKey));if(saved?.orders)fixture.orders=saved.orders}catch{}
+  function save(response){
+    try{sessionStorage.setItem(fixtureKey,JSON.stringify(fixture))}catch{}
+    return response
+  }
   sampleApi=async(op,data)=>{
     if(op==='client-dashboard')return fixture
     const order=fixture.orders.find(o=>o.id===data.id)
     const service=order?.services.find(s=>s.kind===data.kind)
+    if(op==='demo-host'&&order.setup?.state==='Awaiting payment'){
+      const now=Date.now(), next=new Date(dateKey(now))
+      const day=next.getUTCDate()
+      next.setUTCMonth(next.getUTCMonth()+2,0)
+      next.setUTCDate(Math.min(day,next.getUTCDate()))
+      const renewal=dateKey(next.getTime())
+      order.payment=order.attempts[0].state='Paid'
+      order.attempts[0].checked=now
+      order.invoice={number:'INV-'+order.id.slice(2),issued:now}
+      order.fulfillment='Completed'
+      Object.assign(order.setup,{state:'Completed',username:'vhdemo01',renewal,
+        note:'Simulated PayU capture, domain verification and WHM account creation.'})
+      order.services.push({kind:'hosting',label:'Shared hosting · Scale',hostname:order.setup.host,
+        term:'monthly',state:'Active',notice:30,renewal,phoneHint:'0142',actions:['Renew hosting','Change plan','Hosting support']})
+    }
     if(op==='client-reminder'){
       Object.assign(service,{notice:data.days,email:data.email,whatsapp:data.whatsapp})
       const bill=service.bill
@@ -52,13 +72,24 @@ if(new URLSearchParams(location.search).get('demo')==='1' || location.protocol==
       if(!data.outcome)purchase.attempts.unshift({attempt:++bill.attempt,txn:'V'+Date.now(),created:Date.now()})
       purchase.payment=bill.payment=purchase.attempts[0].state=data.outcome||'Pending'
       purchase.fulfillment=bill.payment==='Paid'?'Ready':'Awaiting payment'
-      if(bill.payment==='Paid')purchase.invoice={number:bill.id,issued:Date.now()}
+      if(bill.payment==='Paid'){
+        purchase.invoice={number:bill.id,issued:Date.now()}
+        if(service.kind==='domain'){
+          const next=new Date(bill.due)
+          next.setUTCFullYear(next.getUTCFullYear()+1)
+          service.renewal=dateKey(next.getTime())
+          purchase.fulfillment='Completed'
+          purchase.setup={kind:'domain',state:'Completed',host:service.hostname,renewal:service.renewal,
+            note:'Simulated PayU capture and ResellerClub expiry confirmation.'}
+          delete service.bill
+        }
+      }
+      return save({payment:bill.payment})
     }
     if(op==='client-request'){
       if(order.requests.some(r=>r.action===data.action))throw Error('This demo request is already open.')
       order.requests.unshift({...data,id:'S-DEMO'+Date.now().toString().slice(-6),created:Date.now(),state:'Open'})
     }
-    try{sessionStorage.setItem(fixtureKey,JSON.stringify(fixture))}catch{}
-    return {ok:true,payment:service?.bill?.payment}
+    return save({ok:true})
   }
 }

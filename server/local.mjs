@@ -8,6 +8,11 @@ if (process.env.RC_MODE==='sandbox') env.RC_MODE='sandbox'
 if(process.env.PAYU_MODE==='sandbox'){
   for(const name of ['PAYU_MODE','PAYU_TEST_KEY','PAYU_TEST_SALT','PAYU_PUBLIC_ORIGIN'])env[name]=process.env[name]
 }
+// Optional local simulation. Never schedule real provider writes on the development server.
+if(process.env.SERVICE_AUTOMATION==='preview' && !env.PAYU_MODE && env.HUB_LIVE!=='true'){
+  env.SERVICE_AUTOMATION='preview'
+  setInterval(()=>app.scheduled({},env).catch(()=>console.error('Preview schedule failed')),60000).unref()
+}
 const port = process.argv.indexOf('--port')
 createServer(async (req, res) => {
   try {

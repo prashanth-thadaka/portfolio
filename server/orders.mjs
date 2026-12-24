@@ -24,7 +24,10 @@ async function startOrder(request,env,q,now,data,ticketHash) {
   const context=text(data.context,1600,0)
   if (context!==data.context || /[\x00-\x09\x0b-\x1f]/.test(context))return fail('Review your project details.')
   const cart=data.cart
-  const fingerprint=await digest(JSON.stringify([channel,name,addr,phone,cart,context,data.summary]))
+  const host=cart?.registration?.domain || data.hostingDomain || ''
+  if(host && (typeof host!=='string'||parseDomain(host).name!==host||host.startsWith('xn--')||
+     data.hostingDomain && data.hostingDomain!==host))return fail('Check your hosting domain.')
+  const fingerprint=await digest(JSON.stringify([channel,name,addr,phone,cart,context,data.summary,...(data.hostingDomain?[host]:[])]))
   const id='O-'+ticketHash.slice(0,12).toUpperCase()
   const existing=await lastOrder(q,id)
   if (existing) {
@@ -51,7 +54,8 @@ async function startOrder(request,env,q,now,data,ticketHash) {
       VALUES(?,?,?,?,'Normal',?,?,?)`,id,name,addr,service,brief,now,channel==='live'?'live':'test'),
     q(`INSERT INTO shop_orders(id,ticket_hash,fingerprint,channel,phone,cart,total,updated)
       VALUES(?,?,?,?,?,?,?,?)`,id,ticketHash,fingerprint,channel,phone,JSON.stringify(snapshot),total,now),
-    q('INSERT INTO payment_attempts(txn,lead,attempt,created) VALUES(?,?,1,?)',txnId(),id,now)
+    q('INSERT INTO payment_attempts(txn,lead,attempt,created) VALUES(?,?,1,?)',txnId(),id,now),
+    ...hostingJob(env,q,id,channel,cart,host,now)
   ]
   if(cart.registration){
     const r=cart.registration
@@ -136,9 +140,13 @@ async function manageOrder(data,env,q,now,before,hosted) {
   }
   const [updated]=await env.DB.batch([
     q(`UPDATE shop_orders SET fulfillment=?,revision=revision+1,updated=?
-      WHERE id=? AND payment='Paid' AND revision=?`,data.action,now,id,o.revision),
+      WHERE id=? AND payment='Paid' AND revision=?
+      AND NOT EXISTS(SELECT 1 FROM service_jobs WHERE id=? AND state IN ('Checking','Verifying'))`,
+      data.action,now,id,o.revision,id),
     q(`INSERT OR IGNORE INTO order_updates(lead,revision,status,created)
-       SELECT id,revision,fulfillment,updated FROM shop_orders WHERE id=? AND revision=?`,id,o.revision+1)
+       SELECT id,revision,fulfillment,updated FROM shop_orders WHERE id=? AND revision=?`,id,o.revision+1),
+    q(`UPDATE service_jobs SET state='Manual',note='Owner managing fulfilment.',updated=?
+       WHERE id=? AND state IN ('Queued','Review') AND EXISTS(SELECT 1 FROM shop_orders WHERE id=? AND fulfillment<>'Ready')`,now,id,id)
   ])
   return updated.meta.changes?reply({id}):fail('Refresh and review the current order.',409)
 }

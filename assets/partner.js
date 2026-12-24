@@ -487,27 +487,33 @@ function salesDesk(snapshot, request, current) {
   }
   const openRequests=r=>r.order.client?.requests.filter(req=>req.state==='Open').length||0
   function orders(list){
-    const matches=(r,state)=>state==='Requests'?openRequests(r)>0:!state||r.order.payment===state
+    const matches=(r,state)=>state==='Setup'?!!r.order.client?.setup:state==='Requests'?openRequests(r)>0:!state||r.order.payment===state
     const group=list.filter(r=>r.order)
     const shown=group.filter(r=>matches(r,stage))
     const captured=group.filter(r=>r.order.channel==='live' && r.order.payment==='Paid')
     return `<div class="salesLine"><h2>Orders</h2><b>Live payments · ${cash(captured.reduce((sum,r)=>sum+r.order.total,0))}</b></div>
       <p>Open an order to review payment attempts and manage fulfilment. Live totals exclude simulations and sandbox orders.</p>
-      <div class="salesStages">${['','Pending','Paid','Failed','Review','Requests'].map(state=>
+      <div class="salesStages">${['','Pending','Paid','Failed','Review','Requests','Setup'].map(state=>
         `<button data-stage="${state}" aria-pressed="${stage===state}">${state||'All orders'} · ${group.filter(r=>matches(r,state)).length}</button>`).join('')}</div>
       <section class="salesBox">${shown.map(({id,name,order:o})=>`<button class="salesRow" data-lead="${id}">
         <span class="salesAvatar">${ico('Wallet')}</span>
-        <span><b>${esc(name)} · ${id}</b><small>${esc(o.channel)} · ${esc(o.fulfillment)}${openRequests({order:o})?' · Open request':''}</small></span>
+        <span><b>${esc(name)} · ${id}</b><small>${esc(o.channel)} · ${esc(o.fulfillment)}${o.client?.setup?' · Setup '+esc(o.client.setup.state):''}${openRequests({order:o})?' · Open request':''}</small></span>
         <span class="salesBadge tone${o.payment==='Paid'?4:o.payment==='Pending'?1:5}">${esc(o.payment)}</span>
         <b>${cash(o.total)}</b>${ico('ChevronRight')}</button>`).join('')||blank('No matching orders.')}</section>`
   }
   function orderDetails(o){
     if(!o)return ''
     const steps={'Ready':['In progress','On hold'],'In progress':['Completed','On hold'],'On hold':['In progress']}
-    const actions=o.payment==='Paid'?steps[o.fulfillment]||[]:
+    const j=o.client?.setup
+    const actions=o.payment==='Paid'?(['Verifying','Checking'].includes(j?.state)?[]:steps[o.fulfillment]||[]):
       o.channel!=='preview' && ['Pending','Failed'].includes(o.payment)?['verify']:[]
     return `<details open><summary>${esc(o.channel)} · ${cash(o.total)} · ${esc(o.payment)}</summary>
       <p>Fulfilment · ${esc(o.fulfillment)} · Phone ${esc(o.phone)}</p>
+      ${j?`<p><b>${j.kind==='hosting'?'WHM setup':'Domain renewal'} · ${esc(j.state)}</b><br>
+        ${esc(j.host)} · ${esc(j.note)}<br>${localTime(j.updated)}
+        ${j.username?' · cPanel '+esc(j.username):''}${j.renewal?' · Next renewal '+day(j.renewal):''}</p>
+        ${j.state==='Queued'?'<p>Starting manual work or placing the order on hold stops automatic fulfilment.</p>':''}
+        ${j.state==='Review'?'<p>Check the provider record before taking over. Do not repeat the transaction.</p>':''}`:''}
       ${o.attempts.sort((a,b)=>b.attempt-a.attempt).map(a=>`<p>Attempt ${a.attempt} · ${esc(a.state)} · ${localTime(a.created)}<br>${esc(a.txn)}${a.reference?' · PayU '+esc(a.reference):''}</p>`).join('')}
       ${o.updates.sort((a,b)=>a.revision-b.revision).map(u=>`<p>${localTime(u.created)} · ${esc(u.status)}</p>`).join('')}
       ${o.payment==='Review'?'<p>Check the transaction in PayU. Fulfilment is blocked until reconciliation.</p>':''}

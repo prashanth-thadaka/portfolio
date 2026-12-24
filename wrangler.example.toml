@@ -24,3 +24,8 @@ PAYU_LIVE_ENABLED = "false"
 # Live renewals require confirmed pricing, consent and provider configuration.
 RENEWALS_ENABLED = "false"
 WA_RENEWAL_APPROVED = "false"
+
+# Explicitly select the matching channel after provider testing. See docs/Fulfillment.md.
+SERVICE_AUTOMATION = "off"
+RC_TEST_RENEW = "false"
+RC_LIVE_RENEW = "false"
