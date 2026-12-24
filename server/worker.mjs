@@ -1,11 +1,13 @@
 const redirects = /*ALIASES*/ {}
 export default {
   async scheduled(event,env) {
-    await processMessages(env,Date.now())
+    await Promise.all([processMessages(env,Date.now()),reconcilePayments(env,Date.now())])
   },
   async fetch(request, env) {
     try {
       let path = new URL(request.url).pathname
+      if (path==='/api/payu/return' || path==='/api/payu/webhook')
+        return await payuCallback(request,env,path.endsWith('/webhook'))
       if (path.startsWith('/follow-up/unsubscribe/')) return await emailStop(request,env)
       if (path==='/api/whatsapp/events') return await whatsappEvents(request,env)
       if (path.startsWith('/api/partner/')) return await handle(request, env)
@@ -40,7 +42,8 @@ export default {
           'X-Content-Type-Options': 'nosniff',
           'X-Robots-Tag': 'noindex',
           'Content-Security-Policy':
-            "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; object-src 'none'; form-action 'self'",
+            "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; object-src 'none'; form-action 'self'" +
+            (payuSettings(env)?.action?' '+new URL(payuSettings(env).action).origin:'') + "; frame-ancestors 'self'",
         },
       })
     } catch {

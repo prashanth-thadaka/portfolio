@@ -600,6 +600,56 @@ async function cartJourneys(){
       }
       const assert=(ok,label)=>{if(!ok)throw Error(width+' '+label)}
       const fits=()=>assert(get('#panel').scrollWidth<=get('#panel').clientWidth+1,'dialog width')
+      if(review.has('checkout')){
+        const options=await (await fetch('/api/partner/checkout-options',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).json()
+        assert(options.channel==='preview' && ['localhost','127.0.0.1'].includes(location.hostname),'isolated checkout preview required')
+        const until=async predicate=>{
+          for(let i=0;i<140;i++){
+            if(predicate())return
+            await new Promise(done=>setTimeout(done,50))
+          }
+          throw Error(width+' payment timeout '+['#checkoutMode','#checkoutError','#paymentError','#findError','#paymentInfo'].map(s=>get(s).textContent).join(' '))
+        }
+        await open('pricing/')
+        hit('.tier.chosen [data-cart-plan]')
+        assert(!get('#payCart').hidden,'checkout missing')
+        hit('#reviewPayment')
+        await until(()=>!get('#checkoutForm').hidden)
+        fits()
+        change('#checkoutForm [name=buyer]','Preview Buyer','input')
+        change('#checkoutForm [name=email]','preview@example.test','input')
+        change('#checkoutForm [name=phone]','1234567890','input')
+        hit('#checkoutForm [name=consent]')
+        hit('#payNow')
+        await until(()=>!get('#paymentView').hidden && !get('[data-outcome="Failed"]').disabled)
+        assert(!sessionStorage.getItem('vee.checkout.v33').includes('example.test'),'saved personal data')
+        const ref=get('#orderRef').textContent
+        fits()
+        if(width===320){
+          hit('[data-outcome="Failed"]')
+          await until(()=>!get('#retryOrder').hidden)
+          hit('#retryOrder')
+          await until(()=>get('#paymentInfo').textContent.includes('Attempt 2'))
+          assert(get('#orderRef').textContent===ref,'retry changed order')
+        }
+        await open('./#order='+ref.split(' ')[1])
+        await until(()=>!get('#paymentView').hidden && get('#orderRef').textContent===ref)
+        hit('[data-outcome="Paid"]')
+        await until(()=>get('#paymentInfo').textContent.includes('Paid') && !sessionStorage.getItem(key))
+        assert(get('#retryOrder').hidden,'duplicate charge action')
+        hit('#close')
+        await open('./')
+        hit('[data-cart]')
+        hit('#trackOrder')
+        hit('#resumeOrder')
+        await until(()=>!get('#paymentView').hidden)
+        assert(get('#orderRef').textContent===ref && get('#paymentInfo').textContent.includes('Paid'),'lost order')
+        fits()
+        hit('#close')
+        sessionStorage.removeItem('vee.checkout.v33')
+        log.innerText+=width+' payment journey passed\n'
+        continue
+      }
       if(review.has('registration')){
         const intake=await (await fetch('/api/partner/intake',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).json()
         assert(intake.mode==='test' && intake.registrar==='preview','requires the local simulation')
@@ -699,8 +749,52 @@ async function cartJourneys(){
     sessionStorage.removeItem(key)
   }
 }
+// A browser-only owner UI fixture. Server tests independently enforce real authorisation.
+async function orderDeskJourney(){
+  if(!['localhost','127.0.0.1'].includes(location.hostname))throw Error('Use isolated QA')
+  for(const width of [320,768,1440]){
+    frame.width=width
+    await new Promise(resolve=>{frame.onload=resolve;frame.src='partners/dashboard/'})
+    const win=frame.contentWindow, d=frame.contentDocument
+    const get=s=>d.querySelector(s)
+    const row={id:'O-0123456789AB',name:'Sample Buyer',source:'Cart',stage:'New',service:'Hosting',priority:'Normal',
+      email:'sample@example.test',created:Date.now(),original:'New',brief:'Shared hosting',value:0,revision:0,reason:'',task:'',due:'',
+      order:{channel:'preview',payment:'Paid',fulfillment:'Ready',total:199000,phone:'1234567890',revision:0,
+        updates:[],attempts:[{txn:'V0000000000000000000',attempt:1,state:'Paid',created:Date.now()}]}}
+    win.fetch=async(url,options)=>{
+      if(url==='/api/partner/crm')return Response.json({rows:[row],hosted:true,live:false,services:['Hosting'],messages:{entries:[]}})
+      if(url==='/api/partner/crm-history')return Response.json({results:[]})
+      if(url==='/api/partner/crm-order'){
+        const data=JSON.parse(options.body)
+        if(data.id!==row.id || data.action!=='In progress')throw Error('invalid order action')
+        row.order.fulfillment=data.action
+        row.order.revision++
+        return Response.json({id:row.id})
+      }
+      throw Error('Unexpected fixture request')
+    }
+    const until=async fn=>{
+      for(let i=0;i<80;i++){
+        if(fn())return
+        await new Promise(done=>setTimeout(done,40))
+      }
+      throw Error(width+' CRM order UI failed '+get('#portalContent').textContent.slice(-180))
+    }
+    win.location.hash='crm'
+    await until(()=>get('[data-tab="Orders"]'))
+    get('[data-tab="Orders"]').click()
+    get('[data-stage="Paid"]').click()
+    get('.salesRow[data-lead]').click()
+    await until(()=>get('[data-order-action]'))
+    const dialog=get('#salesDialog')
+    if(dialog.scrollWidth>dialog.clientWidth+2 || d.documentElement.scrollWidth>width)throw Error('Orders overflow '+width)
+    get('[data-order-action="In progress"]').click()
+    await until(()=>get('[data-order-action="Completed"]'))
+    log.innerText+=width+' owner order journey passed\n'
+  }
+}
 const review = new URLSearchParams(location.search)
 if (paths.includes(review.get('page'))) {
   frame.width = Math.max(320, Math.min(1920, Number(review.get('w')) || 390))
   frame.src = review.get('page')
-} else (review.has("cart") || review.has("registration") ? cartJourneys() : review.has("hub") ? kitJourneys() : review.has("industry") ? industryJourneys() : run()).catch((e) => (log.innerText += e.message + e.stack))
+} else (review.has("orderDesk") ? orderDeskJourney() : review.has("cart") || review.has("registration") || review.has("checkout") ? cartJourneys() : review.has("hub") ? kitJourneys() : review.has("industry") ? industryJourneys() : run()).catch((e) => (log.innerText += e.message + e.stack))

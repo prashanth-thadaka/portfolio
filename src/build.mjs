@@ -87,7 +87,7 @@ const app=read('src/scripts/app.js').replace('/*READERS*/',()=>read('src/scripts
   .replace('/*PICKERS*/',()=>read('src/scripts/dropdowns.js'))
   .replace('/*EXPERIENCES*/',()=>read('src/scripts/experiences.js'))
   .replace('/*PRICING*/',()=>read('src/scripts/pricing.js'))
-  .replace('/*JOURNEYS*/',()=>read('src/scripts/cart-model.mjs').replace(/^export /gm,'')+'\n'+read('src/scripts/journeys.js')+'\n'+read('src/scripts/cart.js')+'\n'+read('src/scripts/enquiry.js'))
+  .replace('/*JOURNEYS*/',()=>read('src/scripts/cart-model.mjs').replace(/^export /gm,'')+'\n'+read('src/scripts/journeys.js')+'\n'+read('src/scripts/cart.js')+'\n'+read('src/scripts/enquiry.js')+'\n'+read('src/scripts/checkout.js'))
   .replace('/*HUB*/',()=>solo?'':read('src/scripts/hub-model.mjs').replace(/^export /gm,'')+'\n'+read('src/scripts/hub.js'))
   .replace('/*INDUSTRY_SITES*/',()=>solo?'':read('src/scripts/industry-sites.js'))
   .replace('/*WEBSITE_PLANNER*/',()=>solo?'':read('src/scripts/planner-model.mjs').replace('export function','function')+'\n'+read('src/scripts/website-planner.js'))

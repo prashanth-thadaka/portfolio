@@ -1,0 +1,139 @@
+// The first invoice is a one-time INR payment. No quote-only lines or sample rates in live mode.
+async function payableCart(input,env,channel) {
+  const result=cartEstimate(cartCatalog,input,channel==='preview')
+  if (!result || result.lines.some(line=>line.price===null) || result.first<=0) return null
+  const r=input.registration
+  if (r && (r.channel!==channel || !await currentDomain(registrar(env,channel==='live'?'live':'test'),r)))return null
+  return result
+}
+async function orderResponse(config,o,launch=false,privateAccess=true) {
+  const details=publicOrder(o)
+  if(privateAccess)details.items=JSON.parse(o.cart).invoiceLines
+  if (launch && o.payment==='Pending' && o.channel!=='preview') details.gateway=await hostedPayment(config,o)
+  return reply(details)
+}
+async function startOrder(request,env,q,now,data,ticketHash) {
+  const config=await checkoutSettings(request,env,q)
+  if (!config || config.channel!==data.channel)return fail('Checkout is unavailable. You can still send an enquiry.',503)
+  const {channel}=config
+  const name=text(data.name,60,2), addr=text(data.email,140,5).toLowerCase(), phone=text(data.phone,10,10)
+  if (!/^[\p{L}][\p{L}\p{M} .'-]+$/u.test(name) || !/^\d{10}$/.test(phone) ||
+      !/^[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(addr) ||
+      (channel!=='live' && !email(addr)) || data.consent!==true)
+    return fail('Review your name, email, ten-digit phone and checkout consent.')
+  const context=text(data.context,1600,0)
+  if (context!==data.context || /[\x00-\x09\x0b-\x1f]/.test(context))return fail('Review your project details.')
+  const cart=data.cart
+  const fingerprint=await digest(JSON.stringify([channel,name,addr,phone,cart,context,data.summary]))
+  const id='O-'+ticketHash.slice(0,12).toUpperCase()
+  const existing=await lastOrder(q,id)
+  if (existing) {
+    if(existing.ticket_hash!==ticketHash || existing.fingerprint!==fingerprint)
+      return fail('The checkout changed. Check your existing order before starting again.',409)
+    return orderResponse(config,existing)
+  }
+  const estimate=await payableCart(cart,env,channel)
+  if (!estimate || data.summary!==estimate.summary)
+    return fail('Review your selection, prices and domain availability before paying.',409)
+  const total=Math.round(estimate.first*100)
+  const items=estimate.lines.map(line=>line.label+' · '+cartINR(line.price))
+  if (estimate.discount)items.push('Package discount · −'+cartINR(estimate.discount))
+  const service=estimate.lines[0].service
+  const brief=['Checkout · '+id,estimate.summary,context].filter(Boolean).join('\n\n')
+  // Keep only recognised fields, never an arbitrary browser-supplied object.
+  const snapshot={invoiceLines:items,items:cart.items.map(({key,tier})=>({key,tier})),term:cart.term,code:cart.code}
+  if(cart.registration){
+    const {domain,channel,price,renewal,years}=cart.registration
+    snapshot.registration={domain,channel,price,renewal,years}
+  }
+  const statements=[
+    q(`INSERT INTO inquiries(id,name,email,service,priority,brief,consent_at,mode)
+      VALUES(?,?,?,?,'Normal',?,?,?)`,id,name,addr,service,brief,now,channel==='live'?'live':'test'),
+    q(`INSERT INTO shop_orders(id,ticket_hash,fingerprint,channel,phone,cart,total,updated)
+      VALUES(?,?,?,?,?,?,?,?)`,id,ticketHash,fingerprint,channel,phone,JSON.stringify(snapshot),total,now),
+    q('INSERT INTO payment_attempts(txn,lead,attempt,created) VALUES(?,?,1,?)',txnId(),id,now)
+  ]
+  if(cart.registration){
+    const r=cart.registration
+    statements.push(q(`INSERT INTO domain_registrations(lead,domain,years,price,renewal,channel,updated)
+      VALUES(?,?,?,?,?,?,?)`,id,r.domain,r.years,r.price,r.renewal,r.channel,now))
+  }
+  try {await env.DB.batch(statements)}
+  catch {
+    const concurrent=await lastOrder(q,id)
+    if(concurrent?.ticket_hash===ticketHash && concurrent.fingerprint===fingerprint)
+      return orderResponse(config,concurrent)
+    return fail('Order could not be saved. Refresh the order status before retrying.',409)
+  }
+  return orderResponse(config,await lastOrder(q,id),true)
+}
+
+async function customerOrders(op,request,env,q,now,data) {
+  if(!await intakeLimit(request,q,now,op,['order-status','order-simulate'].includes(op)?30:10))
+    return fail('Too many attempts. Try again in ten minutes.',429)
+  const ticketHash=typeof data.ticket==='string' && /^[0-9a-f]{64}$/.test(data.ticket)?await digest(data.ticket):''
+  if(op==='checkout' && ticketHash)return startOrder(request,env,q,now,data,ticketHash)
+  const id=text(data.id,14).toUpperCase()
+  const o=/^O-[A-F0-9]{12}$/.test(id)?await lastOrder(q,id):null
+  const privateAccess=o && ticketHash===o.ticket_hash
+  if(!o || (!privateAccess && (op!=='order-status' || o.email!==text(data.email,140).toLowerCase())))
+    return fail('No matching order. Check your reference and email.',404)
+  const config=payuSettings(env)
+  if (op==='order-status') {
+    if(privateAccess && data.refresh===true && o.payment==='Pending' && o.channel!=='preview' &&
+       o.channel===config?.channel && (!o.checked || now-o.checked>=10000)){
+      await applyPayment(env,q,o,await verifiedPayment(config,o))
+      return orderResponse(config,await lastOrder(q,id))
+    }
+    return orderResponse(config,o,false,privateAccess)
+  }
+  if(o.channel!==config?.channel || data.attempt!==o.attempt) return fail('Order changed. Refresh to continue.',409)
+  if(op==='order-simulate' && o.channel==='preview' && o.payment==='Pending' &&
+     ['Paid','Failed','Pending'].includes(data.outcome)){
+    await applyPayment(env,q,o,{state:data.outcome})
+    return orderResponse(config,await lastOrder(q,id))
+  }
+  if(op==='order-retry' && o.payment==='Failed' && o.attempt<4 && await checkoutSettings(request,env,q)){
+    const estimate=await payableCart(JSON.parse(o.cart),env,o.channel)
+    if(!estimate || Math.round(estimate.first*100)!==o.total)
+      return fail('Price or availability changed. Request a fresh review.',409)
+    const txn=txnId()
+    const [insert]=await env.DB.batch([
+      q(`INSERT OR IGNORE INTO payment_attempts(txn,lead,attempt,created)
+         SELECT ?,id,?,? FROM shop_orders WHERE id=? AND payment='Failed'
+         AND (SELECT MAX(attempt) FROM payment_attempts WHERE lead=?)=?`,txn,o.attempt+1,now,id,id,o.attempt),
+      q(`UPDATE shop_orders SET payment='Pending',updated=? WHERE id=? AND payment='Failed'
+         AND EXISTS(SELECT 1 FROM payment_attempts WHERE txn=?)`,now,id,txn)
+    ])
+    if(insert.meta.changes)return orderResponse(config,await lastOrder(q,id),true)
+  }
+  return fail('Refresh this order before taking another action.',409)
+}
+
+const orderTransitions={'Ready':['In progress','On hold'],'In progress':['Completed','On hold'],'On hold':['In progress']}
+async function manageOrder(data,env,q,now,before,hosted) {
+  const {id}=before
+  const o=await lastOrder(q,id)
+  if(!o || hosted && o.channel!=='preview')return fail('Order unavailable.',403)
+  if(data.action==='verify'){
+    const config=payuSettings(env)
+    if(config?.channel!==o.channel || o.channel==='preview' || !['Pending','Failed'].includes(o.payment))
+      return fail('Check the order and payment configuration.',409)
+    const result=await verifiedPayment(config,o)
+    if(!result)return fail('PayU has not confirmed this transaction. Check again later.',503)
+    await applyPayment(env,q,o,result)
+    return reply(publicOrder(await lastOrder(q,id)))
+  }
+  if (o.payment!=='Paid' || data.orderRevision!==o.revision ||
+      !orderTransitions[o.fulfillment]?.includes(data.action))return fail('Payment or order status changed. Refresh first.',409)
+  if(data.action==='Completed' && before.registration &&
+     before.registration.state!==(o.channel==='preview'?'Simulated':'Registered'))
+    return fail('Confirm domain registration before completing this order.',409)
+  const [updated]=await env.DB.batch([
+    q(`UPDATE shop_orders SET fulfillment=?,revision=revision+1,updated=?
+      WHERE id=? AND payment='Paid' AND revision=?`,data.action,now,id,o.revision),
+    q(`INSERT OR IGNORE INTO order_updates(lead,revision,status,created)
+       SELECT id,revision,fulfillment,updated FROM shop_orders WHERE id=? AND revision=?`,id,o.revision+1)
+  ])
+  return updated.meta.changes?reply({id}):fail('Refresh and review the current order.',409)
+}

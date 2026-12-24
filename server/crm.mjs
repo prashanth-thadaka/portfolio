@@ -11,7 +11,7 @@ const salesBase = `
     CASE i.service WHEN 'host' THEN 'Hosting' WHEN 'web' THEN 'Website design'
       WHEN 'domains' THEN 'Domain services' ELSE i.service END service,
     i.brief,i.priority,i.consent_at created,
-    CASE substr(i.id,1,2) WHEN 'C-' THEN 'Cart' WHEN 'P-' THEN 'Planner'
+    CASE substr(i.id,1,2) WHEN 'O-' THEN 'Cart' WHEN 'C-' THEN 'Cart' WHEN 'P-' THEN 'Planner'
       WHEN 'W-' THEN 'Website' WHEN 'T-' THEN 'Pricing' WHEN 'E-' THEN 'Contact' ELSE 'Toolkit' END source,i.status original,'' referrer,0 amount,0 profileVersion,NULL edited
   FROM inquiries i
   UNION ALL
@@ -22,15 +22,21 @@ const salesBase = `
   UNION ALL
   SELECT id,name,email,service,brief,priority,consent_at,'Manual','Added','',0,profile_version,edited FROM crm_manual`
 async function salesRows(q, id) {
-  const {results} = await q(`SELECT b.*,d.domain,d.years,d.channel,d.price,d.renewal,d.state,d.order_id,s.stage,s.revision,s.priority AS updatedPriority,s.value,
+  const {results} = await q(`SELECT b.*,o.channel AS gateway,o.total,o.payment,o.fulfillment,o.phone,o.revision AS orderRevision,
+      (SELECT json_group_array(json_object('txn',a.txn,'state',a.state,'reference',a.provider_id,'created',a.created,'attempt',a.attempt))
+       FROM payment_attempts a WHERE a.lead=o.id) AS attempts,
+      (SELECT json_group_array(json_object('status',u.status,'created',u.created,'revision',u.revision))
+       FROM order_updates u WHERE u.lead=o.id) AS updates,d.domain,d.years,d.channel,d.price,d.renewal,d.state,d.order_id,s.stage,s.revision,s.priority AS updatedPriority,s.value,
       s.task,s.due,s.closed,s.reason,s.created AS updated
     FROM (${salesBase}) b LEFT JOIN crm_sales s ON b.id=s.lead
       AND s.revision=(SELECT MAX(revision) FROM crm_sales WHERE lead=b.id)
+    LEFT JOIN shop_orders o ON o.id=b.id
     LEFT JOIN domain_registrations d ON d.lead=b.id
     ${id?'WHERE b.id=?':''} ORDER BY b.created DESC`,...(id?[id]:[])).all()
-  return results.map(({updatedPriority,amount,domain,years,channel,price,renewal,state,order_id,...row})=>{
+  return results.map(({gateway,total,payment,fulfillment,phone,orderRevision,attempts,updates,updatedPriority,amount,domain,years,channel,price,renewal,state,order_id,...row})=>{
     const initial = {Closed:'Lost',Contacted:'Contacted',Quoted:'Proposal',Approved:'Proposal',Paid:'Proposal'}
-    return {...row, ...(domain?{registration:{domain,years,channel,price,renewal,state,order:order_id}}:{}),
+    return {...row, ...(gateway?{order:{channel:gateway,total,payment,fulfillment,phone,revision:orderRevision,
+      attempts:JSON.parse(attempts),updates:JSON.parse(updates)}}:{}), ...(domain?{registration:{domain,years,channel,price,renewal,state,order:order_id}}:{}),
       revision:row.revision || 0, priority:updatedPriority || row.priority,
       stage:row.stage || initial[row.original] || 'New', value:row.value ?? amount,
       task:row.task || '', due:row.due || '', reason:row.reason || (row.original==='Closed' && !row.revision?'Previously closed':'')}
@@ -70,6 +76,11 @@ async function salesApi(op, data, q, now, env, hosted) {
     return reply({results})
   }
   if (before.revision!==data.revision) return fail('This lead changed. Refresh the CRM and review the latest entry.',409)
+  if (op==='crm-order')return manageOrder(data,env,q,now,before,hosted)
+  if (before.order && op==='crm-delete')return fail('Order records must be retained.',409)
+  if (before.order && before.order.payment!=='Paid' &&
+      (op==='crm-register' || (op==='crm-save' && data.stage==='Won')))
+    return fail('Confirm payment first.',409)
   if (op==='crm-verify-domain') return verifyDomain(env,q,now,before,data,hosted)
   if (op==='crm-register') return registerDomain(env,q,now,before,data,hosted)
   if (op==='crm-delete') {

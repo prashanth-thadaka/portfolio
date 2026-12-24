@@ -272,6 +272,10 @@ const policies = {
       'Review your draft first. Direct submission saves your name, email, message and selected package summary for owner follow-up. It does not authorise automated messages. Keep your reference to check progress with the same email or request deletion. You can instead share a draft through email or WhatsApp, which then handle that message.',
     ],
     [
+      'Checkout and orders',
+      'Checkout stores the selected services, order reference, name, phone, email and transaction status for payment verification and fulfilment. PayU collects payment credentials on its own page. Our website does not ask for card details, PINs or one-time codes. The simulated checkout uses fictional details only. The current browser tab retains a private order reference for status checks.',
+    ],
+    [
       'Domain checks',
       'When connected, a search sends the preferred domain to ResellerClub to check availability. Simulated results stay within this website. A direct registration request saves the name, term, quoted rates and status with your enquiry. We verify registrant details and approval separately before placing a real order. Never send passwords or identity documents in a draft.',
     ],

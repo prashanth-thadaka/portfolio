@@ -545,6 +545,10 @@
       <div id="cartBill" class="cartPanel" hidden aria-live="polite"></div>
       <small id="cartTerms"></small>
     </div>
+    <div class="actions" id="payCart" hidden>
+      <button type="button" class="btn outline" id="reviewPayment"><svg aria-hidden="true" class="ico"><use href="#i-LockKeyhole"/></svg> Secure checkout</button>
+      <small>One-time payment via PayU</small>
+    </div>
     <div id="cartNext"><button class="btn primary" id="requestList">Continue as guest <svg aria-hidden="true" class="ico"><use href="#i-ArrowRight"/></svg></button></div>
     <div class="actions">
     <button class="link" id="cartKeep"><svg aria-hidden="true" class="ico"><use href="#i-Bookmark"/></svg> Save for 7 days</button>
@@ -555,8 +559,52 @@
     <a href="../../website-planner/" class="link" >Website Planner <svg aria-hidden="true" class="ico"><use href="#i-ChevronRight"/></svg></a>
     <a href="../../client-acquisition-hub/" class="link" >Audit or migrate <svg aria-hidden="true" class="ico"><use href="#i-ChevronRight"/></svg></a>
   </div>
-    <button type="button" class="link" data-track><svg aria-hidden="true" class="ico"><use href="#i-Search"/></svg> Track an enquiry</button>
-  </div><div id="requestReceipt" hidden>
+    <div class="actions"><button type="button" class="link" data-track><svg aria-hidden="true" class="ico"><use href="#i-Search"/></svg> Track an enquiry</button>
+    <button type="button" class="link" id="trackOrder"><svg aria-hidden="true" class="ico"><use href="#i-ShoppingBag"/></svg> Track an order</button></div>
+  </div><div id="checkoutView" hidden>
+  <div class="cartPanel"><strong id="checkoutAmount"></strong><p class="requestBrief" id="checkoutLines"></p></div>
+  <p class="note margin" id="checkoutMode" role="status"></p>
+  <form id="checkoutForm" hidden>
+    <div class="fields">
+      <label>Full name<input required name="buyer" autocomplete="name" minlength="2" maxlength="60"></label>
+      <label>Phone number<input required name="phone" type="tel" autocomplete="tel-national" maxlength="10" pattern="[0-9]{10}" placeholder="10 digits"></label>
+      <label class="full">Email address<input required name="email" type="email" autocomplete="email" maxlength="140"></label>
+    </div>
+    <label class="requestPermission"><input type="checkbox" name="consent" required><span id="paymentConsent"></span></label>
+    <button type="submit" class="btn primary" id="payNow"><svg aria-hidden="true" class="ico"><use href="#i-LockKeyhole"/></svg> <span>Continue</span></button>
+    <p class="invalid" role="alert" id="checkoutError"></p>
+  </form>
+  <button type="button" class="link margin" data-return-cart><svg aria-hidden="true" class="ico"><use href="#i-PenLine"/></svg> Edit cart</button>
+</div>
+<div id="paymentView" hidden>
+  <div class="cartPanel"><strong id="orderRef"></strong><p class="requestBrief" id="paymentInfo"></p></div>
+  <p role="status" id="paymentNote"></p>
+  <div class="actions" id="simulateActions" hidden>
+    <button class="btn primary" type="button" data-outcome="Paid">Simulate success</button>
+    <button class="btn outline" type="button" data-outcome="Failed">Simulate failure</button>
+    <button class="link" type="button" data-outcome="Pending">Keep pending</button>
+  </div>
+  <div class="actions margin">
+    <button type="button" id="retryOrder" class="btn primary" hidden><svg aria-hidden="true" class="ico"><use href="#i-RefreshCw"/></svg> Retry payment</button>
+    <button type="button" class="link" id="refreshOrder"><svg aria-hidden="true" class="ico"><use href="#i-RefreshCw"/></svg> Refresh status</button>
+    <button type="button" class="link" id="downloadOrder"><svg aria-hidden="true" class="ico"><use href="#i-Download"/></svg> Save order summary</button>
+    <button type="button" class="link" data-return-cart><svg aria-hidden="true" class="ico"><use href="#i-ShoppingBag"/></svg> Back to cart</button>
+  </div>
+  <p id="paymentError" role="alert" class="invalid"></p>
+</div>
+<div id="findOrder" hidden>
+  <p>Use the order reference and the email entered at checkout.</p>
+  <form id="findOrderForm">
+    <div class="fields">
+      <label>Order reference<input required name="reference" maxlength="14" placeholder="O-…" autocomplete="off"></label>
+      <label>Email address<input required name="email" type="email" maxlength="140" autocomplete="email"></label>
+    </div>
+    <div class="actions"><button class="btn primary" type="submit"><svg aria-hidden="true" class="ico"><use href="#i-Search"/></svg> Check order</button>
+    <button type="button" class="link" id="resumeOrder" hidden>View last order</button></div>
+    <p class="invalid" role="alert" id="findError"></p>
+  </form>
+</div>
+<div id="requestReceipt" hidden>
   <div class="cartPanel"><strong id="receiptID"></strong><p id="receiptNote"></p></div>
   <h3>What you shared</h3><p class="requestBrief" id="receiptBrief"></p>
   <div class="actions margin"><button type="button" class="btn primary" id="saveReceipt"><svg aria-hidden="true" class="ico"><use href="#i-Download"/></svg> Save summary</button>

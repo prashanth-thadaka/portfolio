@@ -40,7 +40,7 @@ const panel=$('#panel'),title=$('#panelTitle'),form=$('#compose form'),draft=$('
 let origin,source=form
 function view(node,heading){
  openList?.close()
- for(const el of [$('#compose'),summary,zoom,$('#requestReceipt'),$('#requestTrack'),$('#basketView'),$('#thanks'),$('#advisor')].filter(Boolean))el.hidden=node!==el
+ for(const el of [$('#compose'),summary,zoom,$('#requestReceipt'),$('#requestTrack'),$('#checkoutView'),$('#paymentView'),$('#findOrder'),$('#basketView'),$('#thanks'),$('#advisor')].filter(Boolean))el.hidden=node!==el
  title.textContent=heading
  panel.classList.toggle('big',node===zoom)
  if(!panel.open){origin=document.activeElement;panel.showModal()}

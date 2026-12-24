@@ -97,6 +97,7 @@ async function registerDomain(env,q,now,before,data,hosted) {
   const claim=await q(`UPDATE OR IGNORE domain_registrations SET state='Processing',updated=?,customer_hash=?
     WHERE lead=? AND state='Requested' AND channel=? AND domain=?
     AND EXISTS(SELECT 1 FROM inquiries WHERE id=? AND mode=?)
+    AND NOT EXISTS(SELECT 1 FROM shop_orders WHERE id=domain_registrations.lead AND payment!='Paid')
     AND (SELECT COALESCE(MAX(revision),0) FROM crm_sales WHERE lead=?)=?`,
     now,customerHash,id,r.channel,r.domain,id,mode,id,before.revision).run()
   if (!claim.meta.changes) return fail('Already submitted or lead changed. Refresh and review.',409)

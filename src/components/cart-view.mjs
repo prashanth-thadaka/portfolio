@@ -42,17 +42,65 @@ export function cartView({field,href,solo,review}) {
       <div id="cartBill" class="cartPanel" hidden aria-live="polite"></div>
       <small id="cartTerms"></small>
     </div>
+    <div class="actions" id="payCart" hidden>
+      <button type="button" class="btn outline" id="reviewPayment">[i:LockKeyhole] Secure checkout</button>
+      <small>One-time payment via PayU</small>
+    </div>
     <div id="cartNext"><button class="btn primary" id="requestList">Continue as guest [i:ArrowRight]</button></div>
     <div class="actions">
     <button class="link" id="cartKeep">[i:Bookmark] Save for 7 days</button>
     <button class="link" id="cartForget" hidden>Forget saved cart</button>
     ${solo?'':'<button class="link" data-advisor>[i:Compass] Help me choose</button>'}</div>
     <p class="note" id="basketInfo" role="status"></p>${navigation}
-    <button type="button" class="link" data-track>[i:Search] Track an enquiry</button>
+    <div class="actions"><button type="button" class="link" data-track>[i:Search] Track an enquiry</button>
+    <button type="button" class="link" id="trackOrder">[i:ShoppingBag] Track an order</button></div>
   </div>`
 }
 
-export const requestViews = `<div id="requestReceipt" hidden>
+export const requestViews = `<div id="checkoutView" hidden>
+  <div class="cartPanel"><strong id="checkoutAmount"></strong><p class="requestBrief" id="checkoutLines"></p></div>
+  <p class="note margin" id="checkoutMode" role="status"></p>
+  <form id="checkoutForm" hidden>
+    <div class="fields">
+      <label>Full name<input required name="buyer" autocomplete="name" minlength="2" maxlength="60"></label>
+      <label>Phone number<input required name="phone" type="tel" autocomplete="tel-national" maxlength="10" pattern="[0-9]{10}" placeholder="10 digits"></label>
+      <label class="full">Email address<input required name="email" type="email" autocomplete="email" maxlength="140"></label>
+    </div>
+    <label class="requestPermission"><input type="checkbox" name="consent" required><span id="paymentConsent"></span></label>
+    <button type="submit" class="btn primary" id="payNow">[i:LockKeyhole] <span>Continue</span></button>
+    <p class="invalid" role="alert" id="checkoutError"></p>
+  </form>
+  <button type="button" class="link margin" data-return-cart>[i:PenLine] Edit cart</button>
+</div>
+<div id="paymentView" hidden>
+  <div class="cartPanel"><strong id="orderRef"></strong><p class="requestBrief" id="paymentInfo"></p></div>
+  <p role="status" id="paymentNote"></p>
+  <div class="actions" id="simulateActions" hidden>
+    <button class="btn primary" type="button" data-outcome="Paid">Simulate success</button>
+    <button class="btn outline" type="button" data-outcome="Failed">Simulate failure</button>
+    <button class="link" type="button" data-outcome="Pending">Keep pending</button>
+  </div>
+  <div class="actions margin">
+    <button type="button" id="retryOrder" class="btn primary" hidden>[i:RefreshCw] Retry payment</button>
+    <button type="button" class="link" id="refreshOrder">[i:RefreshCw] Refresh status</button>
+    <button type="button" class="link" id="downloadOrder">[i:Download] Save order summary</button>
+    <button type="button" class="link" data-return-cart>[i:ShoppingBag] Back to cart</button>
+  </div>
+  <p id="paymentError" role="alert" class="invalid"></p>
+</div>
+<div id="findOrder" hidden>
+  <p>Use the order reference and the email entered at checkout.</p>
+  <form id="findOrderForm">
+    <div class="fields">
+      <label>Order reference<input required name="reference" maxlength="14" placeholder="O-…" autocomplete="off"></label>
+      <label>Email address<input required name="email" type="email" maxlength="140" autocomplete="email"></label>
+    </div>
+    <div class="actions"><button class="btn primary" type="submit">[i:Search] Check order</button>
+    <button type="button" class="link" id="resumeOrder" hidden>View last order</button></div>
+    <p class="invalid" role="alert" id="findError"></p>
+  </form>
+</div>
+<div id="requestReceipt" hidden>
   <div class="cartPanel"><strong id="receiptID"></strong><p id="receiptNote"></p></div>
   <h3>What you shared</h3><p class="requestBrief" id="receiptBrief"></p>
   <div class="actions margin"><button type="button" class="btn primary" id="saveReceipt">[i:Download] Save summary</button>

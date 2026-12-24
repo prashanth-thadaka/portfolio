@@ -2,7 +2,7 @@
 function salesDesk(snapshot, request, current) {
   let {rows,services,hosted,live,messages} = snapshot
   let tab = 'Overview', board = true, stage = '', focusDay = salesDay()
-  const tabs = {Overview:'LayoutDashboard',Pipeline:'Columns3','Follow-ups':'CalendarClock',Messages:'MessageCircle',Analytics:'ChartColumn'}
+  const tabs = {Overview:'LayoutDashboard',Pipeline:'Columns3',Orders:'Wallet','Follow-ups':'CalendarClock',Messages:'MessageCircle',Analytics:'ChartColumn'}
   const filters = {query:'',days:0,service:'',source:''}
   const pick = (title,name,list,selected,any) => `<label>${title}<select data-enhance name="${name}">
     ${any?`<option value="">${any}</option>`:''}
@@ -70,6 +70,33 @@ function salesDesk(snapshot, request, current) {
             <b>${esc(r.name)}</b><span>${esc(r.service)}</span><strong>${cash(r.value)}</strong>
             ${dueText(r)||(!salesOpen(r)?esc(r.reason||'Converted'):'')}</button>`).join('')||blank('No leads')}</section>`
       }).join('')}</div>`:`<section class="salesBox">${visible.map(r=>leadRow(r)).join('')||blank('No leads in this selection.')}</section>`}`
+  }
+  function orders(list){
+    const group=list.filter(r=>r.order)
+    const shown=group.filter(r=>!stage || r.order.payment===stage)
+    const captured=group.filter(r=>r.order.channel==='live' && r.order.payment==='Paid')
+    return `<div class="salesLine"><h2>Orders</h2><b>Live payments · ${cash(captured.reduce((sum,r)=>sum+r.order.total,0))}</b></div>
+      <p>Open an order to review payment attempts and manage fulfilment. Live totals exclude simulations and sandbox orders.</p>
+      <div class="salesStages">${['','Pending','Paid','Failed','Review'].map(state=>
+        `<button data-stage="${state}" aria-pressed="${stage===state}">${state||'All orders'} · ${group.filter(r=>!state||r.order.payment===state).length}</button>`).join('')}</div>
+      <section class="salesBox">${shown.map(({id,name,order:o})=>`<button class="salesRow" data-lead="${id}">
+        <span class="salesAvatar">${ico('Wallet')}</span>
+        <span><b>${esc(name)} · ${id}</b><small>${esc(o.channel)} · ${esc(o.fulfillment)}</small></span>
+        <span class="salesBadge tone${o.payment==='Paid'?4:o.payment==='Pending'?1:5}">${esc(o.payment)}</span>
+        <b>${cash(o.total)}</b>${ico('ChevronRight')}</button>`).join('')||blank('No matching orders.')}</section>`
+  }
+  function orderDetails(o){
+    if(!o)return ''
+    const steps={'Ready':['In progress','On hold'],'In progress':['Completed','On hold'],'On hold':['In progress']}
+    const actions=o.payment==='Paid'?steps[o.fulfillment]||[]:
+      o.channel!=='preview' && ['Pending','Failed'].includes(o.payment)?['verify']:[]
+    return `<details open><summary>${esc(o.channel)} · ${cash(o.total)} · ${esc(o.payment)}</summary>
+      <p>Fulfilment · ${esc(o.fulfillment)} · Phone ${esc(o.phone)}</p>
+      ${o.attempts.sort((a,b)=>b.attempt-a.attempt).map(a=>`<p>Attempt ${a.attempt} · ${esc(a.state)} · ${localTime(a.created)}<br>${esc(a.txn)}${a.reference?' · PayU '+esc(a.reference):''}</p>`).join('')}
+      ${o.updates.sort((a,b)=>a.revision-b.revision).map(u=>`<p>${localTime(u.created)} · ${esc(u.status)}</p>`).join('')}
+      ${o.payment==='Review'?'<p>Check the transaction in PayU. Fulfilment is blocked until reconciliation.</p>':''}
+      <div class="actions">${actions.map(a=>`<button type="button" class="link" data-order-action="${a}">${a==='verify'?'Verify with PayU':a==='Completed'?'Mark completed':a==='On hold'?'Put on hold':'Start work'}</button>`).join('')}</div>
+      <p id="orderNotice" role="status"></p></details>`
   }
   function reminders(list) {
     const tasks=salesTasks(list,focusDay)
@@ -203,7 +230,7 @@ function salesDesk(snapshot, request, current) {
         if (count) b.insertAdjacentHTML('beforeend',`<b>${count}</b>`)
       }
     })
-    $('#salesMain').innerHTML=({Overview:overview,Pipeline:pipeline,'Follow-ups':reminders,Messages:communications,Analytics:analytics})[tab](list,salesMetrics(list))
+    $('#salesMain').innerHTML=({Overview:overview,Pipeline:pipeline,Orders:orders,'Follow-ups':reminders,Messages:communications,Analytics:analytics})[tab](list,salesMetrics(list))
     if ($('#manageCopy')) $('#manageCopy').onclick=templatesEditor
     if ($('#salesExport')) $('#salesExport').onclick=()=>exportMetrics(list)
   }
@@ -238,7 +265,7 @@ function salesDesk(snapshot, request, current) {
         ${d.order?'':'<label>Existing order ID<input id="rcOrder" inputmode="numeric" autocomplete="off" maxlength="16"></label>'}
         <button type="button" class="btn outline" id="verifyDomain">Verify existing order</button>
         <p role="alert" id="rcNotice"></p>`:''}
-      ${d.state==='Requested' && r.stage!=='Lost'?`
+      ${d.state==='Requested' && r.stage!=='Lost' && (!r.order || r.order.payment==='Paid')?`
         ${preview?'<p>Simulation only. No domain will be purchased.</p>':`<p>Verify the customer and one authorised contact for all four roles in ResellerClub. Check nameservers, registry eligibility and costs there first.</p>
         <div class="fields"><label>Customer ID<input id="rcCustomer" inputmode="numeric" autocomplete="off" maxlength="16"></label>
         <label>Contact ID<input id="rcContact" inputmode="numeric" autocomplete="off" maxlength="16"></label></div>`}
@@ -253,6 +280,7 @@ function salesDesk(snapshot, request, current) {
       ${r.source==='Manual'?'<button type="button" id="salesEdit" class="link">Edit contact &amp; brief</button>':''}
       <div><button class="link" type="button" id="openMessages">${ico('MessageCircle')} Messages &amp; schedules</button></div>
       ${messages.entries.some(m=>m.lead===r.id&&pendingMessage(m))?'<small class="late">Saving lead changes will cancel the pending follow-up for review.</small>':''}
+      ${orderDetails(r.order)}
       ${registrationPanel(r)}
       <details><summary>Project brief · ${esc(r.original)}</summary><p class="requestBrief">${esc(r.brief)}</p></details>
       ${r.source==='Referral'?'<small>CRM updates are private. Manage partner quotes and payments in Referral review.</small>':''}</div>
@@ -297,7 +325,7 @@ function salesDesk(snapshot, request, current) {
       <form id="salesForm">${r?editFields(r):newFields(contact)}
         <div role="alert" class="portalError"></div>
         <div class="actions"><button type="submit" class="btn primary">${ico(r?'CircleCheck':'Plus')} ${r?'Save changes':contact?'Update contact':'Add and review'}</button>
-        ${r && r.source!=='Referral'?'<button type="button" class="link late" id="salesDelete">Delete lead</button>':''}</div>
+        ${r && !r.order && r.source!=='Referral'?'<button type="button" class="link late" id="salesDelete">Delete lead</button>':''}</div>
       </form>${r?'<section class="salesHistory"><h3>Activity history</h3><ol id="salesHistory">Loading…</ol></section>':''}`
     enhance()
     const form=$('#salesForm'), f=form.elements
@@ -309,6 +337,20 @@ function salesDesk(snapshot, request, current) {
       historyFor(r)
       let dirty=false
       form.oninput=form.onchange=e=>{if(!e.target.id.startsWith('rc'))dirty=true}
+      form.querySelectorAll('[data-order-action]').forEach(button=>button.onclick=async()=>{
+        const notice=$('#orderNotice'),action=button.dataset.orderAction
+        if(dirty){notice.textContent='Save your lead changes and reopen the order first.';return}
+        if(action==='Completed' && !confirm('Confirm all services for '+r.id+' have been delivered?'))return
+        button.disabled=true
+        notice.textContent='Checking order…'
+        try{
+          await request('crm-order',{id:r.id,revision:r.revision,orderRevision:r.order.revision,action})
+          if(current!==version || !form.isConnected)return
+          modal.close()
+          await reload('Order refreshed.',r.id)
+        }catch(err){notice.textContent=err.message}
+        finally{button.disabled=false}
+      })
       const verify=$('#verifyDomain'), register=verify || $('#registerDomain')
       if (register) register.onclick=async()=>{
         const d=r.registration, notice=$('#rcNotice')

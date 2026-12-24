@@ -686,3 +686,181 @@ test('domain lookup has its own rate limit',async()=>{
   const visitor=harness().profile('visitor')
   for(let i=0;i<41;i++)await visitor.call('domain-check',{domain:'taken.in'},i===40?429:200)
 })
+
+import {createHash,randomBytes} from 'node:crypto'
+const sha512=value=>createHash('sha512').update(value).digest('hex')
+const buyCart={items:[{key:'shared',tier:0}],term:'annual',code:''}
+function checkoutInput(channel='preview',cart=buyCart){
+  return {channel,cart,ticket:randomBytes(32).toString('hex'),consent:true,
+    name:'QA Customer',email:'test@example.test',phone:'1234567890',context:'',
+    summary:cartEstimate(cartCatalog,cart,channel==='preview')?.summary}
+}
+async function shop(){
+  const {profile,env}=harness(),owner=profile('owner'),visitor=profile('guest')
+  env.OWNER_PARTNER_ID=(await owner.join()).id
+  return {owner,visitor,env}
+}
+test('one order for concurrent submissions, minimal public receipt, safe retry and owner-only fulfilment',async t=>{
+  const {env,owner,visitor}=await shop()
+  const network=t.mock.method(globalThis,'fetch',()=>{throw Error('unexpected')})
+  const body=checkoutInput()
+  const responses=await Promise.all([1,2,3].map(()=>visitor.call('checkout',body)))
+  const {id,attempt,total}=responses[0]
+  assert.equal(total,199000)
+  assert.equal(new Set(responses.map(x=>x.id)).size,1)
+  assert.equal((await owner.call('crm')).rows.length,1)
+  await visitor.call('checkout',{...body,name:'Someone else'},409)
+  await visitor.call('order-status',{id,email:'no@example.test'},404)
+  const status=await visitor.call('order-status',{id,email:body.email})
+  assert.deepEqual(Object.keys(status).sort(),['attempt','channel','fulfillment','id','payment','total','updated'])
+  const auth={id,ticket:body.ticket,attempt}
+  const action={id,action:'In progress',revision:0,orderRevision:0}
+  await visitor.call('crm-order',action,401)
+  await owner.call('crm-order',action,409)
+  await visitor.call('order-simulate',{...auth,ticket:'x',outcome:'Paid'},404)
+  await visitor.call('order-retry',auth,409)
+  assert.equal((await visitor.call('order-simulate',{...auth,outcome:'Failed'})).payment,'Failed')
+  assert.equal((await visitor.call('order-retry',auth)).attempt,2)
+  await visitor.call('order-retry',auth,409)
+  await visitor.call('order-simulate',{...auth,outcome:'Paid'},409)
+  const paid=await visitor.call('order-simulate',{...auth,attempt:2,outcome:'Paid'})
+  assert.equal(paid.fulfillment,'Ready')
+  await visitor.call('order-retry',{...auth,attempt:2},409)
+  await owner.call('crm-order',action)
+  await owner.call('crm-order',action,409)
+  await owner.call('crm-order',{...action,orderRevision:1,action:'On hold'})
+  await owner.call('crm-order',{...action,orderRevision:2})
+  await owner.call('crm-order',{...action,orderRevision:3,action:'Completed'})
+  const row=(await owner.call('crm')).rows[0]
+  assert.equal(row.order.fulfillment,'Completed')
+  assert.equal(row.order.updates.length,4)
+  assert.equal(row.order.attempts.length,2)
+  assert.equal(row.order.channel,'preview')
+  assert.equal(row.source,'Cart')
+  assert.equal(JSON.stringify(row).includes(body.ticket),false)
+  await owner.call('crm-delete',{id,revision:0,confirm:id},409)
+  await owner.call('triage',{id,status:'Delete'},404)
+  assert.equal(network.mock.callCount(),0)
+  assert.equal((await env.DB.prepare('SELECT COUNT(*) n FROM crm_messages').bind().first()).n,0)
+})
+
+test('checkout rejects quote-only items, altered prices, invalid contacts, preview discounts outside preview and unapproved live prices',async()=>{
+  const {env,visitor}=await shop()
+  const body=checkoutInput()
+  for(const change of [{name:'a|b'},{email:'real@example.com'},{consent:false},{phone:'12'}])
+    await visitor.call('checkout',{...body,...change},400)
+  await visitor.call('checkout',{...body,summary:'₹1'},409)
+  await visitor.call('checkout',checkoutInput('preview',exampleCart),409)
+  await visitor.call('checkout',{...body,channel:'live'},503)
+  Object.assign(env,{PAYU_MODE:'live',PAYU_LIVE_KEY:'merchant',PAYU_LIVE_SALT:'fixture',
+    PAYU_PUBLIC_ORIGIN:'https://studio.test',HUB_LIVE:'true',PAYU_LIVE_ENABLED:'true'})
+  assert.equal((await visitor.call('checkout-options')).channel,'disabled')
+  await visitor.call('checkout',checkoutInput('live'),503)
+  Object.assign(env,{HUB_LIVE:'false',PAYU_MODE:'sandbox',PAYU_TEST_KEY:'merchant',PAYU_TEST_SALT:'fixture'})
+  await visitor.call('checkout',checkoutInput('sandbox',{...buyCart,code:'PREVIEW10'}),409)
+})
+
+test('a combined checkout blocks registration until paid and delivery until registered',async()=>{
+  const {owner,visitor}=await shop()
+  const input=checkoutInput('preview',{...buyCart,items:[...buyCart.items,{key:'domains'}],registration:previewDomain})
+  const {id,total}=await visitor.call('checkout',input)
+  assert.equal(total,388700)
+  await owner.call('crm-register',{...approval,id},409)
+  await visitor.call('order-simulate',{id,ticket:input.ticket,attempt:1,outcome:'Paid'})
+  const start={id,action:'In progress',revision:0,orderRevision:0}
+  await owner.call('crm-order',start)
+  const finish={...start,action:'Completed',orderRevision:1}
+  await owner.call('crm-order',finish,409)
+  assert.equal((await owner.call('crm-register',{...approval,id})).state,'Simulated')
+  await owner.call('crm-order',finish)
+})
+
+async function gatewayFixture(t){
+  const {env,owner,visitor}=await shop()
+  const salt='fake-salt-only-for-tests'
+  Object.assign(env,{PAYU_MODE:'sandbox',PAYU_TEST_KEY:'testkey',PAYU_TEST_SALT:salt,PAYU_PUBLIC_ORIGIN:'https://studio.test'})
+  const calls=[]
+  let verified={status:'success',unmappedstatus:'captured'}
+  t.mock.method(globalThis,'fetch',async(url,options)=>{
+    const params=new URLSearchParams(options.body), txnid=params.get('var1')
+    calls.push({url,params,options})
+    if(!verified)throw Error('timeout')
+    return Response.json({status:1,transaction_details:{[txnid]:{
+      txnid,transaction_amount:'1990.00',amt:'1990',mihpayid:'7001',...verified}}})
+  })
+  const body=checkoutInput('sandbox')
+  const order=await visitor.call('checkout',body)
+  const fields=order.gateway.fields
+  function callback(fields,changes={},route='webhook'){
+    const {amount,firstname,email,productinfo,txnid,key}=fields
+    const hash=sha512([salt,'success',...Array(10).fill(''),email,firstname,productinfo,amount,txnid,key].join('|'))
+    const record={amount,firstname,email,productinfo,txnid,key,hash,status:'success',mihpayid:'7001',...changes}
+    return worker.fetch(new Request('https://studio.test/api/payu/'+route,{method:'POST',
+      headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams(record)}),env)
+  }
+  const status=()=>visitor.call('order-status',{id:order.id,email:body.email})
+  return {env,order,fields,owner,visitor,body,callback,calls,status,salt,set:v=>{verified=v}}
+}
+test('PayU form and callback hashes, independent verification, webhook replay and clean browser return',async t=>{
+  const {order,fields:f,visitor,body,callback,calls,status,salt}=await gatewayFixture(t)
+  assert.equal(order.gateway.action,'https://test.payu.in/_payment')
+  assert.equal(f.hash,sha512([f.key,f.txnid,'1990.00',f.productinfo,f.firstname,f.email].join('|')+'|||||||||||'+salt))
+  assert.equal(f.surl,'https://studio.test/api/payu/return')
+  assert.equal(JSON.stringify(order).includes(salt),false)
+  assert.equal((await visitor.call('checkout',body)).gateway,undefined)
+  await visitor.call('order-simulate',{id:order.id,attempt:1,ticket:body.ticket,outcome:'Paid'},409)
+  for(const change of [{key:'wrong'},{amount:'1.00'},{hash:'invalid'},{email:'another@example.test'},{status:'failure'}])
+    assert.equal((await callback(f,change)).status,403)
+  assert.equal(calls.length,0)
+  assert.equal((await status()).payment,'Pending')
+  assert.equal((await callback(f)).status,200)
+  const {url,params,options}=calls[0]
+  assert.equal(url,'https://test.payu.in/merchant/postservice?form=2')
+  assert.equal(options.method,'POST')
+  assert.equal(params.get('hash'),sha512([f.key,'verify_payment',f.txnid,salt].join('|')))
+  assert.equal((await status()).payment,'Paid')
+  assert.equal((await callback(f)).status,200)
+  const redirect=await callback(f,{},'return')
+  assert.equal(redirect.status,303)
+  assert.equal(redirect.headers.get('location'),'https://studio.test/#order='+order.id)
+  assert.equal(calls.length,1)
+})
+test('a signed success alone cannot release the order after timeout, authorisation or mismatched amount',async t=>{
+  const {order,fields,owner,callback,status,set}=await gatewayFixture(t)
+  set(null)
+  assert.equal((await callback(fields)).status,503)
+  set({status:'success',unmappedstatus:'auth'})
+  await callback(fields)
+  assert.equal((await status()).payment,'Pending')
+  set({status:'success',unmappedstatus:'captured',transaction_amount:'0.01'})
+  await callback(fields)
+  assert.equal((await status()).payment,'Review')
+  await owner.call('crm-order',{id:order.id,revision:0,orderRevision:0,action:'In progress'},409)
+})
+test('owner verification recovers a missing callback and late captures go to review',async t=>{
+  const {order,fields,owner,visitor,body,callback,status,set}=await gatewayFixture(t)
+  set({status:'failure',unmappedstatus:'failed'})
+  const verify={id:order.id,revision:0,action:'verify'}
+  assert.equal((await owner.call('crm-order',verify)).payment,'Failed')
+  const next=await visitor.call('order-retry',{id:order.id,attempt:1,ticket:body.ticket})
+  assert.notEqual(next.gateway.fields.txnid,fields.txnid)
+  set({status:'success',unmappedstatus:'captured'})
+  await callback(fields)
+  assert.equal((await status()).payment,'Review')
+})
+
+test('scheduled verification recovers an abandoned browser return without initiating payment',async t=>{
+  const {order,env,calls,status,body,visitor}=await gatewayFixture(t)
+  const now=Date.now()
+  await worker.scheduled({},env)
+  assert.equal(calls.length,0)
+  t.mock.method(Date,'now',()=>now+180000)
+  await worker.scheduled({},env)
+  await worker.scheduled({},env)
+  assert.equal((await status()).payment,'Paid')
+  assert.equal(calls.length,1)
+  assert.equal(calls[0].params.get('command'),'verify_payment')
+  const details=await visitor.call('order-status',{id:order.id,ticket:body.ticket})
+  assert.match(details.items[0],/Shared hosting/)
+  assert.equal((await status()).items,undefined)
+})

@@ -5,6 +5,9 @@ const env = { DB: database('test.sqlite'), HUB_LIVE: process.env.HUB_LIVE, OWNER
 for (const name of ['RC_TEST_USER_ID','RC_TEST_API_KEY','RC_TEST_NAMESERVERS','RC_TEST_REGISTER'])
   env[name]=process.env[name]
 if (process.env.RC_MODE==='sandbox') env.RC_MODE='sandbox'
+if(process.env.PAYU_MODE==='sandbox'){
+  for(const name of ['PAYU_MODE','PAYU_TEST_KEY','PAYU_TEST_SALT','PAYU_PUBLIC_ORIGIN'])env[name]=process.env[name]
+}
 const port = process.argv.indexOf('--port')
 createServer(async (req, res) => {
   try {

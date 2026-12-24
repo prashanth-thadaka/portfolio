@@ -1,4 +1,8 @@
-# Veehoster Studio v32
+# Veehoster Studio v33
+
+## PayU checkout and orders
+
+Choose a priced package, open **Secure checkout** and test the one-time payment simulation. Use **Track an order** in the cart or **Orders** in the owner CRM. The default preview uses fictional details and never moves money. See [PayU configuration, verification and release checks](docs/PayU.md) before connecting the standalone Worker. Apply all migrations through `drizzle/0005_orders.sql`.
 
 ## ResellerClub and the Smart Cart
 
@@ -6,13 +10,13 @@ Search from the homepage, Domains or a cart with a new domain. Select a registra
 
 ## Cart and guest enquiries
 
-This private preview uses the original v27 design and type system restored in v30. It accepts enquiries and does not place orders, register domains, charge cards, provision hosting or schedule outbound messages.
+This private preview uses the original v27 design and type system restored in v30. It accepts enquiries and simulated orders. It does not place live orders, register domains, charge cards, provision hosting or schedule outbound messages.
 
 1. Start with a service, project guide, pricing card, industry Website Planner or Toolkit assessment. Choose **Add to cart**. The bag in the header reopens the cart on another page. Choosing a different hosting or design tier replaces that selection. The billing switch applies to the whole project.
 2. Review the package subtotal, first invoice, annual cost or saving and next invoice at current rates. Unpriced work, taxes and setup need separate confirmation. The private preview's optional PREVIEW10 code applies only to the package portion of the first example invoice. Live intake rejects it. Full invoice prices come from src/pricing.mjs and the Worker recomputes the cart before saving.
 3. Pick an existing domain, request a new name, or ask for help. **Continue as guest** opens the existing enquiry flow. Use fictional details such as Alex and alex@example.test. Review the message and package summary. Opt in to direct submission and choose **Save test enquiry**. Phone-only requests, account support, partnerships and careers retain the external draft flow. External app links open drafts. Do not send test data through them.
 4. Save the confirmation and reference. **Track an enquiry** in the cart or Contact page needs the matching email and reference. Only the public milestone is returned. The owner can review the source, scope and history in **Lead management** and update the stage. Estimated spend does not count as a sale. Message scheduling still requires separate channel permission.
-5. Apply the domain migration in drizzle/0004_domains.sql after the v27 schema. The existing owner, preview and HUB_LIVE settings apply. Direct enquiries need the Worker and database. The static export supports local cart calculations, downloads and editable drafts. Identical submissions are deduplicated. Status checks and intake have separate request limits.
+5. Apply the domain and order migrations after the v27 schema. The existing owner, preview and HUB_LIVE settings apply. Direct enquiries need the Worker and database. The static export supports local cart calculations, downloads and editable drafts. Identical submissions are deduplicated. Status checks and intake have separate request limits.
 
 Cart selections, project notes and domain choices stay in the current tab. An explicit seven-day save stores only service IDs, tiers, billing and expiry on this device. A fresh tab restores that snapshot. Update it after edits or remove it with **Forget saved cart**. Emptying or submitting the cart clears the saved copy. Contact fields, notes, domains and promotion codes are excluded from the seven-day copy.
 
@@ -38,7 +42,7 @@ Communication history is private to the CRM owner. Lead deletion cascades to ass
 
 The private site remains in preview mode. For live operation, use a dedicated Worker deployment with the existing CRM database, production owner authentication and a public HTTPS origin for the two provider callbacks. Never commit credentials or include them in browser code.
 
-- Apply migrations in order through `drizzle/0004_domains.sql`. Build with `npm run build`. Use `wrangler.example.toml` as a configuration example with the correct D1 database binding. Preserve any existing deployment configuration. Configure the Worker scheduled handler every minute. No public endpoint can invoke delivery. It checks at most five jobs per tick, revalidates the lead and claims each job before the provider request. Live jobs more than 30 minutes late or outside the contact window are cancelled.
+- Apply migrations in order through `drizzle/0005_orders.sql`. Build with `npm run build`. Use `wrangler.example.toml` as a configuration example with the correct D1 database binding. Preserve any existing deployment configuration. Configure the Worker scheduled handler every minute. No public endpoint can invoke delivery. It checks at most five jobs per tick, revalidates the lead and claims each job before the provider request. Live jobs more than 30 minutes late or outside the contact window are cancelled.
 - Email uses Resend. Configure `RESEND_API_KEY`, `FOLLOWUP_FROM` with a verified sender address, and `FOLLOWUP_ORIGIN` with the public Worker HTTPS origin and no trailing slash. Keep `/follow-up/unsubscribe/<token>` reachable. Opening a link displays a confirmation page. POST applies the opt-out. The email includes a one-click unsubscribe header.
 - WhatsApp uses Meta Cloud API. Set `WA_ACCESS_TOKEN`, `WA_PHONE_ID`, `WA_GRAPH_VERSION` (a supported version in vN.N format), `WA_APP_SECRET` and `WA_VERIFY_TOKEN`. Configure the webhook at `/api/whatsapp/events` and subscribe to messages and delivery status updates. Verify signed STOP handling and template approval before setting `WA_TEMPLATES_APPROVED=true`. Other inbound message contents are discarded.
 - Submit English (US) templates named `veehoster_enquiry_v1`, `veehoster_proposal_v1` and `veehoster_reminder_v1` to Meta. Copy the exact WhatsApp text from `src/scripts/messages-model.mjs`, substituting positional parameters `{{1}}` for `{name}` and `{{2}}` for `{service}`. Keep the approved wording in sync.

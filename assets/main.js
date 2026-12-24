@@ -820,7 +820,7 @@ const panel=$('#panel'),title=$('#panelTitle'),form=$('#compose form'),draft=$('
 let origin,source=form
 function view(node,heading){
  openList?.close()
- for(const el of [$('#compose'),summary,zoom,$('#requestReceipt'),$('#requestTrack'),$('#basketView'),$('#thanks'),$('#advisor')].filter(Boolean))el.hidden=node!==el
+ for(const el of [$('#compose'),summary,zoom,$('#requestReceipt'),$('#requestTrack'),$('#checkoutView'),$('#paymentView'),$('#findOrder'),$('#basketView'),$('#thanks'),$('#advisor')].filter(Boolean))el.hidden=node!==el
  title.textContent=heading
  panel.classList.toggle('big',node===zoom)
  if(!panel.open){origin=document.activeElement;panel.showModal()}
@@ -1496,7 +1496,7 @@ function row(label,price){
 function renderCart(){
   const estimate=costOf(cart)
   const filled=!!estimate, priced=!!estimate?.subtotal
-  $('#cartIntro').textContent=filled?'Review your project. No payment is required.':'Start with a plan or add a service. You can ask for advice before choosing a package.'
+  $('#cartIntro').textContent=filled?'Review your project. Guest enquiries are free.':'Start with a plan or add a service. You can ask for advice before choosing a package.'
   $('#cartBilling').hidden=!priced
   all('[data-cycle]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cycle===cart.term))
   const list=$('#basketItems')
@@ -1541,7 +1541,7 @@ function renderCart(){
   if(priced){
     bill.append(row('Package subtotal',formatINR(estimate.subtotal)))
     if(estimate.discount)bill.append(row('First invoice discount','−'+formatINR(estimate.discount)))
-    bill.append(row('First '+(cart.term==='monthly'?'month':'year')+' · Example',formatINR(estimate.first)))
+    bill.append(row('First '+(cart.term==='monthly'?'month':'year')+(data.cart.examplePricing?' · Example':''),formatINR(estimate.first)))
     if(cart.term==='monthly')bill.append(row('Estimated first year',formatINR(estimate.year)))
     if(estimate.saving)bill.append(row('Annual saving vs monthly',formatINR(estimate.saving)))
     bill.append(row((cart.registration?'Next package ':'Next ')+(cart.term==='monthly'?'month':'year')+' at current rates',formatINR(estimate.subtotal)))
@@ -1552,8 +1552,10 @@ function renderCart(){
     $('#promoError').textContent=''
     $('#applyPromo').textContent=cart.code?'Remove code':'Apply code'
   }
-  $('#cartTerms').textContent=cart.registration?
-    'The full registration term is included up front. Taxes, setup and unpriced services are separate. No reservation, payment or automatic renewal.':filled?'Domain fees, setup, taxes and unpriced services are separate. We’ll confirm renewal rates. No purchase or payment here.':''
+  const payable=filled && estimate.lines.every(line=>line.price!==null)
+  $('#payCart').hidden=!payable || location.protocol==='file:'
+  $('#cartTerms').textContent=payable?'Checkout covers only the first invoice and any selected domain term. No automatic charges. You can also continue as a guest to enquire.':cart.registration?
+    'The full registration term is included up front. Taxes, setup and unpriced services are separate. No reservation, payment or automatic renewal.':filled?'Domain fees, setup, taxes and unpriced services are separate. We’ll confirm renewal rates. Request confirmation for unpriced items.':''
   $('#cartNext').hidden=$('#requestList').hidden=$('#cartKeep').hidden=!filled
   $('#cartForget').hidden=!hasBackup
   $('#cartAdd').open=!filled
@@ -1847,6 +1849,186 @@ lookup.onsubmit=async ev=>{
     result.textContent=info.status?id.toUpperCase()+' · '+info.status:'Unable to check this request.'
   }catch(err){result.textContent=err.message}
   finally{button.disabled=false}
+}
+
+// Keep contact fields out of browser storage. Only this tab can resume or retry its payment.
+const checkoutForm=$('#checkoutForm'), orderFinder=$('#findOrderForm')
+const orderKey='vee.checkout.v33'
+const sessionOrder=()=>{
+  try {return JSON.parse(sessionStorage.getItem(orderKey))||{}} catch {return {}}
+}
+const rememberOrder=record=>sessionStorage.setItem(orderKey,JSON.stringify(record))
+const randomTicket=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('')
+async function cartStamp(){
+  const snapshot=[cartSelection(),cart.domain,cart.choice,cart.planner,cart.toolkit,cart.guide]
+  const buffer=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(snapshot)))
+  return Array.from(new Uint8Array(buffer)).join('-')
+}
+let checkoutDraft, openOrder, orderAccess, checkoutBusy=false, viewNumber=0
+click('[data-return-cart]',showList)
+click('#reviewPayment',async()=>{
+  const result=costOf(cart)
+  if(!result || result.lines.some(line=>line.price===null))return
+  const context=[cart.planner,cart.toolkit,cart.guide]
+  if(cart.domain && cart.choice!==2 && !cart.registration){
+    const parsed=parseDomain(cart.domain,cart.choice===1?'.com':'')
+    if(!parsed.valid){$('#domainFeedback').textContent=parsed.error;domainField.focus();return}
+    context.unshift((cart.choice===0?'Existing domain · ':'Preferred name only, registration excluded · ')+parsed.name)
+  }
+  const note=context.filter(Boolean).join('\n').trim()
+  const rev=++viewNumber
+  checkoutDraft=null
+  checkoutForm.hidden=true
+  checkoutForm.reset()
+  $('#checkoutError').textContent=''
+  $('#checkoutAmount').textContent='One-time total · '+formatINR(result.first)
+  const lines=result.lines.map(line=>line.label+' · '+formatINR(line.price))
+  if(result.discount)lines.push('Package discount · −'+formatINR(result.discount))
+  if(result.subtotal)lines.push('Next package invoice · '+formatINR(result.subtotal)+(cart.term==='annual'?' per year':' per month'))
+  if(cart.registration)lines.push('Domain renewal · '+formatINR(cart.registration.renewal)+' per year after this term')
+  lines.push('No automatic renewal. Setup and additional work require separate approval.')
+  if(note)lines.push('','Project notes',note)
+  $('#checkoutLines').textContent=lines.join('\n')
+  const mode=$('#checkoutMode')
+  mode.textContent='Checking payment options…'
+  view($('#checkoutView'),'Review checkout')
+  try {
+    const {channel}=await requestAPI('checkout-options',{})
+    if(rev!==viewNumber || !panel.open || $('#checkoutView').hidden)return
+    if(!['preview','sandbox','live'].includes(channel))throw Error()
+    const stamp=await cartStamp(), saved=sessionOrder()
+    if(saved.stamp===stamp && saved.id && saved.ticket){
+      await readOrder({id:saved.id,ticket:saved.ticket})
+      return
+    }
+    if(cart.registration && cart.registration.channel!==channel || cart.code && channel!=='preview'){
+      mode.textContent='Check the domain again or remove the preview discount before continuing.'
+      return
+    }
+    const simulation=channel==='preview'
+    mode.textContent=simulation?'Simulation only. Use a fictional name, ten digits and a .test email. No money moves.':
+      channel==='sandbox'?'PayU sandbox. Use test details, a .test email and PayU test instruments only.':
+      'Enter your contact details here. Enter payment details only on PayU. Services start after verification and owner review.'
+    $('#paymentConsent').textContent=simulation?'Save my fictional order in the private preview.':
+      'I agree to Veehoster saving this order and sharing my contact details and payment amount with PayU for this transaction.'
+    $('#payNow span').textContent=simulation?'Start payment simulation':'Continue to PayU · '+formatINR(result.first)
+    checkoutDraft={stamp,channel,cart:cartSelection(),summary:result.summary,context:note}
+    checkoutForm.hidden=false
+  }catch{mode.textContent='Online checkout is unavailable. Return to the cart to send a guest enquiry.'}
+})
+checkoutForm.onsubmit=async event=>{
+  event.preventDefault()
+  if(checkoutBusy || !checkoutDraft)return
+  const f=checkoutForm.elements, submit=$('#payNow'), error=$('#checkoutError')
+  const draft=checkoutDraft
+  checkoutBusy=submit.disabled=true
+  error.textContent='Preparing your order…'
+  try {
+    if(await cartStamp()!==draft.stamp)throw Error('Your cart changed. Review it again.')
+    const previous=sessionOrder()
+    const ticket=previous.stamp===draft.stamp && !previous.id && previous.ticket || randomTicket()
+    rememberOrder({ticket,stamp:draft.stamp})
+    const {stamp,...order}=draft
+    const response=await requestAPI('checkout',{...order,ticket,name:f.buyer.value.trim(),email:f.email.value.trim(),
+      phone:f.phone.value.trim(),consent:f.consent.checked})
+    rememberOrder({ticket,stamp,id:response.id})
+    checkoutForm.reset()
+    if(!panel.open || $('#checkoutView').hidden || draft!==checkoutDraft){toast('Order saved · '+response.id);return}
+    await presentOrder(response,{id:response.id,ticket})
+  }catch(err){error.textContent=err.message||'Unable to start checkout. Check your order before retrying.'}
+  finally{checkoutBusy=submit.disabled=false}
+}
+function handOff(gateway,channel){
+  const target={sandbox:'https://test.payu.in/_payment',live:'https://secure.payu.in/_payment'}[channel]
+  if(!target || gateway.action!==target)throw Error('Payment destination unavailable.')
+  const form=document.createElement('form')
+  form.method='post'
+  form.action=target
+  for(const [name,value] of Object.entries(gateway.fields)){
+    const input=document.createElement('input')
+    input.type='hidden';input.name=name;input.value=value
+    form.append(input)
+  }
+  document.body.append(form)
+  form.submit()
+  form.remove()
+}
+async function presentOrder(info,credentials){
+  const {id,channel,payment,fulfillment,total,attempt}=info
+  const label={preview:'Simulation',sandbox:'PayU sandbox',live:'PayU'}[channel]
+  openOrder=info
+  orderAccess=credentials
+  $('#orderRef').textContent='Order '+id
+  $('#paymentInfo').textContent=[label+' · '+formatINR(total),'Payment · '+payment,
+    'Fulfilment · '+fulfillment,'Attempt '+attempt,...(info.items||[])].join('\n')
+  const preview=channel==='preview'
+  $('#simulateActions').hidden=!(preview && payment==='Pending' && credentials.ticket)
+  $('#retryOrder').hidden=!(credentials.ticket && payment==='Failed' && attempt<4)
+  $('#paymentNote').textContent=(channel==='live'?'':'Test order only. No money was collected. ')+({
+    Paid:fulfillment==='Completed'?'Your order is complete.':'Payment confirmed. Track service setup with this reference.',
+    Pending:preview?'Choose a simulated result.':'Awaiting verification. Check the status before trying another payment.',
+    Failed:attempt<4 && credentials.ticket?'Payment failed. You can retry this order.':'Payment failed. Contact us with your reference.',
+    Review:'Payment needs review. Keep this reference and contact us before paying again.'
+  }[payment])
+  $('#paymentError').textContent=''
+  view($('#paymentView'),'Order status')
+  const saved=sessionOrder()
+  if(payment==='Paid' && saved.id===id && saved.stamp===await cartStamp()){
+    resetProject()
+    rememberOrder({ticket:saved.ticket,id})
+  }
+  if(info.gateway){
+    $('#paymentNote').textContent='Opening PayU… Keep this order reference for tracking.'
+    handOff(info.gateway,channel)
+    delete info.gateway
+  }
+}
+async function readOrder(credentials,refresh=false){
+  const rev=++viewNumber
+  const info=await requestAPI('order-status',{...credentials,refresh})
+  if(rev===viewNumber && panel.open)await presentOrder(info,credentials)
+}
+async function paymentAction(button,op){
+  if(checkoutBusy || !openOrder)return
+  checkoutBusy=button.disabled=true
+  $('#paymentError').textContent='Checking your order…'
+  const target=openOrder
+  try{
+    const info=await requestAPI(op,{...orderAccess,attempt:target.attempt,refresh:true,outcome:button.dataset.outcome})
+    if(openOrder===target && panel.open && !$('#paymentView').hidden)await presentOrder(info,orderAccess)
+  }catch(err){$('#paymentError').textContent=err.message}
+  finally{button.disabled=checkoutBusy=false}
+}
+click('[data-outcome]',button=>paymentAction(button,'order-simulate'))
+click('#retryOrder',button=>paymentAction(button,'order-retry'))
+click('#refreshOrder',button=>paymentAction(button,'order-status'))
+click('#downloadOrder',()=>downloadLocal('Veehoster · '+$('#orderRef').textContent+'\n'+$('#paymentInfo').textContent+
+  '\n'+$('#paymentNote').textContent+'\nStatus as of '+new Date(openOrder.updated).toISOString(),
+  'Veehoster-'+openOrder.id+'.txt','text/plain'))
+function findOrder(id=''){
+  const saved=sessionOrder()
+  orderFinder.reset()
+  orderFinder.elements.reference.value=id||saved.id||''
+  $('#resumeOrder').hidden=!saved.id || !!id && id!==saved.id
+  $('#findError').textContent=''
+  view($('#findOrder'),'Track your order')
+}
+click('#trackOrder',()=>findOrder())
+click('#resumeOrder',async()=>{
+  const {id,ticket}=sessionOrder()
+  try{await readOrder({id,ticket},true)}catch(err){$('#findError').textContent=err.message}
+})
+orderFinder.onsubmit=async event=>{
+  event.preventDefault()
+  const f=orderFinder.elements
+  try{await readOrder({id:f.reference.value.trim().toUpperCase(),email:f.email.value.trim()})}
+  catch(err){$('#findError').textContent=err.message}
+}
+if(/^#order=O-[A-F0-9]{12}$/.test(location.hash)){
+  const returned=location.hash.slice(7)
+  history.replaceState(null,'',location.pathname+location.search)
+  findOrder(returned)
+  if(sessionOrder().id===returned)$('#resumeOrder').click()
 }
 
 // The guide only adds the recommendation and answer labels on request.

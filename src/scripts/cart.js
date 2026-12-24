@@ -102,7 +102,7 @@ function row(label,price){
 function renderCart(){
   const estimate=costOf(cart)
   const filled=!!estimate, priced=!!estimate?.subtotal
-  $('#cartIntro').textContent=filled?'Review your project. No payment is required.':'Start with a plan or add a service. You can ask for advice before choosing a package.'
+  $('#cartIntro').textContent=filled?'Review your project. Guest enquiries are free.':'Start with a plan or add a service. You can ask for advice before choosing a package.'
   $('#cartBilling').hidden=!priced
   all('[data-cycle]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cycle===cart.term))
   const list=$('#basketItems')
@@ -147,7 +147,7 @@ function renderCart(){
   if(priced){
     bill.append(row('Package subtotal',formatINR(estimate.subtotal)))
     if(estimate.discount)bill.append(row('First invoice discount','−'+formatINR(estimate.discount)))
-    bill.append(row('First '+(cart.term==='monthly'?'month':'year')+' · Example',formatINR(estimate.first)))
+    bill.append(row('First '+(cart.term==='monthly'?'month':'year')+(data.cart.examplePricing?' · Example':''),formatINR(estimate.first)))
     if(cart.term==='monthly')bill.append(row('Estimated first year',formatINR(estimate.year)))
     if(estimate.saving)bill.append(row('Annual saving vs monthly',formatINR(estimate.saving)))
     bill.append(row((cart.registration?'Next package ':'Next ')+(cart.term==='monthly'?'month':'year')+' at current rates',formatINR(estimate.subtotal)))
@@ -158,8 +158,10 @@ function renderCart(){
     $('#promoError').textContent=''
     $('#applyPromo').textContent=cart.code?'Remove code':'Apply code'
   }
-  $('#cartTerms').textContent=cart.registration?
-    'The full registration term is included up front. Taxes, setup and unpriced services are separate. No reservation, payment or automatic renewal.':filled?'Domain fees, setup, taxes and unpriced services are separate. We’ll confirm renewal rates. No purchase or payment here.':''
+  const payable=filled && estimate.lines.every(line=>line.price!==null)
+  $('#payCart').hidden=!payable || location.protocol==='file:'
+  $('#cartTerms').textContent=payable?'Checkout covers only the first invoice and any selected domain term. No automatic charges. You can also continue as a guest to enquire.':cart.registration?
+    'The full registration term is included up front. Taxes, setup and unpriced services are separate. No reservation, payment or automatic renewal.':filled?'Domain fees, setup, taxes and unpriced services are separate. We’ll confirm renewal rates. Request confirmation for unpriced items.':''
   $('#cartNext').hidden=$('#requestList').hidden=$('#cartKeep').hidden=!filled
   $('#cartForget').hidden=!hasBackup
   $('#cartAdd').open=!filled

@@ -16,3 +16,7 @@ migrations_dir = "drizzle"
 MESSAGING_MODE = "preview"
 HUB_LIVE = "false"
 WA_TEMPLATES_APPROVED = "false"
+
+# Enable the sandbox or live merchant only after following docs/PayU.md.
+PAYU_MODE = "preview"
+PAYU_LIVE_ENABLED = "false"

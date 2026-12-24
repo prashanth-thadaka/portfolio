@@ -67,6 +67,9 @@ export async function handle(request, env) {
   const db = env.DB,
     q = (sql, ...args) => db.prepare(sql).bind(...args),
     now = Date.now()
+  if (op==='checkout-options') return reply({channel:(await checkoutSettings(request,env,q))?.channel || 'disabled'})
+  if (['checkout','order-status','order-simulate','order-retry'].includes(op))
+    return customerOrders(op,request,env,q,now,data)
   if (op === 'domain-check') return checkDomain(request,env,q,now,data)
   if (op === 'intake') return reply({mode:await intakeMode(env,q),registrar:env.RC_MODE||'preview'})
   if (op === 'request-status') return requestStatus(request,env,q,now,data)
@@ -171,7 +174,7 @@ export async function handle(request, env) {
     if (!text(id,14) || !['New','Contacted','Closed','Delete'].includes(status))
       return fail('Check the request and status.')
     const change = status === 'Delete'
-      ? await q('DELETE FROM inquiries WHERE id=?',id).run()
+      ? await q('DELETE FROM inquiries WHERE id=? AND NOT EXISTS(SELECT 1 FROM shop_orders WHERE shop_orders.id=inquiries.id)',id).run()
       : await q('UPDATE inquiries SET status=? WHERE id=?',status,id).run()
     return change.meta.changes ? reply({ok:true}) : fail('Request not found.',404)
   }

@@ -32,5 +32,5 @@ export function salesFilter(rows, filters, today) {
   const query = filters.query.trim().toLowerCase()
   return rows.filter(r=>(!filters.source || r.source===filters.source) &&
     (!filters.service || r.service===filters.service) && (!start || salesDay(r.created)>=start) &&
-    (!query || [r.id,r.name,r.email,r.service,r.referrer].join(' ').toLowerCase().includes(query)))
+    (!query || [r.id,r.name,r.email,r.service,r.referrer,...(r.order?.attempts||[]).flatMap(a=>[a.txn,a.reference])].join(' ').toLowerCase().includes(query)))
 }
