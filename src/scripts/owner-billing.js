@@ -12,7 +12,7 @@
     const peak=Math.max(total,previous)
     const amount=n=>cash(n).replaceAll(',',',<wbr>')
     const count=(n,label)=>n+' '+label+(n===1?'':'s')
-    return `<div class="salesLine"><div><h2>Owner billing</h2>
+    return `<div class="salesLine"><div>
         <p>${real?'Live · PayU':channel==='sandbox'?'Sandbox · Test payments only':'Preview · Simulated payments only'} · ${localTime(now)} IST</p></div>
         <div class="salesSwitch" role="group" aria-label="Collection period">${[7,30,90].map(n=>
           `<button data-period="${n}" aria-pressed="${period===n}">${n} days</button>`).join('')}</div></div>
@@ -23,12 +23,10 @@
         ${metric('Suspended',suspended.length,'Ban','Confirmed hosting suspensions')}
       </div>
       <div class="salesColumns">
-        <section class="salesBox"><h3>${real?'Revenue comparison':'Test payment comparison'}</h3>
-          <p>${day(from)} – ${day(today)} · ${comparison}</p>
-          ${bar('Last '+period+' days',total,peak,cash(total),0)}
-          ${bar('Previous '+period+' days',previous,peak,cash(previous),2)}
-        </section>
+        ${trend(real?'Collections':'Test payment activity',payments.map(p=>[p.checked,p.total]),period,now,cash)}
         <section class="salesBox"><h3>Payment breakdown</h3>
+          <p>${day(from)} – ${day(today)} · ${comparison}</p>
+          ${bar('Previous period',previous,peak,cash(previous),2)}
           <p>${payments.length?'Average payment · '+cash(Math.round(total/payments.length)):'No payments in this period.'}</p>
           ${bar('New orders',total-renewals,total,cash(total-renewals),0)}
           ${bar('Renewals',renewals,total,cash(renewals),4)}
@@ -39,10 +37,10 @@
       <section class="salesBox" id="billingRecords" aria-live="polite"></section>`
   }
 
-  function billingRow(item,order,today){
+  function billingRow(item,order,today,view=queue){
     const {lead,kind,bill,hostname,due,access,payment}=item
-    const history=queue==='history', paid=queue==='payments'
-    const state=history?item.state:paid?kind:queue==='suspended'?'Suspended':payment
+    const history=view==='history', paid=view==='payments'
+    const state=history?item.state:paid?kind:view==='suspended'?'Suspended':payment
     const tone=['Completed','Paid','Restored','Delivered','Sent'].includes(state)?4:
       ['Review','Failed','Suspended','Unpaid'].includes(state)?5:1
     const wrap=value=>String(value).split(/(\S{16})/u).map(esc).join('<wbr>')
@@ -51,10 +49,10 @@
     const detail=history?[order?.name,item.ref,localTime(item.stamp)]:
       paid?[lead,localTime(item.checked)]:
       [order?.name,kind==='hosting'?'Hosting':'Domain',bill||lead,'Due '+day(due),
-        age===1?'1 day past due':age?age+' days past due':'',queue==='suspended'?payment:'',
+        age===1?'1 day past due':age?age+' days past due':'',view==='suspended'?payment:'',
         access==='Scheduled'?'Scheduled suspension '+day(item.suspendOn):
         access==='Suspended'?'Suspended since '+localTime(item.suspended):access]
-    const icon=history?'History':paid?'Wallet':queue==='suspended'?'Ban':'CalendarClock'
+    const icon=history?'History':paid?'Wallet':view==='suspended'?'Ban':'CalendarClock'
     return `<button class="salesRow" ${order?'data-lead="'+esc(lead)+'"':'data-refresh-order'}>
       <span class="salesAvatar">${ico(icon)}</span>
       <span><b>${wrap(title)}</b><small>${detail.filter(Boolean).map(wrap).join(' · ')}</small></span>
@@ -78,6 +76,7 @@
     catch(error){return retry(host,error)}
     if(!active())return
     const ordersById=new Map(rows.filter(r=>r.order).map(r=>[r.id,r]))
+    bindSales(report)
     host.innerHTML=billingReport(report)
     const help={
       overdue:'Unpaid renewal invoices, oldest first. Pending payments are under Check status.',

@@ -61,6 +61,7 @@ fs.writeFileSync(
     source('owner-billing') + '\n' +
     source('crm') + '\n' +
     source('inquiries') + '\n' +
+    source('demo') + '\n' +
     source('api').replace('export async function handle', 'async function handle') +
     '\n' +
     source('worker').replace(/\/\*ALIASES\*\/\s*\{\}/, () => JSON.stringify(redirects)),

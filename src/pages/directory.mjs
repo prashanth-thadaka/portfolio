@@ -269,7 +269,7 @@ const policies = {
   privacy: [
     [
       'Enquiries',
-      'Review your draft first. Direct submission saves your name, email, message and selected package summary for owner follow-up. It does not authorise automated messages. Keep your reference to check progress with the same email or request deletion. You can instead share a draft through email or WhatsApp, which then handle that message.',
+      'Review your draft first. Direct submission saves your name, email, message and selected package summary for owner follow-up. It does not authorise automated messages. Keep your reference to check progress with the same email or request deletion.',
     ],
     [
       'Client Dashboard',

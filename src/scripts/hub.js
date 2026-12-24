@@ -218,7 +218,7 @@ if ($('#toolkit')) {
       sendForm.hidden = false
       $('button',sendForm).textContent = info.mode==='test'?'Save test request':'Send request'
     } catch {
-      mode.textContent = 'Direct requests are unavailable. Open a draft to share your plan by email or WhatsApp.'
+      mode.textContent = 'Direct requests are unavailable. Save your plan and try again later.'
     }
   })
   sendForm.onsubmit = async e => {

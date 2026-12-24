@@ -44,7 +44,9 @@
     Paid: 'Payment recorded. Check the reference below.',
     Closed: 'Closed without commission.',
   }
+  let demoPartner
   async function api(op, body = {}) {
+    if(demoPartner)return demoPartner(op,body)
     const response = await fetch('/api/partner/' + op, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -167,7 +169,7 @@
  <div class="leadInfo"><h3>${esc(l.client)}</h3><p>${esc(l.email)} · ${date(l.submitted)}${state.management ? ' · ' + esc(l.referrer) + ' · ' + l.partner : ''}</p><p>${esc(l.brief)}</p>
  <div class="pNote">${l.quote && l.stage !== 'Closed' ? `${money(l.quote)} × 30% = <b>${money(l.commission)}</b><br>` : ''}${instruction[l.stage]}</div>
  <ol class="history">${l.trail.map((e) => `<li><b>${esc(e.stage)} ${e.stage === 'Quoted' ? money(e.quote) : ''}</b> · ${date(e.created)}<br>${esc(e.note)} ${e.receipt ? ' · Reference ' + esc(e.receipt) : ''}</li>`).join('')}<li>Submitted · ${date(l.submitted)}</li></ol>
- ${state.management ? review(l) : `<a href="mailto:info@veehoster.com?subject=Referral%20${l.id}">Ask about this lead</a>`}</div></details>`
+ ${state.management ? review(l) : ''}</div></details>`
   }
   function ledger(view) {
     const rows = state.leads.filter((l) =>
@@ -275,6 +277,287 @@
       .querySelectorAll('select[data-enhance]:not([hidden])')
       .forEach((s) => s.dispatchEvent(new Event('studio-picker', { bubbles: true })))
   }
+    // Shared by the client, partner and owner portals. The sidebar uses their native routes.
+  const demoRoute=typeof demoAccess==='function'&&new URLSearchParams(location.search).get('demo')==='workspace'
+  const partnerPage=!!document.getElementById('portalIcons')
+  const basePath=partnerPage?'../../':'../'
+  const workspaceLogo=()=>`<a class="deskLogo" href="${basePath}"><img src="${basePath}assets/mark.svg" alt=""><img src="${basePath}assets/wordmark.svg" alt="Veehoster"></a>`
+  function workspace({role,name,nav,title,subtitle,actions,exit,content,demo=false,links=''}) {
+    const initials=name.trim().split(/\s+/).slice(0,2).map(n=>n[0]).join('').toUpperCase()
+    return `<div class="deskLayout" id="salesDesk">
+      <aside class="deskRail" id="deskRail">${workspaceLogo()}
+        <div class="deskLabel">${esc(role)} workspace</div>
+        <div class="salesNav"><nav aria-label="${esc(role)} navigation">${nav}</nav></div>
+        <div class="railBottom">${links}<a href="${basePath}">${ico('ArrowUpRight')} Visit website</a>${exit}</div>
+      </aside>
+      <button class="deskShade" aria-label="Close navigation" hidden></button>
+      <div class="deskPanel">
+        <div class="deskTop">
+          <button class="deskMenu" aria-expanded="false" aria-controls="deskRail" aria-label="Toggle sidebar">${ico('PanelLeft')}</button>
+          <button class="deskFind" aria-label="Search workspace">${ico('Search')}<span>Search workspace</span><kbd>Ctrl K</kbd></button>
+          <div class="deskUser">${demo?'<span class="deskDemo">Demo</span>':''}
+          <button class="deskAlerts" aria-label="Review notifications">${ico('Bell')}</button>
+          <span class="deskInitials">${esc(initials)}</span>
+          <span><b>${esc(name)}</b><small>${esc(role)}</small></span></div>
+        </div>
+        <div class="deskBody">
+          <div class="salesLine salesHead"><div><h1 id="deskTitle">${esc(title)}</h1><p id="deskSub">${esc(subtitle)}</p></div>
+            <div class="actions">${actions}</div></div>
+          ${content}
+        </div>
+      </div>
+      <dialog class="deskFinder" aria-labelledby="findTitle"></dialog>
+    </div>`
+  }
+  function bindWorkspace(notices=[],records=[]){
+    const shell=$('.deskLayout'), rail=$('.deskRail'),menu=$('.deskMenu'),shade=$('.deskShade')
+    const mobile=()=>matchMedia('(max-width: 980px)').matches
+    function toggle(open){
+      shell.classList.toggle('showRail',open)
+      shade.hidden=!open
+      menu.setAttribute('aria-expanded',String(open))
+      if(open)rail.querySelector('nav button,nav a')?.focus()
+    }
+    menu.onclick=()=>{
+      if(mobile())return toggle(!shell.classList.contains('showRail'))
+      const compact=shell.classList.toggle('compact')
+      menu.setAttribute('aria-expanded',String(!compact))
+      try{localStorage.setItem('vh.compact',compact?'1':'0')}catch{}
+    }
+    try{if(localStorage.getItem('vh.compact')==='1')shell.classList.add('compact')}catch{}
+    menu.setAttribute('aria-expanded',String(!mobile()&&!shell.classList.contains('compact')))
+    shade.onclick=()=>{toggle(false);menu.focus()}
+    rail.onclick=e=>{if(mobile()&&e.target.closest('a,button'))toggle(false)}
+    const finder=$('.deskFinder')
+    const alerts=$('.deskAlerts')
+    alerts.querySelector('i')?.remove()
+    if(notices.length)alerts.insertAdjacentHTML('beforeend','<i></i>')
+    function open(alertsOnly){
+      const choices=alertsOnly?notices:[...Array.from(rail.querySelectorAll('nav [data-tab],nav a'),el=>[el.textContent.trim(),'Go to section',()=>el.click()]),...records]
+      finder.innerHTML=`<div class="salesLine"><h2 id="findTitle">${alertsOnly?'Notifications':'Search workspace'}</h2>
+        <button aria-label="Close">${ico('X')}</button></div>${alertsOnly?'':'<input type="search" placeholder="Find a section or record" aria-label="Search sections and records">'}<div class="deskResults"></div>`
+      finder.querySelector('button').onclick=()=>finder.close()
+      const list=finder.querySelector('.deskResults')
+      const input=finder.querySelector('input')
+      function results(){
+        const q=input?.value.trim().toLowerCase()||''
+        const matches=choices.filter(([name,note])=>(name+' '+note).toLowerCase().includes(q)).slice(0,30)
+        list.innerHTML=matches.map(([name,note])=>`<button><span>${esc(name)}<small>${esc(note)}</small></span>${ico('ChevronRight')}</button>`).join('')||
+          `<p>${alertsOnly?'You’re all caught up.':'No matching results.'}</p>`
+        list.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{finder.close();matches[i][2]()})
+      }
+      if(input)input.oninput=results
+      results()
+      finder.showModal()
+      input?.focus()
+    }
+    $('.deskFind').onclick=()=>open(false)
+    alerts.onclick=()=>open(true)
+  }
+  document.addEventListener('keydown',e=>{
+    if(!$('.deskLayout')||$('dialog[open]'))return
+    if(e.key==='Escape'&&$('.showRail'))$('.deskShade').click()
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();$('.deskFind').click()}
+  })
+
+  // All buckets are calendar days in IST. Plot only recorded values.
+  function trend(title,values,days,now,format){
+    const n=days===7?7:days===30?10:9
+    const key=ms=>new Date(ms+19800000).toISOString().slice(0,10)
+    const start=Date.parse(key(now))-(days-1)*86400000
+    const points=Array(n).fill(0),labels=[]
+    for(const [time,amount] of values){
+      const i=Math.floor((Date.parse(key(time))-start)/86400000*n/days)
+      if(i>=0&&i<n)points[i]+=amount
+    }
+    const max=Math.max(...points,1),x=i=>i*600/(n-1),y=i=>150-136*points[i]/max
+    const line=points.map((v,i)=>`${i?'L':'M'}${x(i)},${y(i)}`).join(' ')
+    for(let i=0;i<n;i++){
+      const d=new Date(start+((i+1)*days/n-1)*86400000)
+      labels.push(d.toLocaleDateString('en-IN',{day:'numeric',month:'short',timeZone:'UTC'}))
+    }
+    return `<section class="salesBox deskChart">
+      <div class="salesLine"><h2>${title}</h2><small>${days/n===1?'Daily':days/n+'-day totals'} · IST</small></div>
+      <strong>${format(points.reduce((a,b)=>a+b,0))}</strong>
+      <div class="plot"><svg viewBox="-8 0 616 158" preserveAspectRatio="none" role="img" aria-label="${esc(points.map((v,i)=>labels[i]+' '+format(v)).join(', '))}">
+        <defs><linearGradient id="chartFill" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#2566e8" stop-opacity=".22"/><stop offset="1" stop-color="#2566e8" stop-opacity=".015"/></linearGradient></defs>
+        ${[15,60,105,150].map(v=>`<path d="M0 ${v}H600" stroke="#e3e9f2" stroke-dasharray="5 4"/>`).join('')}
+        <path d="${line} L600,150 L0,150Z" fill="url(#chartFill)"/>
+        <path d="${line}" stroke="#1962db" stroke-linejoin="round" vector-effect="non-scaling-stroke" stroke-width="3" fill="none"/>
+        </svg>${points.map((v,i)=>`<span tabindex="0" aria-label="${labels[i]} · ${format(v)}" style="left:${(x(i)+8)/6.16}%;top:${y(i)/1.58}%"></span>`).join('')}</div>
+        <div class="salesLine"><small>${labels[0]}</small><small>${labels[Math.floor(n/2)]}</small><small>${labels[n-1]}</small></div>
+      </section>`
+  }
+  function distribution(title,groups){
+    const palette=['#175cdb','#10ac96','#eba338','#a285f1','#e47778','#87a6cd']
+    const total=groups.reduce((n,[,v])=>n+v,0)
+    let offset=0
+    const colors=groups.map(([,n],i)=>{
+      const start=offset
+      offset+=100*n/(total||1)
+      return palette[i]+' '+start+'% '+offset+'%'
+    })
+    return `<section class="salesBox deskMix"><h2>${esc(title)}</h2><div>
+      <div class="deskRing" style="background:conic-gradient(${total?colors.join(','):'#e8edf6'})"><strong>${total}<small>Total</small></strong></div>
+      <ul>${groups.map(([label,v],i)=>`<li><i style="background:${palette[i]}"></i>${esc(label)}<b>${v}</b></li>`).join('')}</ul>
+    </div></section>`
+  }
+
+  // The review site has a dedicated, per-tab login for fictional workspaces.
+  const demoKey='vh.demo.session.v41'
+  async function demoAPI(op,body={}){
+    const res=await fetch('/api/partner/demo-'+op,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({...body,token:sessionStorage.getItem(demoKey)||''})})
+    const result=await res.json()
+    if(!res.ok)throw Error(result.error||'Demo unavailable.')
+    return result
+  }
+  async function demoExit(){
+    try{await demoAPI('end')}finally{
+      for(const key of [demoKey,'vee.dashboard.demo.v39','vh.demo.crm','vh.demo.partner'])sessionStorage.removeItem(key)
+      location.replace(basePath+'partners/dashboard/?demo=workspace')
+    }
+  }
+  async function demoAccess(){
+    const login=basePath+'partners/dashboard/?demo=workspace'
+    if(sessionStorage.getItem(demoKey)){
+      try{
+        const {role}=await demoAPI('session')
+        if((role==='Client')===partnerPage){
+          location.replace(partnerPage?basePath+'client-dashboard/?demo=workspace':login)
+          return
+        }
+        return role
+      }catch{sessionStorage.removeItem(demoKey)}
+    }
+    if(!partnerPage){location.replace(login);return}
+    root.innerHTML=`<div class="demoGate">
+      <aside>${workspaceLogo()}<div><p>VEEHOSTER  /  STUDIO</p><h1>Your workspace,<br>in one place.</h1>
+      <p>Explore orders, revenue and client services using sample records.</p></div>
+      <span>${ico('ShieldCheck')} Private demonstration</span></aside>
+      <form id="demoLogin"><span class="deskDemo">Demo access</span><h2>Sign in to Veehoster</h2>
+      <p>Use the demo ID and password for your role.</p>
+      <label>Demo ID<input name="id" autocomplete="username" autocapitalize="none" placeholder="Enter your demo ID" required maxlength="40"></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" required maxlength="128" placeholder="Enter your password"></label>
+      <p role="alert" class="portalError"></p>
+      <button type="submit" class="btn primary">Sign in ${ico('ArrowRight')}</button>
+      <small>Fictional data only. Sessions last one hour.</small></form></div>`
+    const form=$('#demoLogin')
+    form.onsubmit=async e=>{
+      e.preventDefault()
+      const btn=form.querySelector('button')
+      btn.disabled=true
+      try{
+        const {token,role}=await demoAPI('login',Object.fromEntries(new FormData(form)))
+        sessionStorage.setItem(demoKey,token)
+        const target=new URL(role==='Client'?basePath+'client-dashboard/?demo=workspace':login+'&view='+role.toLowerCase(),location.href)
+        if(target.href===location.href)location.reload()
+        else location.replace(target.href)
+      }catch(error){$('.portalError').textContent=error.message;btn.disabled=false}
+    }
+  }
+  if(demoRoute)window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+
+  function exampleDesk(role,current){
+      const now=Date.now(), stamp=offset=>now+offset*86400000, date=offset=>salesDay(stamp(offset))
+      const rows=[], all=[]
+      function record(slug,name,total,payment,note,kind='hosting'){
+        const id='DEMO-'+String(rows.length+1).padStart(3,'0'),hostname=slug+'.example.test'
+        rows.push({id,hostname,name,note,service:kind==='hosting'?'Hosting':'Domain services',created:now,stage:'Won',source:'Cart',value:total,email:slug+'@example.test',order:{payment,total,channel:'preview',fulfillment:payment==='Paid'?'Completed':'Awaiting payment',attempts:[],updates:[]}})
+        return {lead:id,bill:id,hostname,kind,total,payment}
+      }
+      const held={...record('cedar','Cedar Academy',399900,'Unpaid','Hosting was suspended after the grace period. Reactivation requires a verified payment and confirmed restoration.'),
+        due:date(-10),access:'Suspended',suspended:stamp(-2)}
+      const late={...record('marigold','Marigold Cafe',199000,'Failed','The last attempt failed. The renewal is still outstanding.'),
+        due:date(-3),access:'Scheduled',suspendOn:date(5)}
+      const pending={...record('fern','Fern Clinic',89900,'Pending','Awaiting confirmation from the payment gateway.','domain'),due:date(-1)}
+      const upcoming=[
+        {...record('crest','Crest Realty',99900,'Unpaid','Annual domain renewal due in two days.','domain'),due:date(2)},
+        {...record('grove','Grove Studio',349900,'Unpaid','Annual hosting renewal. The invoice has been issued.'),due:date(12)},
+        {...record('bay','Bay Market',549900,'Unpaid','Annual hosting renewal. The invoice has been issued.'),due:date(24)}]
+      const clients=['Maple School','Aster Books','Pine Dental','Canvas Studio','Elm Textiles','Lotus Kitchen','Pearl Homes','Olive Market','Clover Cafe','Coral Press','Arch Designs','Oak Academy']
+      clients.forEach((name,i)=>{
+        const renew=i%3===0
+        const item=record(name.split(' ')[0].toLowerCase(),name,[399900,249900,649900,199000,349900][i%5],'Paid',
+          i===0?'Payment verified. Hosting access was restored and the subscription extended.':renew?'The hosting subscription was renewed.':'The new hosting order was paid and provisioned.')
+        all.push({...item,kind:renew?'Renewal':'New order',checked:stamp(-[1,3,5,9,13,18,24,28,36,49,75,106][i])})
+      })
+      const events=[
+        [all[0],'Reactivation · Email','Simulated',-0.7],[all[0],'Hosting access','Restored',-0.8],
+        [all[0],'Hosting renewal','Completed',-0.8],[late,'Overdue payment · WhatsApp','Simulated',-1],
+        [held,'Hosting access','Suspended',-2],[all[1],'Hosting setup','Completed',-2.9],
+        [upcoming[0],'Renewal · Email','Simulated',-3],[held,'Suspension warning · Email','Simulated',-4],
+        [all[0],'Hosting access','Suspended',-6],[held,'Overdue payment · WhatsApp','Simulated',-9]
+      ].map(([r,event,state,offset])=>({lead:r.lead,ref:r.bill,event,state,stamp:stamp(offset)}))
+      const sum=list=>list.reduce((a,r)=>a+r.total,0)
+      const sample=async(op,{days}={})=>{
+        if(op==='crm-billing-history')return {channel:'preview',events,more:false}
+        if(op!=='crm-billing')throw Error('Sample is read only')
+        const from=date(1-days)
+        const payments=all.filter(r=>salesDay(r.checked)>=from)
+        const previous=all.filter(r=>salesDay(r.checked)<from&&salesDay(r.checked)>=date(1-2*days))
+        return {channel:'preview',today:date(0),now,payments,overdue:[held,late],overdueTotal:held.total+late.total,
+          upcoming,suspended:[held],checks:[pending],revenue:{days,from,total:sum(payments),
+            renewals:sum(payments.filter(r=>r.kind==='Renewal')),previous:sum(previous)}}
+      }
+    const services=['Website design','Hosting','Domain services','SEO & marketing','Software development']
+    const seed=['Bluebird Academy','Nova Foods','Cedar Studio','Evergreen Clinics','Lotus Homes','Pearl Textiles','Vista Labs','Elm Books','Mango Cafe','Northstar School','Urban Mart','Sage Health']
+    if(role==='Partner'){
+      const leads=JSON.parse(sessionStorage.getItem('vh.demo.partner')||'null')||seed.map((client,i)=>{
+        const stage=['Submitted','Quoted','Paid','Approved','Contacted','Paid','Quoted'][i%7]
+        const quote=['Paid','Approved','Quoted'].includes(stage)?[1800000,2450000,999000,459000,1350000][i%5]:0
+        const submitted=stamp(-1-i*2)
+        return {id:'L-'+(1400+i),client,email:'client'+i+'@example.test',service:services[i%5],stage,quote,
+          submitted,commission:Math.round(quote*.3),brief:'Please review the requirements for '+services[i%5]+'.',
+          trail:stage==='Submitted'?[]:[{stage,quote,created:submitted+3600000,note:instruction[stage]}]}
+      })
+      demoPartner=async(op,data)=>{
+        if(op==='logout')return demoExit()
+        if(op==='submit'){
+          if(!data.consent||!data.email.endsWith('.test'))throw Error('Use a fictional .test email and confirm permission.')
+          const id='L-'+crypto.randomUUID().slice(0,8)
+          leads.unshift({...data,id,stage:'Submitted',quote:0,commission:0,submitted:Date.now(),trail:[]})
+          sessionStorage.setItem('vh.demo.partner',JSON.stringify(leads))
+          return {id}
+        }
+        if(op!=='dashboard')throw Error('Unavailable in this demo.')
+        return {user:{name:'Arjun Rao',email:'partner@example.test',id:'P-410027'},leads,services}
+      }
+      return
+    }
+    const contacts=JSON.parse(sessionStorage.getItem('vh.demo.crm')||'null')||seed.map((name,i)=>{
+      const stage=['New','Contacted','Qualified','Proposal','Won','Proposal','Lost'][i%7]
+      const open=salesOpen({stage})
+      return {name,id:'M-'+(2600+i),email:'contact'+i+'@example.test',stage,original:'New',source:'Manual',
+        service:services[i%5],priority:i%3?'Normal':'High',value:[1850000,499900,129900,2490000,3799000][i%5],
+        brief:'Discuss the scope, schedule and available packages for '+services[i%5]+'.',revision:0,
+        created:stamp(-i*2-1),closed:open?null:stamp(-i),due:open?date(i-1):'',task:open?'Review project scope':'',
+        reason:stage==='Lost'?'Timing':''}
+    })
+    const snapshot=()=>({role,example:true,rows:[...(role==='Billing'?[]:contacts),...(role==='CRM'?[]:rows)],services,hosted:true,live:false,messages:{entries:[]}})
+    const request=async(op,data={})=>{
+      if(op.startsWith('crm-billing'))return sample(op,data)
+      if(op==='crm')return snapshot()
+      if(op==='logout')return demoExit()
+      const index=contacts.findIndex(r=>r.id===data.id), r=contacts[index]
+      if(op==='crm-history')return {results:r?.history||[]}
+      if(data.email&&!data.email.endsWith('.test'))throw Error('Please use fictional .test addresses.')
+      let id=data.id
+      if(op==='crm-create'){
+        id='M-'+crypto.randomUUID().slice(0,8)
+        contacts.unshift({...data,id,created:Date.now(),original:'New',stage:'New',value:0,source:'Manual',revision:0})
+      }else if(r&&op==='crm-delete')contacts.splice(index,1)
+      else if(r&&['crm-contact','crm-save'].includes(op)){
+        Object.assign(r,data,{revision:r.revision+1})
+        r.closed=salesOpen(r)?null:Date.now()
+        r.history=[{created:Date.now(),action:'Updated',stage:r.stage,note:data.note,value:r.value},...r.history||[]]
+      }else throw Error('This action is unavailable for sample records.')
+      sessionStorage.setItem('vh.demo.crm',JSON.stringify(contacts))
+      return {id}
+    }
+    salesDesk(snapshot(),request,current)
+  }
+
   // Date fields are calendar days in India. Money is stored and summed in paise.
 const salesStages = ['New','Contacted','Qualified','Proposal','Won','Lost']
 const salesPriorities = ['High','Normal','Exploring']
@@ -362,8 +645,56 @@ function contactHours(ms) {
 // Included only on the dashboard. The Worker authorises every read and write.
 function salesDesk(snapshot, request, current) {
   let {rows,services,hosted,live,messages} = snapshot
-  let tab = 'Overview', board = true, stage = '', focusDay = salesDay()
-  const tabs = {Overview:'LayoutDashboard',Pipeline:'Columns3',Orders:'Wallet',Billing:'BadgeIndianRupee','Follow-ups':'CalendarClock',Messages:'MessageCircle',Analytics:'ChartColumn'}
+  const role=snapshot.role||'Owner'
+  let tab = role==='CRM'?'Overview':role==='Billing'?'Billing':'Home', board = true, stage = '', focusDay = salesDay()
+  const tabs = {Home:'LayoutDashboard',Overview:'UsersRound',Pipeline:'Columns3',Orders:'Wallet',Billing:'BadgeIndianRupee','Follow-ups':'CalendarClock',Messages:'MessageCircle',Analytics:'ChartColumn'}
+  const headings={Home:'Business overview',Overview:'Lead management',Billing:'Billing overview',Orders:'Order management',
+    Pipeline:'Sales pipeline',Analytics:'Sales analytics',Messages:'Communications','Follow-ups':'Follow-ups'}
+  const labels={Home:'Overview',Overview:'CRM',Billing:'Billing',Analytics:'Analytics'}
+  const allowed=key=>!snapshot.example||(key!=='Messages'&&(role==='Owner'||(role==='CRM'?!['Home','Billing','Orders'].includes(key):['Billing','Orders'].includes(key))))
+  function navTo(key){$('.salesNav [data-tab="'+key+'"]')?.click()}
+  function bindSales(report){
+    const tasks=role==='Billing'?[]:rows.filter(r=>salesOpen(r)&&r.due&&r.due<=focusDay).map(r=>[r.name,'Follow-up · '+day(r.due),()=>editor(r)])
+    const orders=rows.filter(r=>role!=='Billing'||r.order)
+    const records=orders.map(r=>[r.name,r.id+' · '+r.service,()=>editor(r)])
+    if(report)for(const item of [...report.overdue,...report.checks]){
+      tasks.push([item.hostname,item.payment+' · '+item.bill,()=>{queue=report.overdue.includes(item)?'overdue':'checks';page=0;navTo('Billing')}])
+    }
+    bindWorkspace(tasks,records)
+  }
+  async function home(){
+    const main=$('#salesMain'),anchor=document.createElement('div')
+    main.replaceChildren(anchor)
+    anchor.innerHTML='<p role="status">Loading your overview…</p>'
+    let report
+    try{report=await request('crm-billing',{days:30})}
+    catch(error){
+      if(!anchor.isConnected)return
+      if([401,403].includes(error.status))return render()
+      anchor.innerHTML='<p role="alert">Could not load billing. Refresh or open CRM to continue.</p>'
+      return
+    }
+    if(!anchor.isConnected)return
+    bindSales(report)
+    const {revenue,payments,overdue,overdueTotal,upcoming,suspended,channel,now}=report
+    const contacts=rows.filter(r=>!r.order)
+    const m=salesMetrics(contacts)
+    const groups=salesStages.map(stage=>[stage,contacts.filter(r=>r.stage===stage).length])
+    const actions=[['overdue','Overdue invoices',overdue.length,'Wallet'],['upcoming','Upcoming renewals',upcoming.length,'CalendarClock'],
+      ['suspended','Suspended accounts',suspended.length,'Ban'],['history','Automation history','','History']]
+    anchor.innerHTML=`<div class="salesMetrics">
+      ${metric(channel==='live'?'Gross collected':'Test collections',cash(revenue.total),'IndianRupee','Last 30 days')}
+      ${metric('Open leads',m.open,'UsersRound',cash(m.pipeline)+' in pipeline')}
+      ${metric('Overdue',cash(overdueTotal),'Wallet',overdue.length+' unpaid invoices')}
+      ${metric('Renewals',upcoming.length,'CalendarClock','Next 30 days')}</div>
+      <div class="salesColumns">${trend('Payment activity',payments.map(p=>[p.checked,p.total]),30,now,cash)}
+        ${distribution('Lead status',groups)}</div>
+      <div class="salesColumns">
+        <section class="salesBox"><div class="salesLine"><h2>Recent payments</h2>${jump('Orders','All orders')}</div>
+        ${payments.slice(0,4).map(p=>billingRow(p,rows.find(r=>r.id===p.lead),report.today,'payments')).join('')||blank('No payments in the last 30 days.')}</section>
+        <section class="salesBox"><h2>Billing activity</h2>${actions.map(([key,label,n,icon])=>`<button class="deskAction" data-open-queue="${key}">${ico(icon)} ${label}<b>${n}</b>${ico('ChevronRight')}</button>`).join('')}</section>
+      </div>`
+  }
   const filters = {query:'',days:0,service:'',source:''}
   const pick = (title,name,list,selected,any) => `<label>${title}<select data-enhance name="${name}">
     ${any?`<option value="">${any}</option>`:''}
@@ -402,6 +733,8 @@ function salesDesk(snapshot, request, current) {
       ${metric('Due by today',due.length,'CalendarClock',tasks.Overdue.length+' overdue')}
       ${metric('Won value',cash(m.bookings),'CircleCheck',m.won+' won · '+m.conversion+' conversion')}
       </div>
+      <div class="salesColumns">${trend('New enquiries',list.map(r=>[r.created,1]),30,Date.now(),String)}
+        ${distribution('Pipeline stages',salesStages.map(k=>[k,list.filter(r=>r.stage===k).length]))}</div>
       <div class="salesColumns">
         <section class="salesBox"><div class="salesLine"><h2>Follow-up queue</h2>${jump('Follow-ups','View all')}</div>
           ${due.length?due.slice(0,5).map(r=>leadRow(r,true)).join(''):blank('You’re caught up for today.')}
@@ -796,7 +1129,7 @@ function salesDesk(snapshot, request, current) {
     const peak=Math.max(total,previous)
     const amount=n=>cash(n).replaceAll(',',',<wbr>')
     const count=(n,label)=>n+' '+label+(n===1?'':'s')
-    return `<div class="salesLine"><div><h2>Owner billing</h2>
+    return `<div class="salesLine"><div>
         <p>${real?'Live · PayU':channel==='sandbox'?'Sandbox · Test payments only':'Preview · Simulated payments only'} · ${localTime(now)} IST</p></div>
         <div class="salesSwitch" role="group" aria-label="Collection period">${[7,30,90].map(n=>
           `<button data-period="${n}" aria-pressed="${period===n}">${n} days</button>`).join('')}</div></div>
@@ -807,12 +1140,10 @@ function salesDesk(snapshot, request, current) {
         ${metric('Suspended',suspended.length,'Ban','Confirmed hosting suspensions')}
       </div>
       <div class="salesColumns">
-        <section class="salesBox"><h3>${real?'Revenue comparison':'Test payment comparison'}</h3>
-          <p>${day(from)} – ${day(today)} · ${comparison}</p>
-          ${bar('Last '+period+' days',total,peak,cash(total),0)}
-          ${bar('Previous '+period+' days',previous,peak,cash(previous),2)}
-        </section>
+        ${trend(real?'Collections':'Test payment activity',payments.map(p=>[p.checked,p.total]),period,now,cash)}
         <section class="salesBox"><h3>Payment breakdown</h3>
+          <p>${day(from)} – ${day(today)} · ${comparison}</p>
+          ${bar('Previous period',previous,peak,cash(previous),2)}
           <p>${payments.length?'Average payment · '+cash(Math.round(total/payments.length)):'No payments in this period.'}</p>
           ${bar('New orders',total-renewals,total,cash(total-renewals),0)}
           ${bar('Renewals',renewals,total,cash(renewals),4)}
@@ -823,10 +1154,10 @@ function salesDesk(snapshot, request, current) {
       <section class="salesBox" id="billingRecords" aria-live="polite"></section>`
   }
 
-  function billingRow(item,order,today){
+  function billingRow(item,order,today,view=queue){
     const {lead,kind,bill,hostname,due,access,payment}=item
-    const history=queue==='history', paid=queue==='payments'
-    const state=history?item.state:paid?kind:queue==='suspended'?'Suspended':payment
+    const history=view==='history', paid=view==='payments'
+    const state=history?item.state:paid?kind:view==='suspended'?'Suspended':payment
     const tone=['Completed','Paid','Restored','Delivered','Sent'].includes(state)?4:
       ['Review','Failed','Suspended','Unpaid'].includes(state)?5:1
     const wrap=value=>String(value).split(/(\S{16})/u).map(esc).join('<wbr>')
@@ -835,10 +1166,10 @@ function salesDesk(snapshot, request, current) {
     const detail=history?[order?.name,item.ref,localTime(item.stamp)]:
       paid?[lead,localTime(item.checked)]:
       [order?.name,kind==='hosting'?'Hosting':'Domain',bill||lead,'Due '+day(due),
-        age===1?'1 day past due':age?age+' days past due':'',queue==='suspended'?payment:'',
+        age===1?'1 day past due':age?age+' days past due':'',view==='suspended'?payment:'',
         access==='Scheduled'?'Scheduled suspension '+day(item.suspendOn):
         access==='Suspended'?'Suspended since '+localTime(item.suspended):access]
-    const icon=history?'History':paid?'Wallet':queue==='suspended'?'Ban':'CalendarClock'
+    const icon=history?'History':paid?'Wallet':view==='suspended'?'Ban':'CalendarClock'
     return `<button class="salesRow" ${order?'data-lead="'+esc(lead)+'"':'data-refresh-order'}>
       <span class="salesAvatar">${ico(icon)}</span>
       <span><b>${wrap(title)}</b><small>${detail.filter(Boolean).map(wrap).join(' · ')}</small></span>
@@ -862,6 +1193,7 @@ function salesDesk(snapshot, request, current) {
     catch(error){return retry(host,error)}
     if(!active())return
     const ordersById=new Map(rows.filter(r=>r.order).map(r=>[r.id,r]))
+    bindSales(report)
     host.innerHTML=billingReport(report)
     const help={
       overdue:'Unpaid renewal invoices, oldest first. Pending payments are under Check status.',
@@ -910,14 +1242,15 @@ function salesDesk(snapshot, request, current) {
   }
 
   function frame() {
-    root.innerHTML=`<div id="salesDesk">
-      <div class="salesLine salesHead"><div><p class="eyebrow">${ico('ShieldCheck')} Owner dashboard</p>
-        <h1>Lead management</h1><p>${day(focusDay)} · India time${live?'':' · Private preview'}</p></div>
-        <div class="actions"><button class="btn outline" id="salesRefresh">${ico('RefreshCw')} Refresh</button>
-        <button class="btn primary" id="salesAdd">${ico('Plus')} Add lead</button></div></div>
-      <div class="salesLine salesNav"><nav aria-label="Lead management">${Object.entries(tabs).map(([key,glyph])=>
-        `<button data-tab="${key}">${ico(glyph)} ${key}</button>`).join('')}</nav>
-        ${hosted?'<a class="link" href="../../sign-in/">Account access</a>':'<a class="link" href="#manage">Referral review</a><button class="link" id="salesLogout">Sign out</button>'}</div>
+    const nav=Object.entries(tabs).filter(([key])=>allowed(key)).map(([key,glyph])=>
+      `<button data-tab="${key}">${ico(glyph)} ${labels[key]||key}</button>`).join('')
+    root.innerHTML=workspace({role,name:snapshot.example?({Owner:'Prashanth',CRM:'Sales team',Billing:'Billing team'})[role]:role,
+      title:headings[tab],subtitle:'',nav,demo:!live,
+      actions:`<button class="btn outline" id="salesRefresh">${ico('RefreshCw')} Refresh</button>
+        <button class="btn primary" id="salesAdd">${ico('Plus')} Add lead</button>`,
+      links:hosted?'':`<a href="#manage">${ico('Handshake')} Referral review</a>`,
+      exit:hosted&&!snapshot.example?`<a href="../../sign-in/">${ico('LogOut')} Account access</a>`:`<button id="salesLogout">${ico('LogOut')} Sign out</button>`,
+      content:`
       <button id="salesFilterToggle" aria-controls="salesFilters" aria-expanded="false">${ico('Search')} Search &amp; filters <span></span>${ico('ChevronDown')}</button>
       <div class="fields" id="salesFilters">
         <label>Find a lead<input type="search" name="query" placeholder="Name, email or lead ID" value="${esc(filters.query)}"></label>
@@ -927,11 +1260,13 @@ function salesDesk(snapshot, request, current) {
         <button id="salesClear" class="link">Clear</button>
       </div>
       <div id="salesNotice" role="status"></div><div id="salesMain"></div>
-      <dialog id="salesDialog" aria-labelledby="salesTitle"></dialog></div>`
+      <dialog id="salesDialog" aria-labelledby="salesTitle"></dialog>`})
     enhance()
+    bindSales()
     $('#salesAdd').onclick=()=>editor()
     $('#salesRefresh').onclick=()=>reload('CRM refreshed.')
     if ($('#salesLogout')) $('#salesLogout').onclick=async()=>{
+      if(snapshot.example)return request('logout')
       try { await request('logout');goto('login') } catch { render() }
     }
     $('#salesClear').onclick=()=>{
@@ -956,7 +1291,9 @@ function salesDesk(snapshot, request, current) {
       const btn=e.target.closest('button')
       if (!btn) return
       const d=btn.dataset
-      if (d.tab) { tab=d.tab;stage='';paint();$('#salesDesk').scrollIntoView() }
+      if(d.openQueue){queue=d.openQueue;page=0;navTo('Billing');return}
+      if('refreshOrder' in d&&tab==='Home')return reload('Orders refreshed.')
+      if (d.tab&&Object.hasOwn(tabs,d.tab)&&allowed(d.tab)) { tab=d.tab;stage='';paint();window.scrollTo(0,0) }
       if (d.mode) { board=d.mode==='board';paint() }
       if ('stage' in d) { stage=d.stage;paint() }
       if(d.conversation) conversation(rows.find(r=>r.id===d.conversation))
@@ -966,7 +1303,7 @@ function salesDesk(snapshot, request, current) {
   }
   function paint() {
     focusDay=salesDay()
-    const list=salesFilter(rows,filters,focusDay)
+    const list=salesFilter(tab==='Orders'?rows:rows.filter(r=>!r.order),filters,focusDay)
     $('#salesFilterToggle span').textContent=Object.values(filters).some(Boolean)?list.length+' of '+rows.length:''
     const count=list.filter(r=>salesOpen(r)&&r.due&&r.due<=focusDay).length
     const nav=$('.salesNav nav')
@@ -977,7 +1314,12 @@ function salesDesk(snapshot, request, current) {
         if (count) b.insertAdjacentHTML('beforeend',`<b>${count}</b>`)
       }
     })
-    for(const selector of ['#salesFilterToggle','#salesFilters','#salesAdd'])$(selector).hidden=tab==='Billing'
+    $('#deskTitle').textContent=headings[tab]
+    $('#deskSub').textContent=day(focusDay)+' · India time'+(snapshot.example?' · Sample data':live?'':' · Private preview')
+    for(const selector of ['#salesFilterToggle','#salesFilters'])$(selector).hidden=['Home','Billing'].includes(tab)||role==='Billing'
+    $('#salesAdd').hidden=tab==='Billing'||role==='Billing'
+    bindSales()
+    if(tab==='Home')return home()
     if(tab==='Billing')return showBilling()
     $('#salesMain').innerHTML=({Overview:overview,Pipeline:pipeline,Orders:orders,'Follow-ups':reminders,Messages:communications,Analytics:analytics})[tab](list,salesMetrics(list))
     if ($('#manageCopy')) $('#manageCopy').onclick=templatesEditor
@@ -1071,6 +1413,14 @@ function salesDesk(snapshot, request, current) {
   }
   function editor(r,contact) {
     const modal=$('#salesDialog')
+    if(snapshot.example&&r?.order){
+      modal.innerHTML=`<div class="dialogHead"><h2 id="salesTitle">${esc(r.name)}</h2><button aria-label="Close" id="salesClose">${ico('X')}</button></div>
+        <div class="salesDetail"><p>${esc(r.id)} · ${esc(r.hostname)}</p><h3>${cash(r.order.total)} · ${esc(r.order.payment)}</h3>
+        <p>${esc(r.note)}</p><small>Sample order · Read only</small></div>`
+      $('#salesClose').onclick=()=>modal.close()
+      modal.showModal()
+      return
+    }
     modal.innerHTML=`<div class="dialogHead"><h2 id="salesTitle">${r?esc(r.name):contact?'Edit contact':'Add lead'}</h2>
       <button aria-label="Close lead" id="salesClose">${ico('X')}</button></div>
       <form id="salesForm">${r?editFields(r):newFields(contact)}
@@ -1125,6 +1475,7 @@ function salesDesk(snapshot, request, current) {
           register.disabled=false
         }
       }
+      $('#openMessages').hidden=!!snapshot.example
       $('#openMessages').onclick=()=>{
         if (!dirty || confirm('Discard unsaved lead changes and open messages?')) conversation(r)
       }
@@ -1193,21 +1544,27 @@ function salesDesk(snapshot, request, current) {
 
   function dashboard(view) {
     const { user } = state
-    root.innerHTML = `<div class="pLine userInfo"><div><small>${esc(user.name)} · ${esc(user.email)}</small><h1>Partner dashboard</h1></div>
- <div class="actions"><button id="copyId" class="btn outline">${ico('Copy')} ${user.id}</button><button id="logOff" class="link">${ico('LogOut')} Sign out</button></div></div>
- <nav class="pTabs" aria-label="Partner workspace">${Object.entries(routes)
-   .filter(([k]) => k !== 'manage' || user.owner)
-   .map(
-     ([k, [label, i]]) => `<a href="#${k}" ${view === k ? 'aria-current="page"' : ''}>${ico(i)} ${label}</a>`,
-   )
-   .join('')}</nav>
- <div class="pLine hint"><small>${preview}</small><button id="refresh">${ico('RefreshCw')} Refresh</button></div><div role="status" class="pStatus">${esc(notice)}</div>
- ${user.owner ? '<a class="btn primary" href="#crm">Lead management CRM</a>' : ''}
- ${view === 'new' ? newLead() : stats() + '<div class="pCard ledger"></div>'}`
+    const nav=Object.entries(routes).filter(([k])=>k!=='manage'||user.owner)
+      .map(([k,[label,i]])=>`<a href="#${k}" ${view===k?'aria-current="page"':''}>${ico(i)} ${label}</a>`).join('')
+    const breakdown=['Submitted','Contacted','Quoted','Approved','Paid','Closed'].map(k=>[k,state.leads.filter(l=>l.stage===k).length])
+    const summary=view==='overview'?`<div class="salesColumns">${trend('Referral activity',state.leads.map(l=>[l.submitted,1]),30,Date.now(),String)}
+      ${distribution('Referral status',breakdown)}</div>`:''
+    root.innerHTML=workspace({role:state.management?'Owner':'Partner',name:user.name,nav,demo:demoRoute||!state.live,
+      title:view==='overview'?'Partner overview':routes[view][0],subtitle:user.email+' · '+user.id,
+      links:user.owner?`<a href="#crm">${ico('LayoutDashboard')} Owner dashboard</a>`:'',
+      actions:`<button id="copyId" class="btn outline">${ico('Copy')} Copy ID</button>
+        ${view!=='new'?`<a href="#new" class="btn primary">${ico('Plus')} Refer a client</a>`:''}`,
+      exit:`<button id="logOff">${ico('LogOut')} Sign out</button>`,
+      content:`<div class="pLine hint"><small>${demoRoute?'Sample referrals · Changes stay in this tab.':preview}</small><button class="link" id="refresh">${ico('RefreshCw')} Refresh</button></div>
+        <div role="status" class="pStatus">${esc(notice)}</div>
+        ${view==='new'?newLead():stats()+summary+'<div class="pCard ledger"></div>'}`})
+    bindWorkspace(state.leads.filter(l=>l.stage==='Approved').map(l=>[l.client,'Commission approved · '+money(l.commission),()=>goto('payments')]),
+      state.leads.map(l=>[l.client,l.id+' · '+l.service,()=>{notice='Showing referral '+l.id;partnerSearch=l.id;if(view==='leads')render();else goto('leads')}]))
     notice = ''
     $('#refresh').onclick = render
     $('#logOff').onclick = async () => {
       try {
+        if(demoRoute)return demoExit()
         await api('logout')
         destination = 'overview'
         goto('login')
@@ -1223,7 +1580,14 @@ function salesDesk(snapshot, request, current) {
         $('.pStatus').textContent = 'Your partner ID is ' + user.id
       }
     }
-    if (view !== 'new') ledger(view)
+    if (view !== 'new') {
+      ledger(view)
+      if(view==='leads'&&partnerSearch){
+        $('#keyword').value=partnerSearch
+        $('#keyword').dispatchEvent(new Event('input'))
+        partnerSearch=''
+      }
+    }
     else {
       enhance()
       $('#newClient').onsubmit = (e) =>
@@ -1234,10 +1598,21 @@ function salesDesk(snapshot, request, current) {
         })
     }
   }
-  let version = 0
+  let version = 0, partnerSearch=''
   async function render() {
     const current = ++version
     let view = location.hash.slice(1)
+    if(typeof demoAccess==='function'&&new URLSearchParams(location.search).get('demo')==='billing'){
+      location.replace('?demo=workspace')
+      return
+    }
+    if(demoRoute){
+      const role=await demoAccess()
+      if(!role||current!==version)return
+      exampleDesk(role,current)
+      if(role!=='Partner')return
+      if(!['overview','new','leads','commissions','payments'].includes(view))view='overview'
+    }
     try {
       if (view==='crm') {
         root.innerHTML='<h1>Lead management</h1><p role="status">Opening the owner dashboard…</p>'
@@ -1252,7 +1627,7 @@ function salesDesk(snapshot, request, current) {
           view='manage'
         }
       }
-      const result = await api('dashboard', { manage: location.hash === '#manage' })
+      const result = await api('dashboard', { manage: view==='manage' })
       if (current !== version) return
       state = result
       if (!state.user) {

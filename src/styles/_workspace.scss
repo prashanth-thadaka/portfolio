@@ -1,0 +1,202 @@
+// Account pages keep the site's Manrope and DM Sans families.
+body:has(.deskLayout,.demoGate) {
+  background:#f5f7fb;
+  >.bar, >footer, main>:not(.portal), .skip {display:none}
+  main,.portal,.portal>.wrap,#portalContent {margin:0;padding:0;width:100%;max-width:none;min-height:0;background:none}
+  main {display:block}
+}
+.deskLogo {display:inline-flex;align-items:center;gap:8px;flex:none}
+.deskLogo img:first-child {width:34px;height:34px}
+.deskLogo img+img {width:132px;height:auto}
+.deskDemo,.deskLabel {font-size:.75rem;font-weight:650;letter-spacing:.07em;text-transform:uppercase}
+.deskDemo {padding:5px 10px;border-radius:7px;background:#e9f1ff;color:#1754c6}
+#salesDesk.deskLayout {
+  --navy:#132445;--muted:#60718d;--gap:clamp(16px,1.5vw,25px);--rail:238px;
+  --rule:#e1e7f0;--surface:0 2px 5px #142e5605;
+  display:grid;grid-template-columns:var(--rail) minmax(0,1fr);min-height:100dvh;
+  color:var(--navy);font-variant-numeric:tabular-nums;
+  .deskRail {background:white;position:sticky;top:0;height:100dvh;padding:0 16px 20px;
+    display:flex;flex-direction:column;border-right:1px solid var(--rule);overflow:auto;z-index:12}
+  .deskLogo {height:74px;padding-left:10px}
+  .deskLabel {color:#7586a0;margin:34px 0 14px 13px;font-size:.7rem;letter-spacing:.11em}
+  .salesNav,.salesNav nav,.railBottom {display:grid;grid-template-columns:100%;padding:0;border:0;gap:5px;margin:0}
+  .salesNav {margin-bottom:32px}
+  .railBottom {border-top:1px solid var(--rule);padding-top:15px;margin-top:auto}
+  .deskRail :is(button,a:not(.deskLogo)) {
+    display:flex;align-items:center;gap:12px;justify-content:flex-start;min-height:45px;
+    text-decoration:none;border:0;background:none;color:#51637d;border-radius:10px;
+    padding:10px 14px;margin:0;font-weight:550;font-size:.94rem;width:100%;text-align:left;
+    &:hover {background:#f4f7fd;color:var(--blue)}
+    &[aria-current=page],&[aria-pressed=true] {background:#eaf1ff;color:#084cc1;font-weight:650}
+    .ico {width:19px;height:19px;display:block;stroke-width:1.85}
+    b {margin-left:auto}
+  }
+  .deskPanel {min-width:0}
+  .deskTop {height:74px;display:flex;align-items:center;gap:20px;background:white;
+    border-bottom:1px solid var(--rule);padding:0 clamp(18px,3vw,54px);color:#53637e}
+  .deskTop button {min-width:38px;height:38px;display:flex;align-items:center;justify-content:center;border-radius:9px}
+  .deskTop button:hover {color:var(--blue);background:#edf4ff}
+  button.deskFind {background:#f6f8fc;color:var(--muted);padding:0 10px 0 14px;gap:10px;
+    width:min(34vw,410px);height:40px;justify-content:flex-start;font-size:.9rem;border:1px solid #ebeff6}
+  kbd {margin-left:auto;color:#65758f;background:white;font:inherit;font-size:.74rem;border:1px solid var(--rule);padding:2px 6px;border-radius:5px}
+  .deskUser {margin-left:auto;display:flex;align-items:center;gap:11px;font-size:.92rem}
+  .deskUser b,.deskUser small {display:block;margin:0;max-width:175px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .deskUser b {color:var(--navy)}
+  .deskInitials {display:grid;place-items:center;background:#174fc9;color:white;border-radius:50%;width:38px;height:38px;font-weight:650;font-size:.86rem;margin-left:8px}
+  .deskAlerts {position:relative}
+  .deskAlerts i {position:absolute;width:10px;height:10px;background:#f06954;right:7px;top:6px;border-radius:50%;border:2px solid white}
+  .deskBody {margin:auto;max-width:1640px;padding:clamp(22px,2.5vw,40px) clamp(18px,3vw,54px) 68px}
+  .salesHead {padding:0;margin-bottom:25px;gap:16px}
+  .salesHead .actions,.pLine.hint {margin:0}
+  .salesHead p {font-size:.93rem}
+  h1,h2,h3 {color:var(--navy);margin:0}
+  h1 {font-size:clamp(1.55rem,2.2vw,2.08rem);letter-spacing:-.044em;line-height:1.24}
+  h2 {font-size:1.12rem;letter-spacing:-.025em}
+  h3 {font-size:1rem}
+  .btn {border-radius:10px;min-height:41px;font-size:.91rem;padding:10px 16px;box-shadow:0 2px 3px #152b5008}
+  .btn.primary {background:#0b54d1;color:white;border:1px solid #064ac2}
+  .btn.primary:hover {background:#083fa0}
+  .btn.outline {color:#344762;border:1px solid #d7dfed;background:white}
+  .btn.outline:hover {color:#084cc1;border-color:#98b9f7}
+  .btn .ico,.link .ico {width:17px;height:17px}
+  .salesColumns {grid-template-columns:minmax(0,1.55fr) minmax(315px,1fr);margin:20px 0;gap:20px}
+  .salesColumns>*,.salesTasks>* {min-width:0}
+  .salesBox,.salesMetrics article,.salesTile,.pCard,.pStats>div {
+    background:white;border:1px solid var(--rule);border-radius:16px;box-shadow:var(--surface);color:var(--navy);margin-top:0}
+  #salesMain>.salesBox+.salesBox,.salesTile {margin-top:14px}
+  .salesMetrics,.pStats {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:20px 0}
+  .salesMetrics article,.pStats>div {padding:clamp(15px,1.4vw,23px);position:relative;min-width:0;display:block;text-align:left}
+  .salesMetrics article>span,.pStats>div>span {font-size:.9rem;letter-spacing:0;display:flex;align-items:center;color:#50627f;margin:0;line-height:1.4;font-weight:550;gap:10px}
+  .salesMetrics article small {font-size:.83rem;color:var(--muted)}
+  .salesMetrics article strong,.pStats>div b,.deskChart>strong {font:700 clamp(1.35rem,1.84vw,1.95rem)/1.25 var(--heading);letter-spacing:-.04em;display:block;margin:13px 0 2px;color:var(--navy)}
+  .salesMetrics article:first-child,.pStats>div:first-child {background:linear-gradient(116deg,#0b409e,#1561de);border-color:#0b53ca}
+  :is(.salesMetrics article,.pStats>div):first-child :is(span,small,strong,b){color:white}
+  .salesMetrics article span .ico,.pStats>div .ico {color:#1556cb;background:#eaf2ff;width:34px;height:34px;display:inline-block;flex:none;padding:7px;border-radius:10px}
+  .pStats>div .ico {float:right}
+  :is(.salesMetrics article,.pStats>div):first-child .ico {color:white;background:#ffffff24}
+  :is(.salesMetrics article,.pStats>div):nth-child(3) .ico {color:#a46109;background:#fff3dc}
+  :is(.salesMetrics article,.pStats>div):nth-child(4) .ico {color:#00846d;background:#dbf8ef}
+  .salesRow,.deskAction {font-size:.91rem;min-width:0;text-align:left;color:var(--navy)}
+  .salesRow {gap:11px;grid-template-columns:34px minmax(0,1fr) auto auto 16px;padding:15px 2px;border-color:#ebeff6}
+  .salesRow small {font-size:.815rem;margin:2px 0 0;line-height:1.45}
+  .salesRow>.ico,.deskAction>.ico:last-child {color:#91a0b8;width:16px}
+  .salesRow:hover,.deskAction:hover,.salesTile:hover {background:#f5f8ff;color:#1254bc}
+  .salesBadge,.badgeStage {font-size:.78rem;border-radius:7px;font-weight:600}
+  .salesBar>div:last-child {height:7px}
+  .salesBoard {grid-template-columns:repeat(6,minmax(196px,1fr));overflow:auto;padding-bottom:16px;gap:12px}
+  .salesTile {padding:14px}
+  .salesBoard>section {background:#edf1f7;border-radius:14px;min-width:0}
+  #salesFilters {margin:0 0 22px}
+  #salesFilterToggle {margin:0 0 18px}
+  .salesStages button,.salesSwitch button {border-color:#dce4ef;padding:8px 14px;font-size:.87rem}
+  :is(.salesStages,.salesSwitch) button[aria-pressed=true] {background:#0d51c9;color:white;border-color:#0d51c9}
+  .deskAction {display:flex;gap:12px;align-items:center;width:100%;border-bottom:1px solid #ebeff6;padding:18px 0}
+  .deskAction b {margin-left:auto}
+  .deskAction>.ico:first-child {color:var(--blue)}
+  .deskChart .salesLine {margin:0}
+  .deskChart>strong {margin:8px 0 0;font-size:1.5rem}
+  .plot {height:148px;position:relative;margin:12px 0 6px}
+  .plot svg {display:block;width:100%;height:100%}
+  .plot span {position:absolute;width:10px;height:10px;border:2px solid white;box-shadow:0 0 0 1px #2362d7;border-radius:50%;background:#1962db;transform:translate(-50%,-50%)}
+  .plot span:is(:focus,:hover):after {content:attr(aria-label);position:absolute;bottom:17px;left:50%;transform:translateX(-50%);border-radius:7px;background:#122644;color:white;font-size:.8rem;white-space:nowrap;padding:7px 10px;z-index:1}
+  .plot span:nth-child(-n+3):after {transform:none}
+  .plot span:nth-last-child(-n+2):after {transform:translateX(-100%)}
+  .deskMix>div {display:flex;align-items:center;justify-content:space-evenly;gap:18px;min-height:205px;margin-top:12px}
+  .deskRing {width:46%;max-width:170px;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;flex:none}
+  .deskRing strong {display:flex;flex-direction:column;justify-content:center;align-items:center;background:white;border-radius:50%;width:72%;height:72%;font:700 1.5rem var(--heading)}
+  .deskRing small {font:500 .8rem var(--body,inherit);font-size:.8rem;margin:0}
+  .deskMix ul {list-style:none;display:grid;gap:10px;flex:1;margin:0;padding:0;max-width:220px}
+  .deskMix li {display:flex;gap:8px;align-items:center;font-size:.86rem;color:#455878}
+  .deskMix li i {width:9px;height:9px;border-radius:50%;flex:none}
+  .deskMix li b {margin-left:auto}
+  .deskSpot {background:radial-gradient(ellipse at right top,#226ade 0,transparent 58%),#102e6b;padding:24px 28px;display:flex;align-items:center;justify-content:space-between;gap:16px;color:white;border-radius:16px;flex-wrap:wrap}
+  .deskSpot h2 {color:white;margin-top:10px;font-size:1.4rem}
+  .deskSpot p,.deskSpot span {color:#e1edff;font-size:.9rem}
+  .deskSpot span {display:flex;align-items:center;gap:8px}
+  .deskSpot .btn {background:white;color:#084cc1}
+  .deskFinder {width:min(94vw,540px);border:0;border-radius:20px;padding:24px;max-height:78dvh;box-shadow:0 20px 90px #0820473b}
+  dialog::backdrop {background:#0d204c61;backdrop-filter:blur(4px)}
+  .deskResults button {display:flex;align-items:center;justify-content:space-between;text-align:left;width:100%;padding:12px 4px;border-bottom:1px solid var(--rule)}
+  .deskResults small {display:block}
+  .deskResults button:hover {color:var(--blue)}
+  .deskFinder input {margin:12px 0}
+  #salesDialog {border-radius:18px;box-shadow:0 16px 85px #0b245b2b}
+  .salesHead .btn {width:auto}
+  @media(min-width:981px) {
+    &.compact {--rail:0px}
+    &.compact .deskRail {display:none}
+    &.compact .deskPanel {grid-column:2}
+  }
+  @media(max-width:1240px){
+    --rail:211px;
+    .salesColumns {grid-template-columns:repeat(2,minmax(0,1fr))}
+    .salesRow {grid-template-columns:32px minmax(0,1fr) auto}
+    .salesRow>b {grid-column:2}
+    .salesRow>.ico {display:none}
+    .salesMetrics,.pStats {gap:12px}
+  }
+  @media(max-width:1100px) {
+    .salesMetrics,.pStats {grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+  @media(max-width:980px){
+    display:block;
+    .deskRail {display:none;position:fixed;inset:0 auto 0 0;width:min(82vw,279px);z-index:102}
+    &.showRail .deskRail {display:flex}
+    .deskShade {background:#12284f66;position:fixed;inset:0;z-index:101;backdrop-filter:blur(3px)}
+    .deskTop {height:64px;gap:10px}
+  }
+  @media(max-width:820px){
+    .salesColumns,.salesTasks {grid-template-columns:100%;gap:14px}
+    .deskUser span:last-child,kbd {display:none}
+  }
+  @media(max-width:600px){
+    .deskTop {padding:0 12px;gap:4px}
+    .deskFind span {display:none}
+    button.deskFind {width:38px;padding:8px;justify-content:center}
+    .deskUser {gap:6px}
+    .deskBody {padding:22px 14px 52px}
+    .salesMetrics,.pStats {gap:10px}
+    .salesMetrics article,.pStats>div {padding:14px}
+    .salesMetrics article>span,.pStats>div>span {font-size:.81rem;gap:6px}
+    .salesMetrics article>span .ico,.pStats>div .ico {display:none}
+    .salesMetrics article strong,.pStats>div b {font-size:clamp(1rem,4.7vw,1.35rem)}
+    .salesHead .actions {gap:8px}
+    .btn {padding:10px 12px;font-size:.85rem}
+    .salesRow {grid-template-columns:minmax(0,1fr) auto;gap:6px 8px}
+    .salesAvatar {display:none}
+    .salesRow>b {grid-column:1}
+    .salesRow .salesBadge {max-width:92px}
+    .deskSpot {padding:20px}
+    .deskMix>div {min-height:160px}
+    .deskRing {width:39%}
+    .deskMix li {font-size:.8rem}
+    .deskChart .plot {height:114px}
+    .salesStages button,.salesSwitch button {padding:7px 9px;font-size:.8rem}
+  }
+}
+.demoGate {
+  width:min(940px,94vw);margin:auto;display:grid;grid-template-columns:1fr 1fr;border:1px solid #dce4ef;
+  border-radius:24px;overflow:hidden;background:white;box-shadow:0 18px 70px #13387212;
+  aside,form {padding:clamp(28px,4vw,56px);display:flex;flex-direction:column;justify-content:center;gap:20px;min-width:0}
+  aside {background:radial-gradient(ellipse at right bottom,#1264e4,transparent 70%),#0b2b6d;color:white;justify-content:space-between}
+  .deskLogo {filter:brightness(0) invert(1)}
+  aside span,aside p {display:flex;align-items:center;gap:9px;color:#deebff}
+  aside div p:first-child {font-size:.75rem;letter-spacing:.16em;font-weight:650}
+  h1 {font-size:clamp(2rem,3vw,2.7rem);color:white;margin:16px 0;line-height:1.15}
+  form h2 {font-size:1.6rem;letter-spacing:-.04em}
+  .deskDemo {align-self:flex-start}
+  form p,small {color:#62748e;margin:0}
+  label {display:grid;gap:7px;font-weight:550;font-size:.93rem}
+  input {width:100%;border:1px solid #d4dded;border-radius:10px;padding:14px}
+  small {text-align:center}
+  @media(max-width:700px){grid-template-columns:100%;aside div,aside span {display:none}aside {padding:20px}}
+}
+body:has(.demoGate) #portalContent {min-height:100dvh;display:grid;align-items:center;padding:24px 0}
+#salesDesk.deskLayout {
+  .salesColumns>.salesBox {container-type:inline-size}
+  @container (max-width:395px){
+    .salesRow {grid-template-columns:minmax(0,1fr) auto;gap:6px 8px}
+    .salesAvatar,.salesRow>.ico {display:none}
+    .salesRow>b {grid-column:1}
+  }
+}

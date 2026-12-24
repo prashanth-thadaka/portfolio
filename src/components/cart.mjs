@@ -7,6 +7,5 @@ export const cartCatalog = {
   plans: Object.fromEntries(Object.entries(catalogue).map(([key,{label,service,names,monthly,annual}]) =>
     [key,{label,service,names,monthly,annual}])),
   extras: Object.fromEntries([...groups.Hosting,...groups.Services,'domains'].map(k=>[k,routes[k][1]])),
-  topics: Object.fromEntries(Object.entries(enquiries).filter(([k]) =>
-    !['partners','access','support','careers'].includes(k))),
+  topics: {...enquiries},
 }

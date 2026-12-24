@@ -2049,3 +2049,45 @@ test('owner billing records both completed jobs from a single domain and hosting
   const {payments}=await f.owner.call('crm-billing')
   assert.equal(payments.filter(p=>p.lead===registration.ref).length,1)
 })
+
+test('v41 private demo sessions expire and cannot open customer or owner APIs',async t=>{
+  const {pbkdf2Sync}=await import('node:crypto')
+  let now=Date.now()
+  t.mock.method(Date,'now',()=>now)
+  const {env,visitor,owner}=await shop()
+  const users={}
+  await visitor.call('demo-login',{},404)
+  for(const role of ['Owner','Client','Partner','CRM','Billing']){
+    const id=role.toLowerCase()+'.demo',password=crypto.randomUUID(),salt=crypto.randomUUID()
+    users[id]={role,salt,hash:pbkdf2Sync(password,salt,100000,32,'sha256').toString('hex')}
+    env.VH_DEMO_USERS=JSON.stringify(users)
+    await visitor.call('demo-login',{id,password:'wrong'},401)
+    const answer=await visitor.call('demo-login',{id,password,role:'Owner'})
+    assert.equal(answer.role,role)
+    const {token}=answer
+    assert.equal((await visitor.call('demo-session',{token})).role,role)
+    for(const op of ['crm','crm-billing','client-dashboard'])await visitor.call(op,{token},401)
+    assert.equal((await visitor.call('dashboard',{token})).user,null)
+    await visitor.call('demo-end',{token})
+    await visitor.call('demo-session',{token},401)
+    const session=await visitor.call('demo-login',{id,password})
+    now+=3600001
+    await visitor.call('demo-session',{token:session.token},401)
+  }
+  env.HUB_LIVE='true'
+  await owner.call('demo-login',{},404)
+})
+
+test('v41 direct enquiries cover contact and partner topics without outbound delivery',async t=>{
+  const {owner,visitor}=await shop()
+  t.mock.method(globalThis,'fetch',()=>{throw Error('Unexpected delivery')})
+  for(const topic of ['support','partners','careers','access']){
+    const body={name:'Sample applicant',source:'Contact',email:'hello@example.test',topic,mode:'test',message:'Please help with '+topic}
+    await visitor.call('enquire',body,400)
+    const {id}=await visitor.call('enquire',{...body,consent:true})
+    assert.match(id,/^E-/)
+  }
+  const snapshot=await owner.call('crm')
+  assert.equal(snapshot.rows.length,4)
+  assert.equal(snapshot.messages.entries.length,0)
+})

@@ -36,11 +36,11 @@ revealBrief(location.hash)
 window.addEventListener('studio-picker',e=>{if(e.target.matches('select[data-enhance]'))makePicker(e.target)})
 click('[data-cp]',b=>{press(b);circle(all('[data-cp-copy]'),+b.dataset.cp);$('#cpanel figure').dataset.active=b.dataset.cp})
 // Local draft preparation. Only explicit submission in enquiry.js creates a CRM request.
-const panel=$('#panel'),title=$('#panelTitle'),form=$('#compose form'),draft=$('.draft'),summary=$('#summary'),zoom=$('#zoom')
-let origin,source=form
+const panel=$('#panel'),title=$('#panelTitle'),form=$('#compose form'),zoom=$('#zoom')
+let origin,formRevision=0
 function view(node,heading){
  openList?.close()
- for(const el of [$('#compose'),summary,zoom,$('#requestReceipt'),$('#requestTrack'),$('#checkoutView'),$('#paymentView'),$('#findOrder'),$('#basketView'),$('#thanks'),$('#advisor')].filter(Boolean))el.hidden=node!==el
+ for(const el of [$('#compose'),zoom,$('#requestReceipt'),$('#requestTrack'),$('#checkoutView'),$('#paymentView'),$('#findOrder'),$('#basketView'),$('#advisor')].filter(Boolean))el.hidden=node!==el
  title.textContent=heading
  panel.classList.toggle('big',node===zoom)
  if(!panel.open){origin=document.activeElement;panel.showModal()}
@@ -79,7 +79,9 @@ on('.enquiry select[name=service]', 'change', el => guideEnquiry(el.form))
 let planContext,requestSource='Website'
 function prepare(key,note='',planTitle='',channel='Website'){
  requestSource=channel
- source=form
+ formRevision++
+ form.elements.consent.checked=false
+ $('[data-enquiry-status]',form).textContent=''
  activeCart=null
  form.elements.details.maxLength=1100
  form.elements.service.closest('.picker').hidden=false
@@ -115,24 +117,6 @@ if(inline&&[...inline.elements.service.options].some(o=>o.value===preset)){
 if(inline)guideEnquiry(inline)
 const subject=f=>f.elements.service.value==='partners'?'Partner enquiry':f.elements.service.selectedOptions[0].text
 const partnerLabel=f=>f.elements.service.value==='partners'
-$('#finish').onclick=()=>view($('#thanks'),'Your next step')
-$('#done').onclick=close
-for(const link of [$('#mail'),$('#chat')])link.addEventListener('click',e=>{
- if(!draft.value.trim()){e.preventDefault();$('#copied').textContent='Write a message before sharing.';draft.focus();return}
- $('#copied').textContent='Press Send in your app to finish. If it did not open, copy the message and send it to '+data.mail+'.'
- $('#finish').hidden=!partnerLabel(source)
-})
-
-function updateLinks(){
- const blank=!draft.value.trim()
- $('#save').disabled=blank
- $('#copy').disabled=blank
- $('#finish').hidden=true
- $('#mail').href='mailto:'+data.mail+'?subject='+encodeURIComponent('Veehoster enquiry · '+subject(source))+'&body='+encodeURIComponent(reviewedMessage())
- $('#chat').href='https://wa.me/'+data.wa+'?text='+encodeURIComponent(reviewedMessage())
- $('#copied').textContent=''
-}
-draft.oninput=()=>{updateLinks();resetPermission()}
 on('.enquiry','input',(f,ev)=>{const el=ev.target;if(el.hasAttribute('aria-invalid')){el.removeAttribute('aria-invalid');el.nextElementSibling.textContent=''}})
 on('.enquiry','submit',(f,ev)=>{
  ev.preventDefault()
@@ -142,9 +126,9 @@ on('.enquiry','submit',(f,ev)=>{
   el.nextElementSibling.textContent=ok?'':msg;el.setAttribute('aria-invalid',!ok)
   if(!ok)first??=el
  }
- check(person,person.value.trim().length>0,'Enter your name.')
+ check(person,person.value.trim().length>1,'Enter your name.')
  const r=reply.value.trim()
- check(reply,/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r)||/^\+?\d{7,15}$/.test(r.replace(/[- ()]/g,'')),'Enter an email address or a phone number with 7 to 15 digits.')
+ check(reply,reply.validity.valid&&r.includes('.'),'Enter a valid email address.')
  let domainNote=''
  if(f===form&&!$('#planDomain').hidden){
    const choice=$('#planDomain select')
@@ -158,31 +142,14 @@ on('.enquiry','submit',(f,ev)=>{
  }
  if(first){first.focus();return}
  if(f!==form)activeCart=null
- source=f
  const role=f.querySelector('[name="Partnership type"]')?.value
  const kind=f===form && activeCart?'Please review the services in my cart.':partnerLabel(f)?'I’d like to discuss '+(role?'the '+role.toLowerCase()+' role':'a partnership')+'.':'I’m getting in touch about '+subject(f)+'.'
- draft.value=['Hello Veehoster,',kind,details.value.trim(),domainNote,person.value.trim(),organisation.value.trim(),r].filter(Boolean).join('\n')
- $('#statusNote').textContent=partnerLabel(f)?'Your introduction is ready. Send it by email or WhatsApp to start the conversation.':'Your enquiry is ready. Check your message, then choose an app to send it.'
- $('#finish').hidden=true
- updateLinks()
- reviewDirect()
- view(summary,partnerLabel(f)?'Your introduction':'Review your enquiry')
+ if(!f.elements.consent.checked){f.elements.consent.reportValidity();return}
+ submitEnquiry(f,[kind,details.value.trim(),domainNote,organisation.value.trim()].filter(Boolean).join('\n'))
 })
-$('#edit').onclick=()=>{if(source===form)view($('#compose'),'Edit your enquiry');else{origin=source.elements.details;panel.close();origin.focus()}}
 async function copy(text,out){
  try{await navigator.clipboard.writeText(text);out.textContent='Copied to clipboard.'}
  catch{out.textContent='Select and copy the text below.';const box=document.createElement('textarea');box.readOnly=true;box.className='draft';box.value=text;out.append(box);box.select()}
-}
-$('#copy').onclick=async e=>{
- const b=e.currentTarget
- b.disabled=true;b.setAttribute('aria-busy','true')
- await copy(reviewedMessage(),$('#copied'))
- b.disabled=!draft.value.trim();b.removeAttribute('aria-busy')
- if(draft.value.trim()&&partnerLabel(source))$('#finish').hidden=false
-}
-$('#save').onclick=()=>{
- downloadLocal(reviewedMessage(),'Veehoster-enquiry.txt','text/plain')
- $('#copied').textContent='Draft prepared for download.'
 }
 let slide=0
 function showImage(index){

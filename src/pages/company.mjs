@@ -56,7 +56,7 @@ export function careers(){
  split(head('Expressions of interest','No current vacancies are listed.','A short introduction and a public portfolio link are enough. This is an expression of interest for future opportunities. Please omit sensitive records.'),href('partners','Explore independent sales partnerships','link'))
 }
 export function contact(){
- return `<section class="contact contactPage"><div class="wrap"><div class="grid"><div class="contactIntro"><div class="contactKicker">${vignette("contact","MessagesSquare")}<p class="eyebrow">Contact Veehoster</p></div><h1>How can we <span>help you?</span></h1><p class="lead">Review your enquiry before sending it directly or sharing a draft by email or WhatsApp.</p>${contacts()}<button type="button" class="link margin" data-track>[i:Search] Track an enquiry</button></div><div class="formPanel"><h2>Prepare your enquiry</h2>${contactShortcuts()}${quoteForm('contact','general')}</div></div></div></section>`+
+ return `<section class="contact contactPage"><div class="wrap"><div class="grid"><div class="contactIntro"><div class="contactKicker">${vignette("contact","MessagesSquare")}<p class="eyebrow">Contact Veehoster</p></div><h1>How can we <span>help you?</span></h1><p class="lead">Tell us what you need and keep your reference to track the response.</p>${contacts()}<button type="button" class="link margin" data-track>[i:Search] Track an enquiry</button></div><div class="formPanel"><h2>Prepare your enquiry</h2>${contactShortcuts()}${quoteForm('contact','general')}</div></div></div></section>`+
  section('Ways to start','What do you need help with?',featuresGrid([
  ['MessageSquare','Project consultation','Tell us who the website or application is for and what they need to do.','web#planner','Plan a website'],
  ['Server','Domains and hosting','Share your current setup, traffic and preferences for migration or renewal.','host','Compare hosting'],
@@ -66,7 +66,7 @@ export function contact(){
  ${ask('access','[i:KeyRound] Get access help','outline','I need help accessing my existing account.')}
  ${ask('support','[i:Headset] Technical support','outline','I need help with an existing service.')}</div>`,'tint','account')+
  diagnostic()+
- split(head('Enquiry privacy','You control what you share.','Direct submission saves your reviewed request for the owner. Choosing email or WhatsApp opens a draft in that application. Press Send there to finish.'),checks(['Your cart keeps selections, project notes and domain choices in this tab.','When you take a name to hosting, this tab passes it to the plan form. Only opening ICANN Lookup shares the name with ICANN.','Contact form fields are never added to your saved cart.','Downloading a draft saves a text file on your device.']),'','privacy')
+ split(head('Enquiry privacy','You control what you share.','Direct submission saves your reviewed request for the owner. Use your email and reference to check its status.'),checks(['Your cart keeps selections, project notes and domain choices in this tab.','When you take a name to hosting, this tab passes it to the plan form. Only opening ICANN Lookup shares the name with ICANN.','Contact form fields are never added to your saved cart.','Your enquiry does not authorise marketing messages.']),'','privacy')
 }
 export const articles=[
  ['launch','Websites','What Every Small Business Needs Before Launching a Website','Decide what a visitor should be able to do before choosing a page layout.','web',[

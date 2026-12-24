@@ -1,6 +1,6 @@
 (()=>{
 'use strict'
-const data={"cart":{"examplePricing":true,"plans":{"shared":{"label":"Shared","service":"host","names":["Launch","Grow","Scale"],"monthly":[199,399,799],"annual":[1990,3990,7990]},"wordpress":{"label":"WordPress","service":"host","names":["Launch","Grow","Scale"],"monthly":[199,349,649],"annual":[1908,3348,6228]},"business":{"label":"Business","service":"host","names":["Launch","Grow","Scale"],"monthly":[399,699,1199],"annual":[3828,6708,11508]},"reseller":{"label":"Agency","service":"host","names":["Launch","Grow","Scale"],"monthly":[699,1299,2199],"annual":[6708,12468,21108]},"design":{"label":"Web Design","service":"web","names":["Launch","Business","Commerce"],"monthly":[1249,2499,4299],"annual":[11988,23988,41988]}},"extras":{"host":"Web Hosting","vps":"VPS & Cloud","email":"Email & Security","web":"Web Design","software":"Software Development","growth":"Digital Marketing","branding":"Branding & Creative","ai":"AI & Automation","domains":"Domains"},"topics":{"general":"General enquiry","domains":"Domain registration or transfer","host":"Web hosting","vps":"VPS & cloud","email":"Email & security","web":"Website development","software":"Software development","growth":"Digital marketing","branding":"Branding & creative","ai":"AI & automation","edu":"EduWebs · Education","impact":"ImpactWebs · Nonprofits","portfolio":"Project walkthrough","registration":"New hosting account"}},"preview":true,"mail":"info@veehoster.com","wa":"919640469666","services":{"host":"Web Hosting","vps":"VPS & Cloud","email":"Email & Security","web":"Web Design","software":"Software Development","growth":"Digital Marketing","branding":"Branding & Creative","ai":"AI & Automation","domains":"Domains"},"advisor":{"paths":[{"title":"Build a website","icon":"PanelsTopLeft","need":"What should people do on your site?","choices":[["Enquire about one offer","web","A single page can explain the offer, show proof and lead visitors to one enquiry form."],["Explore services and book","web","Use up to six pages for services, examples and a booking or enquiry form."],["Browse products","web","Show up to 40 products with filters and product enquiries. Live checkout is scoped separately."]],"detail":"What do you already have?","details":[["Starting from scratch","Shortlist a domain and budget for registration and hosting separately."],["I own a domain","Keep your registration and confirm who can change DNS records before launch. Hosting is separate."],["I have a live website","Map old addresses to new pages and test forms and email before switching the site."]]},{"title":"Host or move a website","icon":"Server","need":"What are you hosting?","choices":[["New websites","host","Start with the capacity you need today. Check storage and mailbox limits before ordering."],["Moving from another host","host","Check the included transfer limit. Keep your old hosting active until the new site and email pass testing."],["WordPress hosting","host","Compare update coverage and storage. Confirm plugin compatibility before moving a live site."]],"detail":"How many sites need hosting?","details":[["One website","Check the size of your files, database and email together."],["2–3 websites","Check the combined storage across your sites and allow space for growth."],["4–10 websites","If clients need separate control panels, compare agency hosting too."],["More than 10","List the busiest sites and their storage needs to check capacity and account separation."]]},{"title":"Set up a domain or email","icon":"Globe","need":"What would you like to set up?","choices":[["A new domain name","domains","Compare a few short names. We’ll confirm availability, first-year cost and renewal fees with the registrar."],["A domain transfer","domains","Check the expiry date, transfer eligibility and who controls DNS before moving the registration.","transfer"],["Business email","email","Count people who need inboxes and shared addresses that only need forwarding."]],"detail":"What needs to keep working?","details":[["Nothing is live yet","Pick a recovery address outside the new domain before setup."],["An existing website","Record where the site points and test it after the DNS change."],["Existing mailboxes","Preserve mail routing records and test sending and receiving before retiring old mailboxes."]]},{"title":"Reach more customers","icon":"ChartNoAxesCombined","need":"Where do you need help?","choices":[["Local search","growth","Start with your service area, business listing and a page that makes it easy to call or book."],["Paid campaigns","growth","Test one audience and one offer on a dedicated page. Agree on ad spend separately from management fees."],["Brand identity","branding","Start with your logo and a small set of colours and type styles for the places customers see first."]],"detail":"How will you judge progress?","details":[["More calls","Give mobile visitors a visible call button and track qualified calls."],["More appointments","Use a short booking form and measure confirmed appointments."],["More orders","Follow customers from product view to completed order and check where they leave."]]},{"title":"Improve a business process","icon":"Workflow","need":"What slows your team down?","choices":[["Tracking work in spreadsheets","software","Start with one shared record, clear editing permissions and a list of pending tasks."],["Repeating manual tasks","ai","Choose a frequent, predictable task. Keep an approval step for exceptions and measure time saved."],["Running a resource-heavy app","vps","Collect peak memory, CPU and storage use before sizing the server and planning backups."]],"detail":"What will the first release involve?","details":[["One team","Choose one owner to test the first workflow with sample records."],["Several departments","Map handoffs and access rights with a representative from each team."],["Customers or partners","Define what each external user can see and test account access before rollout."]]}],"plans":{"design":[{"name":"Web Design · Launch","cost":"Example annual bill · ₹11,988","scope":"1 landing page · Responsive layout"},{"name":"Web Design · Business","cost":"Example annual bill · ₹23,988","scope":"Up to 6 pages · Responsive design"},{"name":"Web Design · Commerce","cost":"Example annual bill · ₹41,988","scope":"Up to 12 pages · Storefront design"}],"shared":[{"name":"Shared · Launch","cost":"Example annual bill · ₹1,990","scope":"1 website · 5 GB"},{"name":"Shared · Grow","cost":"Example annual bill · ₹3,990","scope":"3 websites · 15 GB"},{"name":"Shared · Scale","cost":"Example annual bill · ₹7,990","scope":"10 websites · 40 GB"}],"wordpress":[{"name":"WordPress · Launch","cost":"Example annual bill · ₹1,908","scope":"1 WordPress site · 15 GB SSD"},{"name":"WordPress · Grow","cost":"Example annual bill · ₹3,348","scope":"3 WordPress sites · 40 GB SSD"},{"name":"WordPress · Scale","cost":"Example annual bill · ₹6,228","scope":"10 WordPress sites · 100 GB SSD"}]}}}
+const data={"cart":{"examplePricing":true,"plans":{"shared":{"label":"Shared","service":"host","names":["Launch","Grow","Scale"],"monthly":[199,399,799],"annual":[1990,3990,7990]},"wordpress":{"label":"WordPress","service":"host","names":["Launch","Grow","Scale"],"monthly":[199,349,649],"annual":[1908,3348,6228]},"business":{"label":"Business","service":"host","names":["Launch","Grow","Scale"],"monthly":[399,699,1199],"annual":[3828,6708,11508]},"reseller":{"label":"Agency","service":"host","names":["Launch","Grow","Scale"],"monthly":[699,1299,2199],"annual":[6708,12468,21108]},"design":{"label":"Web Design","service":"web","names":["Launch","Business","Commerce"],"monthly":[1249,2499,4299],"annual":[11988,23988,41988]}},"extras":{"host":"Web Hosting","vps":"VPS & Cloud","email":"Email & Security","web":"Web Design","software":"Software Development","growth":"Digital Marketing","branding":"Branding & Creative","ai":"AI & Automation","domains":"Domains"},"topics":{"general":"General enquiry","domains":"Domain registration or transfer","host":"Web hosting","vps":"VPS & cloud","email":"Email & security","web":"Website development","software":"Software development","growth":"Digital marketing","branding":"Branding & creative","ai":"AI & automation","edu":"EduWebs · Education","impact":"ImpactWebs · Nonprofits","partners":"Partnership","portfolio":"Project walkthrough","careers":"Career interest","registration":"New hosting account","access":"Account access help","support":"Existing customer support"}},"preview":true,"mail":"info@veehoster.com","wa":"919640469666","services":{"host":"Web Hosting","vps":"VPS & Cloud","email":"Email & Security","web":"Web Design","software":"Software Development","growth":"Digital Marketing","branding":"Branding & Creative","ai":"AI & Automation","domains":"Domains"},"advisor":{"paths":[{"title":"Build a website","icon":"PanelsTopLeft","need":"What should people do on your site?","choices":[["Enquire about one offer","web","A single page can explain the offer, show proof and lead visitors to one enquiry form."],["Explore services and book","web","Use up to six pages for services, examples and a booking or enquiry form."],["Browse products","web","Show up to 40 products with filters and product enquiries. Live checkout is scoped separately."]],"detail":"What do you already have?","details":[["Starting from scratch","Shortlist a domain and budget for registration and hosting separately."],["I own a domain","Keep your registration and confirm who can change DNS records before launch. Hosting is separate."],["I have a live website","Map old addresses to new pages and test forms and email before switching the site."]]},{"title":"Host or move a website","icon":"Server","need":"What are you hosting?","choices":[["New websites","host","Start with the capacity you need today. Check storage and mailbox limits before ordering."],["Moving from another host","host","Check the included transfer limit. Keep your old hosting active until the new site and email pass testing."],["WordPress hosting","host","Compare update coverage and storage. Confirm plugin compatibility before moving a live site."]],"detail":"How many sites need hosting?","details":[["One website","Check the size of your files, database and email together."],["2–3 websites","Check the combined storage across your sites and allow space for growth."],["4–10 websites","If clients need separate control panels, compare agency hosting too."],["More than 10","List the busiest sites and their storage needs to check capacity and account separation."]]},{"title":"Set up a domain or email","icon":"Globe","need":"What would you like to set up?","choices":[["A new domain name","domains","Compare a few short names. We’ll confirm availability, first-year cost and renewal fees with the registrar."],["A domain transfer","domains","Check the expiry date, transfer eligibility and who controls DNS before moving the registration.","transfer"],["Business email","email","Count people who need inboxes and shared addresses that only need forwarding."]],"detail":"What needs to keep working?","details":[["Nothing is live yet","Pick a recovery address outside the new domain before setup."],["An existing website","Record where the site points and test it after the DNS change."],["Existing mailboxes","Preserve mail routing records and test sending and receiving before retiring old mailboxes."]]},{"title":"Reach more customers","icon":"ChartNoAxesCombined","need":"Where do you need help?","choices":[["Local search","growth","Start with your service area, business listing and a page that makes it easy to call or book."],["Paid campaigns","growth","Test one audience and one offer on a dedicated page. Agree on ad spend separately from management fees."],["Brand identity","branding","Start with your logo and a small set of colours and type styles for the places customers see first."]],"detail":"How will you judge progress?","details":[["More calls","Give mobile visitors a visible call button and track qualified calls."],["More appointments","Use a short booking form and measure confirmed appointments."],["More orders","Follow customers from product view to completed order and check where they leave."]]},{"title":"Improve a business process","icon":"Workflow","need":"What slows your team down?","choices":[["Tracking work in spreadsheets","software","Start with one shared record, clear editing permissions and a list of pending tasks."],["Repeating manual tasks","ai","Choose a frequent, predictable task. Keep an approval step for exceptions and measure time saved."],["Running a resource-heavy app","vps","Collect peak memory, CPU and storage use before sizing the server and planning backups."]],"detail":"What will the first release involve?","details":[["One team","Choose one owner to test the first workflow with sample records."],["Several departments","Map handoffs and access rights with a representative from each team."],["Customers or partners","Define what each external user can see and test account access before rollout."]]}],"plans":{"design":[{"name":"Web Design · Launch","cost":"Example annual bill · ₹11,988","scope":"1 landing page · Responsive layout"},{"name":"Web Design · Business","cost":"Example annual bill · ₹23,988","scope":"Up to 6 pages · Responsive design"},{"name":"Web Design · Commerce","cost":"Example annual bill · ₹41,988","scope":"Up to 12 pages · Storefront design"}],"shared":[{"name":"Shared · Launch","cost":"Example annual bill · ₹1,990","scope":"1 website · 5 GB"},{"name":"Shared · Grow","cost":"Example annual bill · ₹3,990","scope":"3 websites · 15 GB"},{"name":"Shared · Scale","cost":"Example annual bill · ₹7,990","scope":"10 websites · 40 GB"}],"wordpress":[{"name":"WordPress · Launch","cost":"Example annual bill · ₹1,908","scope":"1 WordPress site · 15 GB SSD"},{"name":"WordPress · Grow","cost":"Example annual bill · ₹3,348","scope":"3 WordPress sites · 40 GB SSD"},{"name":"WordPress · Scale","cost":"Example annual bill · ₹6,228","scope":"10 WordPress sites · 100 GB SSD"}]}}}
 const $=(s,d=document)=>d.querySelector(s),all=(s,d=document)=>Array.from(d.querySelectorAll(s))
 const on=(s,ev,fn,d=document)=>all(s,d).forEach(el=>el.addEventListener(ev,e=>fn(el,e)))
 const click=(s,fn,d)=>on(s,'click',fn,d)
@@ -816,11 +816,11 @@ if (tour) {
 window.addEventListener('studio-picker',e=>{if(e.target.matches('select[data-enhance]'))makePicker(e.target)})
 click('[data-cp]',b=>{press(b);circle(all('[data-cp-copy]'),+b.dataset.cp);$('#cpanel figure').dataset.active=b.dataset.cp})
 // Local draft preparation. Only explicit submission in enquiry.js creates a CRM request.
-const panel=$('#panel'),title=$('#panelTitle'),form=$('#compose form'),draft=$('.draft'),summary=$('#summary'),zoom=$('#zoom')
-let origin,source=form
+const panel=$('#panel'),title=$('#panelTitle'),form=$('#compose form'),zoom=$('#zoom')
+let origin,formRevision=0
 function view(node,heading){
  openList?.close()
- for(const el of [$('#compose'),summary,zoom,$('#requestReceipt'),$('#requestTrack'),$('#checkoutView'),$('#paymentView'),$('#findOrder'),$('#basketView'),$('#thanks'),$('#advisor')].filter(Boolean))el.hidden=node!==el
+ for(const el of [$('#compose'),zoom,$('#requestReceipt'),$('#requestTrack'),$('#checkoutView'),$('#paymentView'),$('#findOrder'),$('#basketView'),$('#advisor')].filter(Boolean))el.hidden=node!==el
  title.textContent=heading
  panel.classList.toggle('big',node===zoom)
  if(!panel.open){origin=document.activeElement;panel.showModal()}
@@ -859,7 +859,9 @@ on('.enquiry select[name=service]', 'change', el => guideEnquiry(el.form))
 let planContext,requestSource='Website'
 function prepare(key,note='',planTitle='',channel='Website'){
  requestSource=channel
- source=form
+ formRevision++
+ form.elements.consent.checked=false
+ $('[data-enquiry-status]',form).textContent=''
  activeCart=null
  form.elements.details.maxLength=1100
  form.elements.service.closest('.picker').hidden=false
@@ -895,24 +897,6 @@ if(inline&&[...inline.elements.service.options].some(o=>o.value===preset)){
 if(inline)guideEnquiry(inline)
 const subject=f=>f.elements.service.value==='partners'?'Partner enquiry':f.elements.service.selectedOptions[0].text
 const partnerLabel=f=>f.elements.service.value==='partners'
-$('#finish').onclick=()=>view($('#thanks'),'Your next step')
-$('#done').onclick=close
-for(const link of [$('#mail'),$('#chat')])link.addEventListener('click',e=>{
- if(!draft.value.trim()){e.preventDefault();$('#copied').textContent='Write a message before sharing.';draft.focus();return}
- $('#copied').textContent='Press Send in your app to finish. If it did not open, copy the message and send it to '+data.mail+'.'
- $('#finish').hidden=!partnerLabel(source)
-})
-
-function updateLinks(){
- const blank=!draft.value.trim()
- $('#save').disabled=blank
- $('#copy').disabled=blank
- $('#finish').hidden=true
- $('#mail').href='mailto:'+data.mail+'?subject='+encodeURIComponent('Veehoster enquiry · '+subject(source))+'&body='+encodeURIComponent(reviewedMessage())
- $('#chat').href='https://wa.me/'+data.wa+'?text='+encodeURIComponent(reviewedMessage())
- $('#copied').textContent=''
-}
-draft.oninput=()=>{updateLinks();resetPermission()}
 on('.enquiry','input',(f,ev)=>{const el=ev.target;if(el.hasAttribute('aria-invalid')){el.removeAttribute('aria-invalid');el.nextElementSibling.textContent=''}})
 on('.enquiry','submit',(f,ev)=>{
  ev.preventDefault()
@@ -922,9 +906,9 @@ on('.enquiry','submit',(f,ev)=>{
   el.nextElementSibling.textContent=ok?'':msg;el.setAttribute('aria-invalid',!ok)
   if(!ok)first??=el
  }
- check(person,person.value.trim().length>0,'Enter your name.')
+ check(person,person.value.trim().length>1,'Enter your name.')
  const r=reply.value.trim()
- check(reply,/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r)||/^\+?\d{7,15}$/.test(r.replace(/[- ()]/g,'')),'Enter an email address or a phone number with 7 to 15 digits.')
+ check(reply,reply.validity.valid&&r.includes('.'),'Enter a valid email address.')
  let domainNote=''
  if(f===form&&!$('#planDomain').hidden){
    const choice=$('#planDomain select')
@@ -938,31 +922,14 @@ on('.enquiry','submit',(f,ev)=>{
  }
  if(first){first.focus();return}
  if(f!==form)activeCart=null
- source=f
  const role=f.querySelector('[name="Partnership type"]')?.value
  const kind=f===form && activeCart?'Please review the services in my cart.':partnerLabel(f)?'I’d like to discuss '+(role?'the '+role.toLowerCase()+' role':'a partnership')+'.':'I’m getting in touch about '+subject(f)+'.'
- draft.value=['Hello Veehoster,',kind,details.value.trim(),domainNote,person.value.trim(),organisation.value.trim(),r].filter(Boolean).join('\n')
- $('#statusNote').textContent=partnerLabel(f)?'Your introduction is ready. Send it by email or WhatsApp to start the conversation.':'Your enquiry is ready. Check your message, then choose an app to send it.'
- $('#finish').hidden=true
- updateLinks()
- reviewDirect()
- view(summary,partnerLabel(f)?'Your introduction':'Review your enquiry')
+ if(!f.elements.consent.checked){f.elements.consent.reportValidity();return}
+ submitEnquiry(f,[kind,details.value.trim(),domainNote,organisation.value.trim()].filter(Boolean).join('\n'))
 })
-$('#edit').onclick=()=>{if(source===form)view($('#compose'),'Edit your enquiry');else{origin=source.elements.details;panel.close();origin.focus()}}
 async function copy(text,out){
  try{await navigator.clipboard.writeText(text);out.textContent='Copied to clipboard.'}
  catch{out.textContent='Select and copy the text below.';const box=document.createElement('textarea');box.readOnly=true;box.className='draft';box.value=text;out.append(box);box.select()}
-}
-$('#copy').onclick=async e=>{
- const b=e.currentTarget
- b.disabled=true;b.setAttribute('aria-busy','true')
- await copy(reviewedMessage(),$('#copied'))
- b.disabled=!draft.value.trim();b.removeAttribute('aria-busy')
- if(draft.value.trim()&&partnerLabel(source))$('#finish').hidden=false
-}
-$('#save').onclick=()=>{
- downloadLocal(reviewedMessage(),'Veehoster-enquiry.txt','text/plain')
- $('#copied').textContent='Draft prepared for download.'
 }
 let slide=0
 function showImage(index){
@@ -1732,9 +1699,8 @@ window.addEventListener('pageshow',e=>{
   }
 })
 
-// No draft or contact details leave this page until a visitor explicitly submits.
-const direct=$('#directReview'), consent=$('#requestConsent'), submitRequest=$('#sendDirect')
-let reviewRevision=0, directMode='', submitting=false, lastReceipt
+// Only a deliberate, consented submission reaches the CRM.
+let lastReceipt
 async function requestAPI(op,body){
   if(!['http:','https:'].includes(location.protocol))throw Error('Direct requests require the hosted website.')
   const response=await fetch('/api/partner/'+op,{
@@ -1745,88 +1711,40 @@ async function requestAPI(op,body){
   if(!response.ok || !result)throw Error(result?.error || 'Could not confirm this request. Please try again.')
   return result
 }
-function resetPermission(){
-  consent.checked=false
-  submitRequest.disabled=true
-  $('#requestNotice').textContent=''
-}
-function readyToSend(){
-  submitRequest.disabled=submitting || !directMode || !consent.checked || draft.value.trim().length<3
-}
-consent.onchange=readyToSend
-function reviewedMessage(){
-  return [activeCart?.summary,draft.value.trim()].filter(Boolean).join('\n\n')
-}
-async function reviewDirect(){
-  const rev=++reviewRevision
-  resetPermission()
-  directMode=''
-  direct.hidden=true
-  $('#requestOrder').hidden=!activeCart
-  $('#requestOrder').textContent=activeCart?.summary||''
-  const {service,person,reply}=source.elements
-  if(!Object.hasOwn(data.cart.topics,service.value))return
-  const note=$('#statusNote')
-  note.textContent='Review your message before sharing it.'
-  if(!reply.value.includes('@') || person.value.trim().length<2){
-    note.textContent='For direct submission, edit your details to include a name and email. You can also send the draft through an app.'
-    return
-  }
+async function submitEnquiry(f,message){
+  const submit=$('[type=submit]',f),out=$('[data-enquiry-status]',f)
+  if(submit.disabled)return
+  const revision=formRevision
+  const {person,reply,service,consent}=f.elements
+  const order=f===form?activeCart:null
+  const payload={source:order?'Cart':f===form?requestSource:'Contact',topic:service.value,
+    name:person.value.trim(),email:reply.value.trim(),message,consent:consent.checked,...order}
+  const snapshot=[order?.summary,message].filter(Boolean).join('\n\n')
+  submit.disabled=true
+  out.textContent='Submitting your enquiry…'
   try{
     const {mode}=await requestAPI('intake',{})
-    if(rev!==reviewRevision)return
-    if(!['live','test'].includes(mode))throw Error()
-    directMode=mode
-    if(mode==='test'&&!/^[a-z0-9._+-]+@[a-z0-9-]+\.test$/i.test(reply.value.trim())){
-      directMode=''
-      direct.hidden=true
-      note.textContent='For a test enquiry, edit your details and use a fictional email such as alex@example.test. You can also keep this draft.'
-      return
-    }
-    direct.hidden=false
-    $('#directHint').textContent=mode==='test'?'Private preview · Use fictional details and a .test email. No message or payment will be sent.':'Send to Veehoster for review. No payment or subscription.'
-    $('#sendDirect span').textContent=mode==='test'?'Save test enquiry':'Send enquiry'
-    $('#statusNote').textContent='Review your enquiry for '+reply.value.trim()+'. You can also send the draft through your own app.'
-  }catch{
-    if(rev===reviewRevision)note.textContent='Direct submission is unavailable. Your draft is ready to copy, download or send through an app.'
-  }
-}
-submitRequest.onclick=async()=>{
-  if(submitRequest.disabled || !consent.checked || submitting)return
-  const rev=reviewRevision, order=activeCart
-  const {service,person,reply}=source.elements
-  const channel=order?'Cart':source===inline?'Contact':requestSource
-  const payload={source:channel,topic:service.value,name:person.value.trim(),email:reply.value.trim(),
-    message:draft.value.trim(),mode:directMode,consent:true,...order}
-  const snapshot=reviewedMessage()
-  if(new TextEncoder().encode(JSON.stringify(payload)).length>6000){
-    $('#requestNotice').textContent='Shorten your message before submitting. You can still download the full draft.'
-    return
-  }
-  submitting=true
-  submitRequest.disabled=draft.readOnly=consent.disabled=$('#edit').disabled=true
-  $('#requestNotice').textContent='Saving your enquiry…'
-  try{
+    if(!['test','live'].includes(mode))throw Error('Enquiries are temporarily unavailable. Please retry later.')
+    if(mode==='test'&&!/^[a-z0-9._%+-]+@[a-z0-9-]+\.test$/i.test(payload.email))throw Error('For this preview, use a fictional email such as alex@example.test.')
+    payload.mode=mode
+    if(new TextEncoder().encode(JSON.stringify(payload)).length>6000)throw Error('Please shorten your message.')
     const {id}=await requestAPI('enquire',payload)
     if(!id)throw Error('Could not confirm submission. Retry with the same details.')
     lastReceipt={id,email:payload.email,summary:snapshot}
-    if(order && JSON.stringify(order.cart)===JSON.stringify(cartSelection()))resetProject()
-    if(rev!==reviewRevision || summary.hidden || !panel.open){
-      toast('Saved enquiry · '+id)
-      return
-    }
+    const result=mode==='test'?'Test enquiry saved. No messages were sent.':'Enquiry received. Keep this reference to check progress.'
+    if(f===form&&revision!==formRevision){toast('Saved enquiry · '+id);return}
+    out.textContent=result+' Reference · '+id
+    consent.checked=false
+    if(order&&JSON.stringify(order.cart)===JSON.stringify(cartSelection()))resetProject()
+    if(f!==form)return
+    if(!panel.open||$('#compose').hidden||activeCart!==order){toast('Saved enquiry · '+id);return}
     $('#receiptID').textContent='Reference · '+id
-    $('#receiptNote').textContent=payload.mode==='test'?'Test enquiry saved in the owner CRM. No message was sent. Keep this reference to check its status.':'Your enquiry is with Veehoster for review. Keep the reference and use your email to check progress. No order has been placed.'
+    $('#receiptNote').textContent=result
     $('#receiptBrief').textContent=snapshot
-    view($('#requestReceipt'),payload.mode==='test'?'Test enquiry saved':'Enquiry received')
-    if(order)activeCart=null
-    resetPermission()
-  }catch(err){
-    if(rev===reviewRevision)$('#requestNotice').textContent=err.message
-  }finally{
-    submitting=draft.readOnly=consent.disabled=$('#edit').disabled=false
-    readyToSend()
-  }
+    view($('#requestReceipt'),'Enquiry received')
+    activeCart=null
+  }catch(err){if(f!==form||revision===formRevision)out.textContent=err.message}
+  finally{submit.disabled=false}
 }
 click('#saveReceipt',()=>downloadLocal('Veehoster · '+lastReceipt.id+'\n\n'+lastReceipt.summary,'Veehoster-'+lastReceipt.id+'.txt','text/plain'))
 const lookup=$('#lookupForm')
@@ -2735,7 +2653,7 @@ if ($('#toolkit')) {
       sendForm.hidden = false
       $('button',sendForm).textContent = info.mode==='test'?'Save test request':'Send request'
     } catch {
-      mode.textContent = 'Direct requests are unavailable. Open a draft to share your plan by email or WhatsApp.'
+      mode.textContent = 'Direct requests are unavailable. Save your plan and try again later.'
     }
   })
   sendForm.onsubmit = async e => {

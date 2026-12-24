@@ -67,6 +67,7 @@ export async function handle(request, env) {
   const db = env.DB,
     q = (sql, ...args) => db.prepare(sql).bind(...args),
     now = Date.now()
+  if(op.startsWith('demo-'))return demoSession(op,request,data,env,q,now)
   if (op==='registrant-profile')return registrantProfile(request,env,q,now,data)
   if (op.startsWith('client-'))return clientApi(op,request,env,q,now,data)
   if (op==='checkout-options') return reply({channel:(await checkoutSettings(request,env,q))?.channel || 'disabled'})

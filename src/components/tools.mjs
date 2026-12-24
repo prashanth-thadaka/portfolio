@@ -117,7 +117,7 @@ export const diagnostic=()=>split(head('Support request','Help us reproduce the 
  `<div class="toolPanel"><div class="fields">${entry('Public address (optional)','issuePage','maxlength="130"')}${entry('When did it start?','issueTime','maxlength="60"')}
  <label class="full">What happened?<textarea rows="3" id="issue" maxlength="450"></textarea></label></div>
  <p role="alert" class="fine"></p><button class="btn primary margin" id="reportIssue">[i:Headset] Prepare support request</button></div>`,'','diagnostic')
-export const faqQuestion=()=>split(head('Still searching?','Ask about your situation.','Start with the question you couldn’t find. Review your wording and choose email or WhatsApp to send it.'),
+export const faqQuestion=()=>split(head('Still searching?','Ask about your situation.','Start with the question you couldn’t find. Submit it directly to our team.'),
  `<div class="fields"><label class="full">Your question<textarea id="personalQuestion" rows="3" maxlength="400"></textarea></label></div>
  <button class="btn primary margin" id="sendQuestion">[i:MessageCircle] Prepare my question</button><p class="fine" role="alert"></p>`,'mist','ownQuestion')
 export const communityTool=edu=>split(edu?

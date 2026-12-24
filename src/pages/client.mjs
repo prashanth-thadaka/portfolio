@@ -2,7 +2,7 @@ import {currents,passArt} from '../components/access-art.mjs'
 import {href,icon,review} from '../ui.mjs'
 
 export function client(){
-  const symbols=['LayoutDashboard','ShoppingBag','Server','Globe','ReceiptText','Wallet','CalendarClock','ChevronRight',
+  const symbols=['PanelLeft', 'Search', 'TrendingUp', 'Shield', 'ExternalLink','LayoutDashboard','ShoppingBag','Server','Globe','ReceiptText','Wallet','CalendarClock','ChevronRight',
     'RefreshCw','LogOut','LogIn','Plus','FileDown','Printer','X','Mail','LockKeyhole','KeyRound','ArrowRight',
     'CalendarPlus','Clock','Headset','Check','ShieldCheck','ArrowUpRight','Bell','Inbox','CircleCheck','Eye','EyeOff']
   return `<section class="portal"><div class="wrap">

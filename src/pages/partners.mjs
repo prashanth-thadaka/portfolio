@@ -155,7 +155,7 @@ export function partners() {
     <details><summary>[i:Compass] Help me choose a role [i:ChevronDown]</summary>${partnerChoice()}</details>
     <details><summary>[i:ClipboardList] Plan a partnership meeting [i:ChevronDown]</summary>${firstMeeting()}</details>
     </div>` +
-    `<section class="optional wrap" id="apply"><details class="briefDrawer"><summary>[i:Handshake]<span><strong>Have a partnership question?</strong><small>Talk about agency, sales or white-label work</small></span>[i:ChevronDown]</summary><div class="split"><div>${head('Partner enquiry', 'Start a conversation', 'Choose your role and share a little about your work. Review your introduction, then send it by email or WhatsApp.')}
+    `<section class="optional wrap" id="apply"><details class="briefDrawer"><summary>[i:Handshake]<span><strong>Have a partnership question?</strong><small>Talk about agency, sales or white-label work</small></span>[i:ChevronDown]</summary><div class="split"><div>${head('Partner enquiry', 'Start a conversation', 'Choose your role and share a little about your work. Submit your introduction to our team.')}
   <div class="followUp">[i:MailCheck]<div><h3>What happens next?</h3><p>We’ll use the details you provide to discuss the fit, delivery process and commercial terms with you. Use the dashboard to register a lead. This form only prepares a message.</p></div></div></div>
   <div class="formPanel" id="partnerForm">${introNotes()}${quoteForm('partner', 'partners', paths)}</div>
  </div></details></section>` +

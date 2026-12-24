@@ -44,7 +44,9 @@
     Paid: 'Payment recorded. Check the reference below.',
     Closed: 'Closed without commission.',
   }
+  let demoPartner
   async function api(op, body = {}) {
+    if(demoPartner)return demoPartner(op,body)
     const response = await fetch('/api/partner/' + op, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -167,7 +169,7 @@
  <div class="leadInfo"><h3>${esc(l.client)}</h3><p>${esc(l.email)} · ${date(l.submitted)}${state.management ? ' · ' + esc(l.referrer) + ' · ' + l.partner : ''}</p><p>${esc(l.brief)}</p>
  <div class="pNote">${l.quote && l.stage !== 'Closed' ? `${money(l.quote)} × 30% = <b>${money(l.commission)}</b><br>` : ''}${instruction[l.stage]}</div>
  <ol class="history">${l.trail.map((e) => `<li><b>${esc(e.stage)} ${e.stage === 'Quoted' ? money(e.quote) : ''}</b> · ${date(e.created)}<br>${esc(e.note)} ${e.receipt ? ' · Reference ' + esc(e.receipt) : ''}</li>`).join('')}<li>Submitted · ${date(l.submitted)}</li></ol>
- ${state.management ? review(l) : `<a href="mailto:info@veehoster.com?subject=Referral%20${l.id}">Ask about this lead</a>`}</div></details>`
+ ${state.management ? review(l) : ''}</div></details>`
   }
   function ledger(view) {
     const rows = state.leads.filter((l) =>
@@ -275,24 +277,31 @@
       .querySelectorAll('select[data-enhance]:not([hidden])')
       .forEach((s) => s.dispatchEvent(new Event('studio-picker', { bubbles: true })))
   }
+  /*WORKSPACE*/
   /*CRM*/
   function dashboard(view) {
     const { user } = state
-    root.innerHTML = `<div class="pLine userInfo"><div><small>${esc(user.name)} · ${esc(user.email)}</small><h1>Partner dashboard</h1></div>
- <div class="actions"><button id="copyId" class="btn outline">${ico('Copy')} ${user.id}</button><button id="logOff" class="link">${ico('LogOut')} Sign out</button></div></div>
- <nav class="pTabs" aria-label="Partner workspace">${Object.entries(routes)
-   .filter(([k]) => k !== 'manage' || user.owner)
-   .map(
-     ([k, [label, i]]) => `<a href="#${k}" ${view === k ? 'aria-current="page"' : ''}>${ico(i)} ${label}</a>`,
-   )
-   .join('')}</nav>
- <div class="pLine hint"><small>${preview}</small><button id="refresh">${ico('RefreshCw')} Refresh</button></div><div role="status" class="pStatus">${esc(notice)}</div>
- ${user.owner ? '<a class="btn primary" href="#crm">Lead management CRM</a>' : ''}
- ${view === 'new' ? newLead() : stats() + '<div class="pCard ledger"></div>'}`
+    const nav=Object.entries(routes).filter(([k])=>k!=='manage'||user.owner)
+      .map(([k,[label,i]])=>`<a href="#${k}" ${view===k?'aria-current="page"':''}>${ico(i)} ${label}</a>`).join('')
+    const breakdown=['Submitted','Contacted','Quoted','Approved','Paid','Closed'].map(k=>[k,state.leads.filter(l=>l.stage===k).length])
+    const summary=view==='overview'?`<div class="salesColumns">${trend('Referral activity',state.leads.map(l=>[l.submitted,1]),30,Date.now(),String)}
+      ${distribution('Referral status',breakdown)}</div>`:''
+    root.innerHTML=workspace({role:state.management?'Owner':'Partner',name:user.name,nav,demo:demoRoute||!state.live,
+      title:view==='overview'?'Partner overview':routes[view][0],subtitle:user.email+' · '+user.id,
+      links:user.owner?`<a href="#crm">${ico('LayoutDashboard')} Owner dashboard</a>`:'',
+      actions:`<button id="copyId" class="btn outline">${ico('Copy')} Copy ID</button>
+        ${view!=='new'?`<a href="#new" class="btn primary">${ico('Plus')} Refer a client</a>`:''}`,
+      exit:`<button id="logOff">${ico('LogOut')} Sign out</button>`,
+      content:`<div class="pLine hint"><small>${demoRoute?'Sample referrals · Changes stay in this tab.':preview}</small><button class="link" id="refresh">${ico('RefreshCw')} Refresh</button></div>
+        <div role="status" class="pStatus">${esc(notice)}</div>
+        ${view==='new'?newLead():stats()+summary+'<div class="pCard ledger"></div>'}`})
+    bindWorkspace(state.leads.filter(l=>l.stage==='Approved').map(l=>[l.client,'Commission approved · '+money(l.commission),()=>goto('payments')]),
+      state.leads.map(l=>[l.client,l.id+' · '+l.service,()=>{notice='Showing referral '+l.id;partnerSearch=l.id;if(view==='leads')render();else goto('leads')}]))
     notice = ''
     $('#refresh').onclick = render
     $('#logOff').onclick = async () => {
       try {
+        if(demoRoute)return demoExit()
         await api('logout')
         destination = 'overview'
         goto('login')
@@ -308,7 +317,14 @@
         $('.pStatus').textContent = 'Your partner ID is ' + user.id
       }
     }
-    if (view !== 'new') ledger(view)
+    if (view !== 'new') {
+      ledger(view)
+      if(view==='leads'&&partnerSearch){
+        $('#keyword').value=partnerSearch
+        $('#keyword').dispatchEvent(new Event('input'))
+        partnerSearch=''
+      }
+    }
     else {
       enhance()
       $('#newClient').onsubmit = (e) =>
@@ -319,10 +335,21 @@
         })
     }
   }
-  let version = 0
+  let version = 0, partnerSearch=''
   async function render() {
     const current = ++version
     let view = location.hash.slice(1)
+    if(typeof demoAccess==='function'&&new URLSearchParams(location.search).get('demo')==='billing'){
+      location.replace('?demo=workspace')
+      return
+    }
+    if(demoRoute){
+      const role=await demoAccess()
+      if(!role||current!==version)return
+      exampleDesk(role,current)
+      if(role!=='Partner')return
+      if(!['overview','new','leads','commissions','payments'].includes(view))view='overview'
+    }
     try {
       if (view==='crm') {
         root.innerHTML='<h1>Lead management</h1><p role="status">Opening the owner dashboard…</p>'
@@ -337,7 +364,7 @@
           view='manage'
         }
       }
-      const result = await api('dashboard', { manage: location.hash === '#manage' })
+      const result = await api('dashboard', { manage: view==='manage' })
       if (current !== version) return
       state = result
       if (!state.user) {

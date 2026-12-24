@@ -11,8 +11,189 @@
   let demo=false,sampleApi,account,tab='Overview',ticket='',busy=false
   const landing=new URLSearchParams(location.search).get('renewals')==='1'?'Renewals':'Overview'
   tab=landing
+    // Shared by the client, partner and owner portals. The sidebar uses their native routes.
+  const demoRoute=typeof demoAccess==='function'&&new URLSearchParams(location.search).get('demo')==='workspace'
+  const partnerPage=!!document.getElementById('portalIcons')
+  const basePath=partnerPage?'../../':'../'
+  const workspaceLogo=()=>`<a class="deskLogo" href="${basePath}"><img src="${basePath}assets/mark.svg" alt=""><img src="${basePath}assets/wordmark.svg" alt="Veehoster"></a>`
+  function workspace({role,name,nav,title,subtitle,actions,exit,content,demo=false,links=''}) {
+    const initials=name.trim().split(/\s+/).slice(0,2).map(n=>n[0]).join('').toUpperCase()
+    return `<div class="deskLayout" id="salesDesk">
+      <aside class="deskRail" id="deskRail">${workspaceLogo()}
+        <div class="deskLabel">${esc(role)} workspace</div>
+        <div class="salesNav"><nav aria-label="${esc(role)} navigation">${nav}</nav></div>
+        <div class="railBottom">${links}<a href="${basePath}">${ico('ArrowUpRight')} Visit website</a>${exit}</div>
+      </aside>
+      <button class="deskShade" aria-label="Close navigation" hidden></button>
+      <div class="deskPanel">
+        <div class="deskTop">
+          <button class="deskMenu" aria-expanded="false" aria-controls="deskRail" aria-label="Toggle sidebar">${ico('PanelLeft')}</button>
+          <button class="deskFind" aria-label="Search workspace">${ico('Search')}<span>Search workspace</span><kbd>Ctrl K</kbd></button>
+          <div class="deskUser">${demo?'<span class="deskDemo">Demo</span>':''}
+          <button class="deskAlerts" aria-label="Review notifications">${ico('Bell')}</button>
+          <span class="deskInitials">${esc(initials)}</span>
+          <span><b>${esc(name)}</b><small>${esc(role)}</small></span></div>
+        </div>
+        <div class="deskBody">
+          <div class="salesLine salesHead"><div><h1 id="deskTitle">${esc(title)}</h1><p id="deskSub">${esc(subtitle)}</p></div>
+            <div class="actions">${actions}</div></div>
+          ${content}
+        </div>
+      </div>
+      <dialog class="deskFinder" aria-labelledby="findTitle"></dialog>
+    </div>`
+  }
+  function bindWorkspace(notices=[],records=[]){
+    const shell=$('.deskLayout'), rail=$('.deskRail'),menu=$('.deskMenu'),shade=$('.deskShade')
+    const mobile=()=>matchMedia('(max-width: 980px)').matches
+    function toggle(open){
+      shell.classList.toggle('showRail',open)
+      shade.hidden=!open
+      menu.setAttribute('aria-expanded',String(open))
+      if(open)rail.querySelector('nav button,nav a')?.focus()
+    }
+    menu.onclick=()=>{
+      if(mobile())return toggle(!shell.classList.contains('showRail'))
+      const compact=shell.classList.toggle('compact')
+      menu.setAttribute('aria-expanded',String(!compact))
+      try{localStorage.setItem('vh.compact',compact?'1':'0')}catch{}
+    }
+    try{if(localStorage.getItem('vh.compact')==='1')shell.classList.add('compact')}catch{}
+    menu.setAttribute('aria-expanded',String(!mobile()&&!shell.classList.contains('compact')))
+    shade.onclick=()=>{toggle(false);menu.focus()}
+    rail.onclick=e=>{if(mobile()&&e.target.closest('a,button'))toggle(false)}
+    const finder=$('.deskFinder')
+    const alerts=$('.deskAlerts')
+    alerts.querySelector('i')?.remove()
+    if(notices.length)alerts.insertAdjacentHTML('beforeend','<i></i>')
+    function open(alertsOnly){
+      const choices=alertsOnly?notices:[...Array.from(rail.querySelectorAll('nav [data-tab],nav a'),el=>[el.textContent.trim(),'Go to section',()=>el.click()]),...records]
+      finder.innerHTML=`<div class="salesLine"><h2 id="findTitle">${alertsOnly?'Notifications':'Search workspace'}</h2>
+        <button aria-label="Close">${ico('X')}</button></div>${alertsOnly?'':'<input type="search" placeholder="Find a section or record" aria-label="Search sections and records">'}<div class="deskResults"></div>`
+      finder.querySelector('button').onclick=()=>finder.close()
+      const list=finder.querySelector('.deskResults')
+      const input=finder.querySelector('input')
+      function results(){
+        const q=input?.value.trim().toLowerCase()||''
+        const matches=choices.filter(([name,note])=>(name+' '+note).toLowerCase().includes(q)).slice(0,30)
+        list.innerHTML=matches.map(([name,note])=>`<button><span>${esc(name)}<small>${esc(note)}</small></span>${ico('ChevronRight')}</button>`).join('')||
+          `<p>${alertsOnly?'You’re all caught up.':'No matching results.'}</p>`
+        list.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{finder.close();matches[i][2]()})
+      }
+      if(input)input.oninput=results
+      results()
+      finder.showModal()
+      input?.focus()
+    }
+    $('.deskFind').onclick=()=>open(false)
+    alerts.onclick=()=>open(true)
+  }
+  document.addEventListener('keydown',e=>{
+    if(!$('.deskLayout')||$('dialog[open]'))return
+    if(e.key==='Escape'&&$('.showRail'))$('.deskShade').click()
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();$('.deskFind').click()}
+  })
+
+  // All buckets are calendar days in IST. Plot only recorded values.
+  function trend(title,values,days,now,format){
+    const n=days===7?7:days===30?10:9
+    const key=ms=>new Date(ms+19800000).toISOString().slice(0,10)
+    const start=Date.parse(key(now))-(days-1)*86400000
+    const points=Array(n).fill(0),labels=[]
+    for(const [time,amount] of values){
+      const i=Math.floor((Date.parse(key(time))-start)/86400000*n/days)
+      if(i>=0&&i<n)points[i]+=amount
+    }
+    const max=Math.max(...points,1),x=i=>i*600/(n-1),y=i=>150-136*points[i]/max
+    const line=points.map((v,i)=>`${i?'L':'M'}${x(i)},${y(i)}`).join(' ')
+    for(let i=0;i<n;i++){
+      const d=new Date(start+((i+1)*days/n-1)*86400000)
+      labels.push(d.toLocaleDateString('en-IN',{day:'numeric',month:'short',timeZone:'UTC'}))
+    }
+    return `<section class="salesBox deskChart">
+      <div class="salesLine"><h2>${title}</h2><small>${days/n===1?'Daily':days/n+'-day totals'} · IST</small></div>
+      <strong>${format(points.reduce((a,b)=>a+b,0))}</strong>
+      <div class="plot"><svg viewBox="-8 0 616 158" preserveAspectRatio="none" role="img" aria-label="${esc(points.map((v,i)=>labels[i]+' '+format(v)).join(', '))}">
+        <defs><linearGradient id="chartFill" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#2566e8" stop-opacity=".22"/><stop offset="1" stop-color="#2566e8" stop-opacity=".015"/></linearGradient></defs>
+        ${[15,60,105,150].map(v=>`<path d="M0 ${v}H600" stroke="#e3e9f2" stroke-dasharray="5 4"/>`).join('')}
+        <path d="${line} L600,150 L0,150Z" fill="url(#chartFill)"/>
+        <path d="${line}" stroke="#1962db" stroke-linejoin="round" vector-effect="non-scaling-stroke" stroke-width="3" fill="none"/>
+        </svg>${points.map((v,i)=>`<span tabindex="0" aria-label="${labels[i]} · ${format(v)}" style="left:${(x(i)+8)/6.16}%;top:${y(i)/1.58}%"></span>`).join('')}</div>
+        <div class="salesLine"><small>${labels[0]}</small><small>${labels[Math.floor(n/2)]}</small><small>${labels[n-1]}</small></div>
+      </section>`
+  }
+  function distribution(title,groups){
+    const palette=['#175cdb','#10ac96','#eba338','#a285f1','#e47778','#87a6cd']
+    const total=groups.reduce((n,[,v])=>n+v,0)
+    let offset=0
+    const colors=groups.map(([,n],i)=>{
+      const start=offset
+      offset+=100*n/(total||1)
+      return palette[i]+' '+start+'% '+offset+'%'
+    })
+    return `<section class="salesBox deskMix"><h2>${esc(title)}</h2><div>
+      <div class="deskRing" style="background:conic-gradient(${total?colors.join(','):'#e8edf6'})"><strong>${total}<small>Total</small></strong></div>
+      <ul>${groups.map(([label,v],i)=>`<li><i style="background:${palette[i]}"></i>${esc(label)}<b>${v}</b></li>`).join('')}</ul>
+    </div></section>`
+  }
+
+  // The review site has a dedicated, per-tab login for fictional workspaces.
+  const demoKey='vh.demo.session.v41'
+  async function demoAPI(op,body={}){
+    const res=await fetch('/api/partner/demo-'+op,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({...body,token:sessionStorage.getItem(demoKey)||''})})
+    const result=await res.json()
+    if(!res.ok)throw Error(result.error||'Demo unavailable.')
+    return result
+  }
+  async function demoExit(){
+    try{await demoAPI('end')}finally{
+      for(const key of [demoKey,'vee.dashboard.demo.v39','vh.demo.crm','vh.demo.partner'])sessionStorage.removeItem(key)
+      location.replace(basePath+'partners/dashboard/?demo=workspace')
+    }
+  }
+  async function demoAccess(){
+    const login=basePath+'partners/dashboard/?demo=workspace'
+    if(sessionStorage.getItem(demoKey)){
+      try{
+        const {role}=await demoAPI('session')
+        if((role==='Client')===partnerPage){
+          location.replace(partnerPage?basePath+'client-dashboard/?demo=workspace':login)
+          return
+        }
+        return role
+      }catch{sessionStorage.removeItem(demoKey)}
+    }
+    if(!partnerPage){location.replace(login);return}
+    root.innerHTML=`<div class="demoGate">
+      <aside>${workspaceLogo()}<div><p>VEEHOSTER  /  STUDIO</p><h1>Your workspace,<br>in one place.</h1>
+      <p>Explore orders, revenue and client services using sample records.</p></div>
+      <span>${ico('ShieldCheck')} Private demonstration</span></aside>
+      <form id="demoLogin"><span class="deskDemo">Demo access</span><h2>Sign in to Veehoster</h2>
+      <p>Use the demo ID and password for your role.</p>
+      <label>Demo ID<input name="id" autocomplete="username" autocapitalize="none" placeholder="Enter your demo ID" required maxlength="40"></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" required maxlength="128" placeholder="Enter your password"></label>
+      <p role="alert" class="portalError"></p>
+      <button type="submit" class="btn primary">Sign in ${ico('ArrowRight')}</button>
+      <small>Fictional data only. Sessions last one hour.</small></form></div>`
+    const form=$('#demoLogin')
+    form.onsubmit=async e=>{
+      e.preventDefault()
+      const btn=form.querySelector('button')
+      btn.disabled=true
+      try{
+        const {token,role}=await demoAPI('login',Object.fromEntries(new FormData(form)))
+        sessionStorage.setItem(demoKey,token)
+        const target=new URL(role==='Client'?basePath+'client-dashboard/?demo=workspace':login+'&view='+role.toLowerCase(),location.href)
+        if(target.href===location.href)location.reload()
+        else location.replace(target.href)
+      }catch(error){$('.portalError').textContent=error.message;btn.disabled=false}
+    }
+  }
+  if(demoRoute)window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+
   // Isolated browser fixture. Never mix sample customers with the site's API or payment sessions.
-if(new URLSearchParams(location.search).get('demo')==='1' || location.protocol==='file:'){
+if(demoRoute || new URLSearchParams(location.search).get('demo')==='1' || location.protocol==='file:'){
   demo=true
   const fixtureKey='vee.dashboard.demo.v39'
   const example=(ref,ago,total,payment,fulfillment,lines,services)=>{
@@ -236,7 +417,7 @@ if(new URLSearchParams(location.search).get('demo')==='1' || location.protocol==
       day(a.created)+' · Attempt '+a.attempt,badge(a.state,a.state==='Paid'?4:0),cash(o.total)),'No payment attempts yet.'))
     if(tab==='Renewals')return section('Renewal schedule',`<p>Select a service to review your invoice, pay once with PayU or choose email and WhatsApp reminders. Dates use India time.</p>`+
       list(renewals,serviceRow,'Confirmed renewal dates will appear here.'))
-    const metrics=[['ShoppingBag','Orders',orders.length,orders.filter(o=>o.payment==='Pending').length+' pending payment'],
+    const metrics=[['ShoppingBag','Orders',orders.length,orders.filter(o=>o.payment==='Pending').length+' awaiting payment'],
       ['Server','Services',services.filter(r=>r.s.state==='Active'&&r.days>=0).length,'Active plans & domains'],
       ['Bell','Reminders',reminders.length,'Renewals to review'],['ReceiptText','Invoices',invoices.length,'Paid orders']]
     const hosting=orders.find(o=>o.setup?.kind==='hosting'&&!o.setup.extension)
@@ -248,26 +429,34 @@ if(new URLSearchParams(location.search).get('demo')==='1' || location.protocol==
       <button class="btn outline" data-example="extend" data-order="${subscription.o.id}" data-view="hosting">${ico('Server')} ${subscription.s.bill?'Try hosting renewal':'View renewed hosting'}</button></div>
       <div class="actions"><button class="btn outline" data-example="setup" data-order="${hosting.id}" data-view="order">${ico('Server')} ${hosting.payment==='Paid'?'View cPanel setup':'Try hosting setup'}</button>
       <button class="btn outline" data-order="${domain.o.id}" data-view="domain">${ico('Globe')} ${domain.s.bill?'Try domain renewal':'View renewed domain'}</button></div>`):''
-    return `${examples}<div class="salesMetrics">${metrics.map(([icon,title,n,hint])=>
+    const next=due.find(r=>!['Paid','Pending','Review'].includes(r.s.bill.payment))
+    const action=next?`<button class="btn white" data-order="${next.o.id}" data-view="${next.s.kind}">Review invoice ${ico('ArrowRight')}</button>`:links[0]
+    return `<div class="salesMetrics">${metrics.map(([icon,title,n,hint])=>
       `<article><span>${ico(icon)} ${title}</span><strong>${n}</strong><small>${esc(hint)}</small></article>`).join('')}</div>
+      <section class="deskSpot"><div><span>${ico('CalendarClock')} ${next?'Next renewal':'Services'}</span>
+        <h2>${next?wrap(next.s.hostname):'Explore new services'}</h2>
+        <p>${next?(next.s.kind==='domain'?'Domain':'Hosting')+' · '+cash(next.s.bill.total)+' · Due '+day(next.s.renewal):'Add hosting or register a domain.'}</p></div>${action}</section>
       <div class="salesColumns">${section('Recent orders',list(orders.slice(0,4),orderRow,'No orders yet.'),'Orders')}
       ${section('Renewal reminders',list(reminders.slice(0,4),serviceRow,'No reminders due. View all to check your schedule.'),'Renewals')}</div>
       ${section('Your services',list(services,serviceRow,'Your hosting plans and domains will appear here.'))}
-      ${open?`<p>${open} open service request${open===1?'':'s'}. Select the service to track progress.</p>`:''}`
+      ${examples}${open?`<p>${open} open service request${open===1?'':'s'}. Select the service to track progress.</p>`:''}`
   }
   function render(message=''){
     const {limited,orders,channel}=account
-    const title=demo?'Sample account · Demo':limited?'Single order':channel==='live'?'Client account':'Client account · '+esc(channel)
-    root.innerHTML=`<div id="salesDesk"><div class="salesLine salesHead"><div>
-      <p class="eyebrow">${ico('ShieldCheck')} ${title}</p>
-      <h1>${limited?'Order overview':'Client Dashboard'}</h1><p>${demo?esc(orders[0]?.name)+' · Changes stay in this tab.':limited?'Sign in for your full history and service controls.':wrap(orders[0]?.email)}</p></div>
-      <div class="actions">${button('refresh','Refresh','RefreshCw','btn outline')}${links[0]}</div></div>
-      <div class="salesLine salesNav"><nav aria-label="Client dashboard">${Object.entries(tabs).map(([key,icon])=>
-        `<button data-tab="${key}" aria-pressed="${key===tab}">${ico(icon)} ${key}</button>`).join('')}</nav>
-        ${button('exit',demo?'Exit demo':limited?'Sign in':'Sign out',limited?'LogIn':'LogOut')}</div>
-      <div id="salesNotice" role="status">${esc(message)}</div><div class="portalError" role="alert"></div>
-      ${content()}<div class="actions">${links[1]}</div>
-      <dialog id="salesDialog" aria-labelledby="dialogTitle"></dialog></div>`
+    const name=orders[0]?.name||'Client'
+    const nav=Object.entries(tabs).map(([key,icon])=>
+      `<button data-tab="${key}" aria-pressed="${key===tab}">${ico(icon)} ${key}</button>`).join('')
+    root.innerHTML=workspace({role:limited?'Guest':'Client',name,nav,demo:demo||channel!=='live',
+      title:limited?'Order overview':tab==='Overview'?'Welcome, '+name.split(' ')[0]:tab,
+      subtitle:limited?'Sign in for your full history and service controls.':tab==='Overview'?'Here’s what’s happening with your services.':'Manage your account · '+(orders[0]?.email||name),
+      actions:button('refresh','Refresh','RefreshCw','btn outline')+links[0],
+      exit:button('exit',demo?'Exit demo':limited?'Sign in':'Sign out',limited?'LogIn':'LogOut'),
+      links:links[1],content:`<div id="salesNotice" role="status">${esc(message)}</div><div class="portalError" role="alert"></div>
+      ${content()}<dialog id="salesDialog" aria-labelledby="dialogTitle"></dialog>`})
+    const serviceRecords=orders.flatMap(o=>o.services.map(s=>[s.hostname||s.label,s.kind+' · '+o.id,()=>show(o,s.kind)]))
+    const notices=orders.flatMap(o=>o.services.filter(s=>s.bill&&s.bill.payment!=='Paid').map(s=>
+      [s.hostname,'Renewal · '+day(s.renewal),()=>show(o,s.kind)]))
+    bindWorkspace(notices,[...serviceRecords,...orders.map(o=>[o.id,(o.invoice?.number||'Order')+' · '+o.payment,()=>show(o,'order')])])
   }
 
   function download(name,type,content){
@@ -489,6 +678,7 @@ if(new URLSearchParams(location.search).get('demo')==='1' || location.protocol==
     if(b.dataset.order)show(account.orders.find(o=>o.id===b.dataset.order),b.dataset.view)
     if(b.dataset.do==='refresh')run(()=>refresh('Dashboard refreshed.'))
     if(b.dataset.do==='exit')run(async()=>{
+      if(demoRoute)return demoExit()
       if(demo){location.assign(location.pathname);return}
       if(!account.limited)await api('client-logout')
       try{sessionStorage.removeItem('vee.checkout.v33')}catch{}
@@ -497,6 +687,7 @@ if(new URLSearchParams(location.search).get('demo')==='1' || location.protocol==
   }
   window.addEventListener('pageshow',e=>{if(e.persisted&&!demo)location.reload()})
   run(async()=>{
+    if(demoRoute&&await demoAccess()!=='Client')return
     try{await refresh()}catch(err){signIn();if(err.status!==401)throw err}
   })
 })()

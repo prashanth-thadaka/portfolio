@@ -409,12 +409,9 @@ async function run() {
         enquiry.elements.person.value = 'Example visitor'
         enquiry.elements.reply.value = 'test@example.com'
         hit('#compose [type=submit]')
-        const draft = d.querySelector('#summary textarea')
-        if (!draft.offsetWidth || !draft.value.includes('Commerce') || !draft.value.includes('41,988')) errors.push('review message')
-        draft.value = '  '
-        draft.dispatchEvent(new frame.contentWindow.Event('input'))
-        if (!d.querySelector('#copy').disabled || !d.querySelector('#save').disabled) errors.push('empty draft')
-        hit('#edit'); hit('#returnGuide'); hit('#guideRestart')
+        if (!enquiry.elements.details.value.includes('Commerce') || !enquiry.elements.details.value.includes('41,988')) errors.push('enquiry details')
+        if (d.querySelector('#summary,#chat,#mail')||enquiry.elements.consent.checked) errors.push('unexpected sharing or consent')
+        hit('#returnGuide'); hit('#guideRestart')
         hit('#close')
       }
       const toggle = d.querySelector('.burger')
@@ -725,10 +722,9 @@ async function cartJourneys(){
       change('#compose [name=reply]','qa@example.test','input')
       hit('#compose [type=submit]')
       fits()
-      assert(!get('#summary').hidden && get('#requestOrder').textContent.includes('2,428.20'),'review')
-      assert(!get('#requestConsent').checked && get('#sendDirect').disabled,'no automatic consent')
+      assert(!get('#compose').hidden&&!get('#summary'),'single step enquiry')
+      assert(!get('#compose [name=consent]').checked,'no automatic consent')
       assert(!sessionStorage.getItem(key).includes('qa@example.test'),'stored contact')
-      hit('#edit')
       hit('#editBasket')
       hit('#close')
       sessionStorage.removeItem(key)

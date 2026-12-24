@@ -1,4 +1,4 @@
-import {cartView,requestViews,directView} from './components/cart-view.mjs'
+import {cartView,requestViews} from './components/cart-view.mjs'
 import {navigation} from './components/navigation.mjs'
 import {heroArt} from './components/hero-art.mjs'
 import {drawing} from './components/outlines.mjs'
@@ -75,7 +75,7 @@ export function builder(id,title,p,fields,cta='Prepare requirements',ticks=[],an
  const extras=ticks.length?`<fieldset class="full ticksBox"><legend>Features to discuss</legend>${ticks.map(t=>`<label><input name="Feature" value="${t}" type="checkbox"> ${t}</label>`).join('')}</fieldset>`:''
  const panel=`<form class="builder formPanel" method="dialog" data-key="${id}"><div class="fields">${fields.map(([t,v])=>field(t,v)).join('')}${extras}</div><button class="btn primary margin">[i:ClipboardList] ${cta}</button></form>`
  if(id==='vps')return split(head('Server configuration',title,p),panel,'planner',anchor)
- return `<section class="optional wrap" id="${anchor}"><details class="briefDrawer"><summary>[i:ClipboardList]<span><strong>${title}</strong><small>Optional project planner</small></span>[i:ChevronDown]</summary><div class="split"><div><h2>What should we include?</h2><p>${p}</p><p>You can review your brief before sharing it by email or WhatsApp.</p></div>${panel}</div></details></section>`
+ return `<section class="optional wrap" id="${anchor}"><details class="briefDrawer"><summary>[i:ClipboardList]<span><strong>${title}</strong><small>Optional project planner</small></span>[i:ChevronDown]</summary><div class="split"><div><h2>What should we include?</h2><p>${p}</p><p>Check the details before submitting your brief.</p></div>${panel}</div></details></section>`
 }
 export const portfolio=(full=false)=>`<div class="projects">${work.map(([n,s,i])=>`<button class="project" data-sector="${s}" data-ask="portfolio" data-note="Please arrange a walkthrough of ${e(n)}.">${icon(i)}<b>${e(n)}${full?'<small>'+s+'</small>':''}</b><span>Request walkthrough</span>[i:MessagesSquare]</button>`).join('')}</div>`
 export const brands=()=>section('Specialist services','Built for the people you serve',`<div class="brandPair grid">${['edu','impact'].map((k,i)=>`<article class="${k} sector"><div class="sectCopy"><h3>${icon(routes[k][2])}${routes[k][1]}</h3><p>${i?'Help supporters understand your work and find a way to volunteer.':'Help families compare courses, check admissions and plan a visit.'}</p>${href(k,'Explore '+routes[k][1],'link')}</div><img src="assets/${k}webs-640.webp" alt="${i?'Volunteers planting a sapling':'A teacher working with students'}" width="640" height="280" loading="lazy"></article>`).join('')}</div><div class="compare">${href('industries#guide','Find your industry','link')}</div>`,'','brands')
@@ -98,13 +98,15 @@ export function quoteForm(id,service,roles){
  return `<form class="enquiry" method="dialog" novalidate><div class="fields">${select}
  ${id==='modal'?`<div class="full" id="planDomain" hidden><div class="fields">${field('Domain choice','I need help deciding|I already own a domain|I need a new domain')}<label id="planDomainLabel" hidden><span>Domain name</span><input name="requestedDomain" type="text" maxlength="253" autocapitalize="off" inputmode="url" spellcheck="false" aria-describedby="planDomainError"><span class="invalid" id="planDomainError" role="alert"></span></label></div></div>`:''}
  <label>Your name<input name="person" autocomplete="name" maxlength="80" required aria-describedby="${id}person"><span class="invalid" id="${id}person"></span></label>
- <label>Email or phone<input name="reply" maxlength="100" required aria-describedby="${id}reply"><span class="invalid" id="${id}reply"></span></label>
+ <label>Email address<input name="reply" type="email" autocomplete="email" maxlength="100" required aria-describedby="${id}reply"><span class="invalid" id="${id}reply"></span></label>
  <label class="full">Business or organisation (optional)<input name="organisation" autocomplete="organization" maxlength="90"></label>
  <label class="full">${roles?'Your introduction':'<span data-detail-label>Project details</span>'}<textarea rows="3" maxlength="1100" name="details" ${roles?'aria-describedby="roleTip"':''}></textarea>${roles?`<small id="roleTip" data-prompts="${e(roles.map(p=>p.prompt).join('|'))}">${roles[0].prompt}</small>`:''}</label></div>
 
- ${review&&!roles?'<small>Private preview · For a test enquiry, use fictional details and an email such as alex@example.test.</small>':''}
- <small>Fields marked * are required. Leave out passwords, payment details and private records.</small><div class="actions"><button class="btn primary" type="submit">[i:ClipboardCheck] ${roles?'Review introduction':'Review enquiry'}</button></div>
- <small>${roles?'Choose email or WhatsApp after reviewing your message.':'Use an email address for direct submission or share a draft through your own app.'}</small></form>`
+ ${review?'<small>Private preview · For a test enquiry, use fictional details and an email such as alex@example.test.</small>':''}
+ <small>Leave out passwords, payment details and private records.</small>
+ <label class="requestPermission"><input type="checkbox" name="consent" required><span>I agree to Veehoster storing my details to respond to this request.</span></label>
+ <div class="actions"><button class="btn primary" type="submit">[i:Send] ${review?'Save test enquiry':roles?'Submit introduction':'Submit enquiry'}</button></div>
+ <p role="status" data-enquiry-status></p></form>`
 }
 
 function footer(k,logo){
@@ -149,14 +151,6 @@ function projectGuide(guide){
 function dialogs(target,guide){
  return `<dialog id="panel" aria-labelledby="panelTitle"><div class="dialogHead"><h2 id="panelTitle" tabindex="-1">Your enquiry</h2><button id="close" aria-label="Close dialog">[i:X]</button></div>
  <div id="panelBody">${projectGuide(guide)}<div id="compose"><div class="cartPanel" id="orderReview" hidden><strong></strong><button type="button" class="link" id="editBasket">[i:PenLine] Edit cart</button></div>${quoteForm('modal',target)}<button class="link" id="returnGuide" hidden>[i:ArrowLeft] Back to recommendation</button></div>
- <div id="summary" hidden><p id="statusNote"></p><label class="formLabel">Your message<textarea class="draft" maxlength="2200"></textarea></label>${directView}
- <div class="actions"><a class="btn primary" id="mail">[i:Mail] Email</a><a target="_blank" rel="noopener noreferrer" class="btn outline" id="chat">[i:MessageCircle] WhatsApp</a>
- <button class="btn outline" id="copy">[i:Copy] Copy</button></div>
- <div class="actions"><button class="link" id="edit">[i:PenLine] Edit details</button><button class="link" id="save">[i:Download] Save draft</button></div>
- <p role="status" id="copied"></p><button class="link margin" id="finish" hidden>[i:CheckCheck] I’ve sent my introduction</button></div>
- <div id="thanks" hidden><div class="tile">[i:MailCheck]</div><h3>Thanks for introducing yourself.</h3>
- <p>Look for our reply by email or WhatsApp. We’ll discuss how you’d like to work and agree on any terms before you share client information.</p>
- <p>If you need to follow up, reply in the same conversation or contact ${brand.mail}.</p><button class="btn primary" id="done">[i:Check] Done</button></div>
  <div id="zoom" hidden><div></div><div class="actions"><button class="btn outline" id="prev">[i:ChevronLeft] Previous</button><button class="btn outline" id="next">Next [i:ChevronRight]</button></div></div>
  ${cartView({field,href,solo,review})}${requestViews.replace('<!--CLIENT-->',solo?'':href('client?recent=1','[i:LayoutDashboard] Client Dashboard','link'))}</div></dialog>
  <template id="removeIcon">[i:Trash2]</template><div id="toast" role="status"></div>`

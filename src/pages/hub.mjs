@@ -94,6 +94,6 @@ export function hub() {
       ['What does the audit score mean?', 'Each of seven checks is worth one point. A guided score reflects your answers. A file check looks for markup in a saved page. Neither measures speed, search rankings or full accessibility.'],
       ['Will this move my website?', 'No. The assessment creates a checklist. Agree on the scope, timing, testing and rollback plan with your provider before making changes.'],
       ['Can I reserve a suggested domain?', 'Saving a name adds it to your plan for this visit. Registration needs a live availability check and confirmation from a registrar.'],
-      ['What reaches Veehoster?', 'Review the summary first. A direct request shares your contact details and plan with the owner. A draft lets you edit the message before sending it yourself. Your page file is never included.'],
+      ['What reaches Veehoster?', 'Review the summary first. A direct request shares your contact details and plan with the owner. You can edit the message before submitting it. Your page file is never included.'],
     ])
 }

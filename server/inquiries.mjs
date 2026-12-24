@@ -6,7 +6,7 @@ async function intakeMode(env, q) {
 
 async function captureInquiry(request, env, q, now, data, website=false) {
   const mode = await intakeMode(env,q)
-  if (mode === 'disabled') return fail('Direct requests are unavailable. Open an editable draft.',503)
+  if (mode === 'disabled') return fail('Direct requests are unavailable. Please retry later.',503)
   const name = text(data.name,website?80:70,2)
   const addr = text(data.email,140,5).toLowerCase()
   const plan = website ? websiteRequest(data,mode) : hubPlan(data.choices)
@@ -55,6 +55,7 @@ function websiteRequest(data,mode) {
       !message || /[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(message)) return null
   let service = data.topic, order = ''
   if (data.source==='Cart') {
+    if(['partners','access','support','careers'].includes(data.topic))return null
     const result = cartEstimate(cartCatalog,data.cart,mode==='test')
     if (!result || data.summary!==result.summary) return null
     service = result.lines[0].service

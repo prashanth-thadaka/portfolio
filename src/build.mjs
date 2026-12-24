@@ -94,8 +94,9 @@ const app=read('src/scripts/app.js').replace('/*READERS*/',()=>read('src/scripts
   .replace('/*WEBSITE_PLANNER*/',()=>solo?'':read('src/scripts/planner-model.mjs').replace('export function','function')+'\n'+read('src/scripts/website-planner.js'))
   .replace('/*ADVISOR*/',()=>solo?'':read('src/scripts/advisor.js'))
 write('assets/main.js',app)
-if(!solo)write('assets/client.js',read('src/scripts/client.js').replace('/*DEMO*/',()=>review?read('src/scripts/client-demo.js'):''))
-write('assets/partner.js',read('src/scripts/partner.js').replace('/*CRM*/',()=>
+const workspace=read('src/scripts/workspace.js')+'\n'+(review?read('src/scripts/demo-entry.js'):'')
+if(!solo)write('assets/client.js',read('src/scripts/client.js').replace('/*WORKSPACE*/',()=>workspace).replace('/*DEMO*/',()=>review?read('src/scripts/client-demo.js'):''))
+write('assets/partner.js',read('src/scripts/partner.js').replace('/*WORKSPACE*/',()=>workspace+'\n'+(review?read('src/scripts/desk-demo.js'):'' )).replace('/*CRM*/',()=>
   read('src/scripts/crm-model.mjs').replace(/^export /gm,'')+'\n'+read('src/scripts/messages-model.mjs').replace(/^export /gm,'')+'\n'+
   read('src/scripts/crm.js').replace('/*OWNER_BILLING*/',()=>read('src/scripts/owner-billing.js')).replace('/*MESSAGES*/',()=>read('src/scripts/messages.js'))))
 write('robots.txt',review?'User-agent: *\nDisallow: /\n':'User-agent: *\nAllow: /\nSitemap: '+site+'sitemap.xml\n')

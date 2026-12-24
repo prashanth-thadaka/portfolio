@@ -1,8 +1,56 @@
 // Included only on the dashboard. The Worker authorises every read and write.
 function salesDesk(snapshot, request, current) {
   let {rows,services,hosted,live,messages} = snapshot
-  let tab = 'Overview', board = true, stage = '', focusDay = salesDay()
-  const tabs = {Overview:'LayoutDashboard',Pipeline:'Columns3',Orders:'Wallet',Billing:'BadgeIndianRupee','Follow-ups':'CalendarClock',Messages:'MessageCircle',Analytics:'ChartColumn'}
+  const role=snapshot.role||'Owner'
+  let tab = role==='CRM'?'Overview':role==='Billing'?'Billing':'Home', board = true, stage = '', focusDay = salesDay()
+  const tabs = {Home:'LayoutDashboard',Overview:'UsersRound',Pipeline:'Columns3',Orders:'Wallet',Billing:'BadgeIndianRupee','Follow-ups':'CalendarClock',Messages:'MessageCircle',Analytics:'ChartColumn'}
+  const headings={Home:'Business overview',Overview:'Lead management',Billing:'Billing overview',Orders:'Order management',
+    Pipeline:'Sales pipeline',Analytics:'Sales analytics',Messages:'Communications','Follow-ups':'Follow-ups'}
+  const labels={Home:'Overview',Overview:'CRM',Billing:'Billing',Analytics:'Analytics'}
+  const allowed=key=>!snapshot.example||(key!=='Messages'&&(role==='Owner'||(role==='CRM'?!['Home','Billing','Orders'].includes(key):['Billing','Orders'].includes(key))))
+  function navTo(key){$('.salesNav [data-tab="'+key+'"]')?.click()}
+  function bindSales(report){
+    const tasks=role==='Billing'?[]:rows.filter(r=>salesOpen(r)&&r.due&&r.due<=focusDay).map(r=>[r.name,'Follow-up · '+day(r.due),()=>editor(r)])
+    const orders=rows.filter(r=>role!=='Billing'||r.order)
+    const records=orders.map(r=>[r.name,r.id+' · '+r.service,()=>editor(r)])
+    if(report)for(const item of [...report.overdue,...report.checks]){
+      tasks.push([item.hostname,item.payment+' · '+item.bill,()=>{queue=report.overdue.includes(item)?'overdue':'checks';page=0;navTo('Billing')}])
+    }
+    bindWorkspace(tasks,records)
+  }
+  async function home(){
+    const main=$('#salesMain'),anchor=document.createElement('div')
+    main.replaceChildren(anchor)
+    anchor.innerHTML='<p role="status">Loading your overview…</p>'
+    let report
+    try{report=await request('crm-billing',{days:30})}
+    catch(error){
+      if(!anchor.isConnected)return
+      if([401,403].includes(error.status))return render()
+      anchor.innerHTML='<p role="alert">Could not load billing. Refresh or open CRM to continue.</p>'
+      return
+    }
+    if(!anchor.isConnected)return
+    bindSales(report)
+    const {revenue,payments,overdue,overdueTotal,upcoming,suspended,channel,now}=report
+    const contacts=rows.filter(r=>!r.order)
+    const m=salesMetrics(contacts)
+    const groups=salesStages.map(stage=>[stage,contacts.filter(r=>r.stage===stage).length])
+    const actions=[['overdue','Overdue invoices',overdue.length,'Wallet'],['upcoming','Upcoming renewals',upcoming.length,'CalendarClock'],
+      ['suspended','Suspended accounts',suspended.length,'Ban'],['history','Automation history','','History']]
+    anchor.innerHTML=`<div class="salesMetrics">
+      ${metric(channel==='live'?'Gross collected':'Test collections',cash(revenue.total),'IndianRupee','Last 30 days')}
+      ${metric('Open leads',m.open,'UsersRound',cash(m.pipeline)+' in pipeline')}
+      ${metric('Overdue',cash(overdueTotal),'Wallet',overdue.length+' unpaid invoices')}
+      ${metric('Renewals',upcoming.length,'CalendarClock','Next 30 days')}</div>
+      <div class="salesColumns">${trend('Payment activity',payments.map(p=>[p.checked,p.total]),30,now,cash)}
+        ${distribution('Lead status',groups)}</div>
+      <div class="salesColumns">
+        <section class="salesBox"><div class="salesLine"><h2>Recent payments</h2>${jump('Orders','All orders')}</div>
+        ${payments.slice(0,4).map(p=>billingRow(p,rows.find(r=>r.id===p.lead),report.today,'payments')).join('')||blank('No payments in the last 30 days.')}</section>
+        <section class="salesBox"><h2>Billing activity</h2>${actions.map(([key,label,n,icon])=>`<button class="deskAction" data-open-queue="${key}">${ico(icon)} ${label}<b>${n}</b>${ico('ChevronRight')}</button>`).join('')}</section>
+      </div>`
+  }
   const filters = {query:'',days:0,service:'',source:''}
   const pick = (title,name,list,selected,any) => `<label>${title}<select data-enhance name="${name}">
     ${any?`<option value="">${any}</option>`:''}
@@ -41,6 +89,8 @@ function salesDesk(snapshot, request, current) {
       ${metric('Due by today',due.length,'CalendarClock',tasks.Overdue.length+' overdue')}
       ${metric('Won value',cash(m.bookings),'CircleCheck',m.won+' won · '+m.conversion+' conversion')}
       </div>
+      <div class="salesColumns">${trend('New enquiries',list.map(r=>[r.created,1]),30,Date.now(),String)}
+        ${distribution('Pipeline stages',salesStages.map(k=>[k,list.filter(r=>r.stage===k).length]))}</div>
       <div class="salesColumns">
         <section class="salesBox"><div class="salesLine"><h2>Follow-up queue</h2>${jump('Follow-ups','View all')}</div>
           ${due.length?due.slice(0,5).map(r=>leadRow(r,true)).join(''):blank('You’re caught up for today.')}
@@ -237,14 +287,15 @@ function salesDesk(snapshot, request, current) {
   /*MESSAGES*/
   /*OWNER_BILLING*/
   function frame() {
-    root.innerHTML=`<div id="salesDesk">
-      <div class="salesLine salesHead"><div><p class="eyebrow">${ico('ShieldCheck')} Owner dashboard</p>
-        <h1>Lead management</h1><p>${day(focusDay)} · India time${live?'':' · Private preview'}</p></div>
-        <div class="actions"><button class="btn outline" id="salesRefresh">${ico('RefreshCw')} Refresh</button>
-        <button class="btn primary" id="salesAdd">${ico('Plus')} Add lead</button></div></div>
-      <div class="salesLine salesNav"><nav aria-label="Lead management">${Object.entries(tabs).map(([key,glyph])=>
-        `<button data-tab="${key}">${ico(glyph)} ${key}</button>`).join('')}</nav>
-        ${hosted?'<a class="link" href="../../sign-in/">Account access</a>':'<a class="link" href="#manage">Referral review</a><button class="link" id="salesLogout">Sign out</button>'}</div>
+    const nav=Object.entries(tabs).filter(([key])=>allowed(key)).map(([key,glyph])=>
+      `<button data-tab="${key}">${ico(glyph)} ${labels[key]||key}</button>`).join('')
+    root.innerHTML=workspace({role,name:snapshot.example?({Owner:'Prashanth',CRM:'Sales team',Billing:'Billing team'})[role]:role,
+      title:headings[tab],subtitle:'',nav,demo:!live,
+      actions:`<button class="btn outline" id="salesRefresh">${ico('RefreshCw')} Refresh</button>
+        <button class="btn primary" id="salesAdd">${ico('Plus')} Add lead</button>`,
+      links:hosted?'':`<a href="#manage">${ico('Handshake')} Referral review</a>`,
+      exit:hosted&&!snapshot.example?`<a href="../../sign-in/">${ico('LogOut')} Account access</a>`:`<button id="salesLogout">${ico('LogOut')} Sign out</button>`,
+      content:`
       <button id="salesFilterToggle" aria-controls="salesFilters" aria-expanded="false">${ico('Search')} Search &amp; filters <span></span>${ico('ChevronDown')}</button>
       <div class="fields" id="salesFilters">
         <label>Find a lead<input type="search" name="query" placeholder="Name, email or lead ID" value="${esc(filters.query)}"></label>
@@ -254,11 +305,13 @@ function salesDesk(snapshot, request, current) {
         <button id="salesClear" class="link">Clear</button>
       </div>
       <div id="salesNotice" role="status"></div><div id="salesMain"></div>
-      <dialog id="salesDialog" aria-labelledby="salesTitle"></dialog></div>`
+      <dialog id="salesDialog" aria-labelledby="salesTitle"></dialog>`})
     enhance()
+    bindSales()
     $('#salesAdd').onclick=()=>editor()
     $('#salesRefresh').onclick=()=>reload('CRM refreshed.')
     if ($('#salesLogout')) $('#salesLogout').onclick=async()=>{
+      if(snapshot.example)return request('logout')
       try { await request('logout');goto('login') } catch { render() }
     }
     $('#salesClear').onclick=()=>{
@@ -283,7 +336,9 @@ function salesDesk(snapshot, request, current) {
       const btn=e.target.closest('button')
       if (!btn) return
       const d=btn.dataset
-      if (d.tab) { tab=d.tab;stage='';paint();$('#salesDesk').scrollIntoView() }
+      if(d.openQueue){queue=d.openQueue;page=0;navTo('Billing');return}
+      if('refreshOrder' in d&&tab==='Home')return reload('Orders refreshed.')
+      if (d.tab&&Object.hasOwn(tabs,d.tab)&&allowed(d.tab)) { tab=d.tab;stage='';paint();window.scrollTo(0,0) }
       if (d.mode) { board=d.mode==='board';paint() }
       if ('stage' in d) { stage=d.stage;paint() }
       if(d.conversation) conversation(rows.find(r=>r.id===d.conversation))
@@ -293,7 +348,7 @@ function salesDesk(snapshot, request, current) {
   }
   function paint() {
     focusDay=salesDay()
-    const list=salesFilter(rows,filters,focusDay)
+    const list=salesFilter(tab==='Orders'?rows:rows.filter(r=>!r.order),filters,focusDay)
     $('#salesFilterToggle span').textContent=Object.values(filters).some(Boolean)?list.length+' of '+rows.length:''
     const count=list.filter(r=>salesOpen(r)&&r.due&&r.due<=focusDay).length
     const nav=$('.salesNav nav')
@@ -304,7 +359,12 @@ function salesDesk(snapshot, request, current) {
         if (count) b.insertAdjacentHTML('beforeend',`<b>${count}</b>`)
       }
     })
-    for(const selector of ['#salesFilterToggle','#salesFilters','#salesAdd'])$(selector).hidden=tab==='Billing'
+    $('#deskTitle').textContent=headings[tab]
+    $('#deskSub').textContent=day(focusDay)+' · India time'+(snapshot.example?' · Sample data':live?'':' · Private preview')
+    for(const selector of ['#salesFilterToggle','#salesFilters'])$(selector).hidden=['Home','Billing'].includes(tab)||role==='Billing'
+    $('#salesAdd').hidden=tab==='Billing'||role==='Billing'
+    bindSales()
+    if(tab==='Home')return home()
     if(tab==='Billing')return showBilling()
     $('#salesMain').innerHTML=({Overview:overview,Pipeline:pipeline,Orders:orders,'Follow-ups':reminders,Messages:communications,Analytics:analytics})[tab](list,salesMetrics(list))
     if ($('#manageCopy')) $('#manageCopy').onclick=templatesEditor
@@ -398,6 +458,14 @@ function salesDesk(snapshot, request, current) {
   }
   function editor(r,contact) {
     const modal=$('#salesDialog')
+    if(snapshot.example&&r?.order){
+      modal.innerHTML=`<div class="dialogHead"><h2 id="salesTitle">${esc(r.name)}</h2><button aria-label="Close" id="salesClose">${ico('X')}</button></div>
+        <div class="salesDetail"><p>${esc(r.id)} · ${esc(r.hostname)}</p><h3>${cash(r.order.total)} · ${esc(r.order.payment)}</h3>
+        <p>${esc(r.note)}</p><small>Sample order · Read only</small></div>`
+      $('#salesClose').onclick=()=>modal.close()
+      modal.showModal()
+      return
+    }
     modal.innerHTML=`<div class="dialogHead"><h2 id="salesTitle">${r?esc(r.name):contact?'Edit contact':'Add lead'}</h2>
       <button aria-label="Close lead" id="salesClose">${ico('X')}</button></div>
       <form id="salesForm">${r?editFields(r):newFields(contact)}
@@ -452,6 +520,7 @@ function salesDesk(snapshot, request, current) {
           register.disabled=false
         }
       }
+      $('#openMessages').hidden=!!snapshot.example
       $('#openMessages').onclick=()=>{
         if (!dirty || confirm('Discard unsaved lead changes and open messages?')) conversation(r)
       }

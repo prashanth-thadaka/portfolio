@@ -309,7 +309,7 @@ const questions = {
     'How can I ask about a record?',
     'Send the account or referral reference and describe what you want reviewed. Leave out passwords and identity documents.',
     'Where can I check a draft?',
-    'Review the message before choosing email or WhatsApp. After sending, check the conversation in the app you used.',
+    'Check your details and submit the form. Use the reference to track your enquiry.',
   ],
   acceptable: [
     'Before uploading content',

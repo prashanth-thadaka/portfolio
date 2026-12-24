@@ -1,4 +1,12 @@
-# Veehoster Studio v40
+# Veehoster Studio v41
+
+## Dashboard review
+
+The private review build provides five sample workspaces at `/partners/dashboard/?demo=workspace`. Use the assigned login, then sign out to switch roles. Sessions expire after one hour. Owner links the CRM, orders and billing views. The dedicated CRM and Billing logins open their respective views. Partner and Client use separate sample records. Dashboard simulations do not contact customers or move money.
+
+Apply all migrations through `drizzle/0012_demo_sessions.sql`. Only on the private preview Worker, configure `VH_DEMO_USERS` as a secret JSON object keyed by lowercase login ID. Each value contains `role` (Owner, CRM, Billing, Client or Partner), a unique random `salt` string and `hash` (32 bytes in lowercase hex from PBKDF2-HMAC-SHA256, 100000 iterations, UTF-8 password and salt). Use unique random passwords. Clear demo_sessions when rotating credentials. Leave this variable unset on production. The review login is disabled with live intake or non-preview payment mode. Production CRM and billing still require owner authorization.
+
+Enquiry forms now submit directly with consent. They show a reference for tracking and never open an email or WhatsApp draft. Existing opt-in reminder settings and support links remain separate.
 
 ## Owner billing dashboard
 
@@ -42,9 +50,9 @@ This private preview uses the original v27 design and type system restored in v3
 
 1. Start with a service, project guide, pricing card, industry Website Planner or Toolkit assessment. Choose **Add to cart**. The bag in the header reopens the cart on another page. Choosing a different hosting or design tier replaces that selection. The billing switch applies to the whole project.
 2. Review the package subtotal, first invoice, annual cost or saving and next invoice at current rates. Unpriced work, taxes and setup need separate confirmation. The private preview's optional PREVIEW10 code applies only to the package portion of the first example invoice. Live intake rejects it. Full invoice prices come from src/pricing.mjs and the Worker recomputes the cart before saving.
-3. Pick an existing domain, request a new name, or ask for help. **Continue as guest** opens the existing enquiry flow. Use fictional details such as Alex and alex@example.test. Review the message and package summary. Opt in to direct submission and choose **Save test enquiry**. Phone-only requests, account support, partnerships and careers retain the external draft flow. External app links open drafts. Do not send test data through them.
+3. Pick an existing domain, request a new name, or ask for help. **Continue as guest** opens the existing enquiry flow. Use fictional details such as Alex and alex@example.test. Review the message and package summary. Enter the reply email, give consent and submit. The review Worker accepts only fictional .test addresses.
 4. Save the confirmation and reference. **Track an enquiry** in the cart or Contact page needs the matching email and reference. Only the public milestone is returned. The owner can review the source, scope and history in **Lead management** and update the stage. Estimated spend does not count as a sale. Message scheduling still requires separate channel permission.
-5. Apply the domain and order migrations after the v27 schema. The existing owner, preview and HUB_LIVE settings apply. Direct enquiries need the Worker and database. The static export supports local cart calculations, downloads and editable drafts. Identical submissions are deduplicated. Status checks and intake have separate request limits.
+5. Apply the domain and order migrations after the v27 schema. The existing owner, preview and HUB_LIVE settings apply. Direct enquiries need the Worker and database. The static export supports local cart calculations and downloads. Identical submissions are deduplicated. Status checks and intake have separate request limits.
 
 Cart selections, project notes and domain choices stay in the current tab. An explicit seven-day save stores only service IDs, tiers, billing and expiry on this device. A fresh tab restores that snapshot. Update it after edits or remove it with **Forget saved cart**. Emptying or submitting the cart clears the saved copy. Contact fields, notes, domains and promotion codes are excluded from the seven-day copy.
 
@@ -107,7 +115,7 @@ The customer-facing name is **Website Toolkit**. Find it under Resources or visi
 - The seven-point guided review uses visitor answers. The HTML option reads one local file up to 1 MB in an inert template. No page source is uploaded, executed or inserted into the page. It checks title, H1, labelled actions, mobile viewport, image alt attributes, H2 and description. It does not fetch sites or measure speed, ranking or full accessibility.
 - The migration checklist accounts for platform, access, size, email, backups and expiry. It does not change DNS or hosting.
 - The name generator suggests six options based on brand, optional location or speciality and audience. Visitors can shortlist three. Confirm availability and pricing with a registrar.
-- The action plan stays on this page until added to the cart or shared. Review enquiry offers an editable draft. Only a consented direct submission sends the visitor’s name, email and structured choices, including an optional current domain. Standalone static hosting supports the draft and download.
+- The action plan stays on this page until added to the cart or shared. Review the enquiry before submitting. Only a consented direct submission sends the visitor’s name, email and structured choices, including an optional current domain. Standalone static hosting supports downloads.
 
 ### Direct requests
 
@@ -117,7 +125,7 @@ The Worker recomputes the brief with `src/scripts/hub-model.mjs`. Hosting takes 
 
 Before accepting real enquiries, replace the review login with approved production authentication, confirm privacy and retention procedures and configure the verified owner as described below. Enable `HUB_LIVE=true` on the server only after these steps. Live capture requires an existing account matching `OWNER_PARTNER_ID`. If unavailable, visitors can still prepare a draft.
 
-Use `/qa.html?hub` in a QA build to exercise both audit paths, changing migration inputs, shortlisting, domain validation and the editable draft across six viewport sizes. The browser checks do not send leads. Run `npm run build && npm test` to test submission and owner controls with isolated databases.
+Use `/qa.html?hub` in a QA build to exercise both audit paths, changing migration inputs, shortlisting, domain validation and the enquiry form across six viewport sizes. The browser checks do not send leads. Run `npm run build && npm test` to test submission and owner controls with isolated databases.
 
 ## Industry websites
 

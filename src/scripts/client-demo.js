@@ -1,5 +1,5 @@
 // Isolated browser fixture. Never mix sample customers with the site's API or payment sessions.
-if(new URLSearchParams(location.search).get('demo')==='1' || location.protocol==='file:'){
+if(demoRoute || new URLSearchParams(location.search).get('demo')==='1' || location.protocol==='file:'){
   demo=true
   const fixtureKey='vee.dashboard.demo.v39'
   const example=(ref,ago,total,payment,fulfillment,lines,services)=>{

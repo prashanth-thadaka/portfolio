@@ -114,11 +114,3 @@ export const requestViews = `<div id="checkoutView" hidden>
   </div><div class="actions"><button class="btn primary" type="submit">[i:Search] Check status</button></div>
   <p role="status" id="trackResult"></p></form>
 </div>`
-
-export const directView = `<div id="requestOrder" class="cartPanel requestBrief" hidden></div>
-<div id="directReview" hidden>
-  <p id="directHint"></p>
-  <label class="requestPermission"><input type="checkbox" id="requestConsent"><span>I agree to Veehoster storing my name, email and reviewed enquiry to respond to this request.</span></label>
-  <button type="button" id="sendDirect" class="btn primary" disabled>[i:Send] <span>Send enquiry</span></button>
-  <p role="status" id="requestNotice"></p>
-</div>`

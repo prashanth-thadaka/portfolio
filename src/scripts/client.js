@@ -11,6 +11,7 @@
   let demo=false,sampleApi,account,tab='Overview',ticket='',busy=false
   const landing=new URLSearchParams(location.search).get('renewals')==='1'?'Renewals':'Overview'
   tab=landing
+  /*WORKSPACE*/
   /*DEMO*/
   if(!demo && new URLSearchParams(location.search).get('recent')==='1'){
     try{ticket=JSON.parse(sessionStorage.getItem('vee.checkout.v33'))?.ticket||''}catch{}
@@ -102,7 +103,7 @@
       day(a.created)+' · Attempt '+a.attempt,badge(a.state,a.state==='Paid'?4:0),cash(o.total)),'No payment attempts yet.'))
     if(tab==='Renewals')return section('Renewal schedule',`<p>Select a service to review your invoice, pay once with PayU or choose email and WhatsApp reminders. Dates use India time.</p>`+
       list(renewals,serviceRow,'Confirmed renewal dates will appear here.'))
-    const metrics=[['ShoppingBag','Orders',orders.length,orders.filter(o=>o.payment==='Pending').length+' pending payment'],
+    const metrics=[['ShoppingBag','Orders',orders.length,orders.filter(o=>o.payment==='Pending').length+' awaiting payment'],
       ['Server','Services',services.filter(r=>r.s.state==='Active'&&r.days>=0).length,'Active plans & domains'],
       ['Bell','Reminders',reminders.length,'Renewals to review'],['ReceiptText','Invoices',invoices.length,'Paid orders']]
     const hosting=orders.find(o=>o.setup?.kind==='hosting'&&!o.setup.extension)
@@ -114,26 +115,34 @@
       <button class="btn outline" data-example="extend" data-order="${subscription.o.id}" data-view="hosting">${ico('Server')} ${subscription.s.bill?'Try hosting renewal':'View renewed hosting'}</button></div>
       <div class="actions"><button class="btn outline" data-example="setup" data-order="${hosting.id}" data-view="order">${ico('Server')} ${hosting.payment==='Paid'?'View cPanel setup':'Try hosting setup'}</button>
       <button class="btn outline" data-order="${domain.o.id}" data-view="domain">${ico('Globe')} ${domain.s.bill?'Try domain renewal':'View renewed domain'}</button></div>`):''
-    return `${examples}<div class="salesMetrics">${metrics.map(([icon,title,n,hint])=>
+    const next=due.find(r=>!['Paid','Pending','Review'].includes(r.s.bill.payment))
+    const action=next?`<button class="btn white" data-order="${next.o.id}" data-view="${next.s.kind}">Review invoice ${ico('ArrowRight')}</button>`:links[0]
+    return `<div class="salesMetrics">${metrics.map(([icon,title,n,hint])=>
       `<article><span>${ico(icon)} ${title}</span><strong>${n}</strong><small>${esc(hint)}</small></article>`).join('')}</div>
+      <section class="deskSpot"><div><span>${ico('CalendarClock')} ${next?'Next renewal':'Services'}</span>
+        <h2>${next?wrap(next.s.hostname):'Explore new services'}</h2>
+        <p>${next?(next.s.kind==='domain'?'Domain':'Hosting')+' · '+cash(next.s.bill.total)+' · Due '+day(next.s.renewal):'Add hosting or register a domain.'}</p></div>${action}</section>
       <div class="salesColumns">${section('Recent orders',list(orders.slice(0,4),orderRow,'No orders yet.'),'Orders')}
       ${section('Renewal reminders',list(reminders.slice(0,4),serviceRow,'No reminders due. View all to check your schedule.'),'Renewals')}</div>
       ${section('Your services',list(services,serviceRow,'Your hosting plans and domains will appear here.'))}
-      ${open?`<p>${open} open service request${open===1?'':'s'}. Select the service to track progress.</p>`:''}`
+      ${examples}${open?`<p>${open} open service request${open===1?'':'s'}. Select the service to track progress.</p>`:''}`
   }
   function render(message=''){
     const {limited,orders,channel}=account
-    const title=demo?'Sample account · Demo':limited?'Single order':channel==='live'?'Client account':'Client account · '+esc(channel)
-    root.innerHTML=`<div id="salesDesk"><div class="salesLine salesHead"><div>
-      <p class="eyebrow">${ico('ShieldCheck')} ${title}</p>
-      <h1>${limited?'Order overview':'Client Dashboard'}</h1><p>${demo?esc(orders[0]?.name)+' · Changes stay in this tab.':limited?'Sign in for your full history and service controls.':wrap(orders[0]?.email)}</p></div>
-      <div class="actions">${button('refresh','Refresh','RefreshCw','btn outline')}${links[0]}</div></div>
-      <div class="salesLine salesNav"><nav aria-label="Client dashboard">${Object.entries(tabs).map(([key,icon])=>
-        `<button data-tab="${key}" aria-pressed="${key===tab}">${ico(icon)} ${key}</button>`).join('')}</nav>
-        ${button('exit',demo?'Exit demo':limited?'Sign in':'Sign out',limited?'LogIn':'LogOut')}</div>
-      <div id="salesNotice" role="status">${esc(message)}</div><div class="portalError" role="alert"></div>
-      ${content()}<div class="actions">${links[1]}</div>
-      <dialog id="salesDialog" aria-labelledby="dialogTitle"></dialog></div>`
+    const name=orders[0]?.name||'Client'
+    const nav=Object.entries(tabs).map(([key,icon])=>
+      `<button data-tab="${key}" aria-pressed="${key===tab}">${ico(icon)} ${key}</button>`).join('')
+    root.innerHTML=workspace({role:limited?'Guest':'Client',name,nav,demo:demo||channel!=='live',
+      title:limited?'Order overview':tab==='Overview'?'Welcome, '+name.split(' ')[0]:tab,
+      subtitle:limited?'Sign in for your full history and service controls.':tab==='Overview'?'Here’s what’s happening with your services.':'Manage your account · '+(orders[0]?.email||name),
+      actions:button('refresh','Refresh','RefreshCw','btn outline')+links[0],
+      exit:button('exit',demo?'Exit demo':limited?'Sign in':'Sign out',limited?'LogIn':'LogOut'),
+      links:links[1],content:`<div id="salesNotice" role="status">${esc(message)}</div><div class="portalError" role="alert"></div>
+      ${content()}<dialog id="salesDialog" aria-labelledby="dialogTitle"></dialog>`})
+    const serviceRecords=orders.flatMap(o=>o.services.map(s=>[s.hostname||s.label,s.kind+' · '+o.id,()=>show(o,s.kind)]))
+    const notices=orders.flatMap(o=>o.services.filter(s=>s.bill&&s.bill.payment!=='Paid').map(s=>
+      [s.hostname,'Renewal · '+day(s.renewal),()=>show(o,s.kind)]))
+    bindWorkspace(notices,[...serviceRecords,...orders.map(o=>[o.id,(o.invoice?.number||'Order')+' · '+o.payment,()=>show(o,'order')])])
   }
 
   function download(name,type,content){
@@ -355,6 +364,7 @@
     if(b.dataset.order)show(account.orders.find(o=>o.id===b.dataset.order),b.dataset.view)
     if(b.dataset.do==='refresh')run(()=>refresh('Dashboard refreshed.'))
     if(b.dataset.do==='exit')run(async()=>{
+      if(demoRoute)return demoExit()
       if(demo){location.assign(location.pathname);return}
       if(!account.limited)await api('client-logout')
       try{sessionStorage.removeItem('vee.checkout.v33')}catch{}
@@ -363,6 +373,7 @@
   }
   window.addEventListener('pageshow',e=>{if(e.persisted&&!demo)location.reload()})
   run(async()=>{
+    if(demoRoute&&await demoAccess()!=='Client')return
     try{await refresh()}catch(err){signIn();if(err.status!==401)throw err}
   })
 })()
