@@ -1,8 +1,8 @@
-# Veehoster Studio v36
+# Veehoster Studio v37
 
-## Hosting setup and domain renewal
+## Domain registration and hosting renewals
 
-Open `/client-dashboard/?demo=1` to try both automated flows after simulated payment. For the standalone Worker, apply the service jobs migration and follow the [WHM and ResellerClub setup guide](docs/Fulfillment.md). Provider writes require explicit configuration.
+Open `/client-dashboard/?demo=1` to try registration, hosting setup and both renewal flows after simulated payment. For the standalone Worker, apply migrations through `0009_automation.sql` and follow the [WHM and ResellerClub setup guide](docs/Fulfillment.md). Provider writes require explicit configuration.
 
 ## Renewal reminders and payments
 
@@ -14,11 +14,11 @@ Open `/client-dashboard/?demo=1` for a sample account in the private preview. Fo
 
 ## PayU checkout and orders
 
-Choose a priced package, open **Secure checkout** and test the one-time payment simulation. Use **Track an order** in the cart or **Orders** in the owner CRM. The default preview uses fictional details and never moves money. See [PayU configuration, verification and release checks](docs/PayU.md) before connecting the standalone Worker. Apply all migrations through `drizzle/0008_fulfillment.sql`.
+Choose a priced package, open **Secure checkout** and test the one-time payment simulation. Use **Track an order** in the cart or **Orders** in the owner CRM. The default preview uses fictional details and never moves money. See [PayU configuration, verification and release checks](docs/PayU.md) before connecting the standalone Worker. Apply all migrations through `drizzle/0009_automation.sql`.
 
 ## ResellerClub and the Smart Cart
 
-Search from the homepage, Domains or a cart with a new domain. Select a registration term and submit a request for owner review. The default preview simulates the entire process. See [setup, testing and order handling](docs/ResellerClub.md) before enabling any provider access.
+Search from the homepage, Domains or a cart with a new domain. Select a term. Eligible signed-in clients can approve the matching registrant during checkout. Other registrations go to the owner for review. The default preview simulates the entire process. See [setup, testing and order handling](docs/ResellerClub.md) before enabling any provider access.
 
 ## Cart and guest enquiries
 
@@ -54,7 +54,7 @@ Communication history is private to the CRM owner. Lead deletion cascades to ass
 
 The private site remains in preview mode. For live operation, use a dedicated Worker deployment with the existing CRM database, production owner authentication and a public HTTPS origin for the two provider callbacks. Never commit credentials or include them in browser code.
 
-- Apply migrations in order through `drizzle/0008_fulfillment.sql`. Build with `npm run build`. Use `wrangler.example.toml` as a configuration example with the correct D1 database binding. Preserve any existing deployment configuration. Configure the Worker scheduled handler every minute. No public endpoint can invoke delivery. It checks at most five jobs per tick, revalidates the lead and claims each job before the provider request. Live jobs more than 30 minutes late or outside the contact window are cancelled.
+- Apply migrations in order through `drizzle/0009_automation.sql`. Build with `npm run build`. Use `wrangler.example.toml` as a configuration example with the correct D1 database binding. Preserve any existing deployment configuration. Configure the Worker scheduled handler every minute. No public endpoint can invoke delivery. It checks at most five jobs per tick, revalidates the lead and claims each job before the provider request. Live jobs more than 30 minutes late or outside the contact window are cancelled.
 - Email uses Resend. Configure `RESEND_API_KEY`, `FOLLOWUP_FROM` with a verified sender address, and `FOLLOWUP_ORIGIN` with the public Worker HTTPS origin and no trailing slash. Keep `/follow-up/unsubscribe/<token>` reachable. Opening a link displays a confirmation page. POST applies the opt-out. The email includes a one-click unsubscribe header.
 - WhatsApp uses Meta Cloud API. Set `WA_ACCESS_TOKEN`, `WA_PHONE_ID`, `WA_GRAPH_VERSION` (a supported version in vN.N format), `WA_APP_SECRET` and `WA_VERIFY_TOKEN`. Configure the webhook at `/api/whatsapp/events` and subscribe to messages and delivery status updates. Verify signed STOP handling and template approval before setting `WA_TEMPLATES_APPROVED=true`. Other inbound message contents are discarded.
 - Submit English (US) templates named `veehoster_enquiry_v1`, `veehoster_proposal_v1` and `veehoster_reminder_v1` to Meta. Copy the exact WhatsApp text from `src/scripts/messages-model.mjs`, substituting positional parameters `{{1}}` for `{name}` and `{{2}}` for `{service}`. Keep the approved wording in sync.

@@ -27,13 +27,14 @@ click('#reviewPayment',async()=>{
   checkoutDraft=null
   checkoutForm.hidden=true
   checkoutForm.reset()
+  $('#registrationChoice')?.remove()
   $('#checkoutError').textContent=''
   $('#checkoutAmount').textContent='One-time total · '+formatINR(result.first)
   const lines=result.lines.map(line=>line.label+' · '+formatINR(line.price))
   if(result.discount)lines.push('Package discount · −'+formatINR(result.discount))
   if(result.subtotal)lines.push('Next package invoice · '+formatINR(result.subtotal)+(cart.term==='annual'?' per year':' per month'))
   if(cart.registration)lines.push('Domain renewal · '+formatINR(cart.registration.renewal)+' per year after this term')
-  lines.push('No automatic renewal. Setup and additional work require separate approval.')
+  lines.push('One-time payment. We verify payment and service details before setup.')
   if(note)lines.push('','Project notes',note)
   $('#checkoutLines').textContent=lines.join('\n')
   const mode=$('#checkoutMode')
@@ -60,7 +61,30 @@ click('#reviewPayment',async()=>{
       'I agree to Veehoster saving this order and sharing my contact details and payment amount with PayU for this transaction.'
     $('#payNow span').textContent=simulation?'Start payment simulation':'Continue to PayU · '+formatINR(result.first)
     const hostingDomain=cart.choice===0 && cart.domain && result.lines.some(line=>line.service==='host')?parseDomain(cart.domain).name:''
-    checkoutDraft={stamp,channel,cart:cartSelection(),summary:result.summary,context:note,hostingDomain}
+    let profile
+    if(cart.registration){
+      const registration=cart.registration
+      profile=await requestAPI('registrant-profile',{registration}).catch(()=>null)
+      if(rev!==viewNumber||!panel.open||$('#checkoutView').hidden||stamp!==await cartStamp())return
+      const choice=document.createElement(profile?.available?'label':'p')
+      choice.id='registrationChoice'
+      if(profile?.available){
+        choice.className='requestPermission'
+        const checkbox=document.createElement('input'),copy=document.createElement('span')
+        checkbox.type='checkbox'
+        checkbox.name='approveRegistration'
+        copy.textContent=(simulation?'Simulate registration of ':'I authorise ResellerClub to register ')+
+          registration.domain+' for '+registration.years+(registration.years===1?' year':' years')+
+          ' after verified payment. Use this contact for all roles · '+profile.label+
+          '. Leave unchecked for manual review.'
+        choice.append(checkbox,copy)
+      }else{
+        choice.className='note'
+        choice.textContent='We’ll confirm registrant details with you before registration. Automatic registration requires a signed-in account with one matching ResellerClub contact.'
+      }
+      checkoutForm.querySelector('.requestPermission').before(choice)
+    }
+    checkoutDraft={stamp,channel,proof:profile?.proof,cart:cartSelection(),summary:result.summary,context:note,hostingDomain}
     checkoutForm.hidden=false
   }catch{mode.textContent='Online checkout is unavailable. Return to the cart to send a guest enquiry.'}
 })
@@ -76,7 +100,8 @@ checkoutForm.onsubmit=async event=>{
     const previous=sessionOrder()
     const ticket=previous.stamp===draft.stamp && !previous.id && previous.ticket || randomTicket()
     rememberOrder({ticket,stamp:draft.stamp})
-    const {stamp,...order}=draft
+    const {stamp,proof,...order}=draft
+    if(f.approveRegistration?.checked)order.registrationApproval={approved:true,proof}
     const response=await requestAPI('checkout',{...order,ticket,name:f.buyer.value.trim(),email:f.email.value.trim(),
       phone:f.phone.value.trim(),consent:f.consent.checked})
     rememberOrder({ticket,stamp,id:response.id})

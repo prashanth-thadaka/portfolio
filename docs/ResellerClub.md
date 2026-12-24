@@ -1,4 +1,6 @@
-# Domain registration in v32
+# Domain registration
+
+See [automatic fulfilment](Fulfillment.md) for v37 paid checkout, contact verification, activation and recovery. The manual instructions below apply to enquiries, guests, ineligible contacts and orders handed over by the worker.
 
 ## Check the private preview
 
@@ -31,11 +33,11 @@ The default RC_MODE is preview. Keep purchase switches unset until ready. The ex
 
 RC_PRICES_INR is a JSON map of extensions without dots at the start. Each pair contains whole rupees for the first year and each additional year or renewal. For example, `{"in":[650,850],"com":[1100,1400]}` illustrates the format only. Supply your approved retail prices and verify the same additional-year rate applies at the registrar. Rates are maintained by the owner. The API checks availability, and does not synchronise wholesale pricing. Omitted or malformed rates require manual review. Supported standard ASCII endings are com, in, co.in, net, org, shop, store, tech, online and design. Premium names, early access, trademark claims, IDNs and special requirements need manual handling.
 
-## Authorise and reconcile
+## Manual authorisation and reconciliation
 
 The server validates the cart, rechecks the price and availability at enquiry, and records a request alongside the CRM lead. The owner must independently obtain the registrant’s approval, confirm payment in the linked checkout order or verify external payment for an enquiry, verify eligibility and confirm nameservers. Create or verify the ResellerClub customer and authorised contact in the provider panel. Use this flow only if the same contact may serve all four contact roles.
 
-The owner enters both IDs and confirms the exact name and term. After a fresh check, the Worker claims the domain atomically and sends one registration POST. **NoInvoice executes the order using reseller funds.** The domain request itself does not collect payment. For a [v33 checkout order](PayU.md), confirm the verified payment already on file before registration. Never collect payment a second time. Do not enable live registration on an untested deployment.
+The owner enters both IDs and confirms the exact name and term. After a fresh check, the Worker claims the domain atomically and sends one registration POST. **NoInvoice executes the order using reseller funds.** The domain request itself does not collect payment. For a [checkout order](PayU.md), confirm the verified payment already on file before registration. Never collect payment a second time. Do not enable live registration on an untested deployment.
 
 Only a matching domain, numeric order ID and successful action are reported as registered. A pending response, interrupted process or unclear outcome leaves a locked record. Check the provider panel by domain and order reference before taking action. Do not resubmit. Use **Verify existing order** in the CRM. If the initial response had no order ID, supply the existing ID from ResellerClub. The read-only check requires an active order with the same domain, order ID and customer. The Worker compares a stored hash of the customer reference and lead ID. It never forwards private provider details to the browser. If verification fails, escalate to the provider for manual reconciliation. Pending records do not poll automatically. The CRM prevents deletion of submitted provider records. Disable the registration switch to stop new orders. Existing provider orders are unaffected.
 

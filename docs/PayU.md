@@ -10,7 +10,7 @@
 
 ## Environments
 
-The hosted preview defaults to simulation. The static files alone cannot run checkout. Use the standalone HTTPS Worker and D1 for PayU. Apply all migrations through [0008_fulfillment.sql](../drizzle/0008_fulfillment.sql) before enabling the Worker. Local SQLite applies migrations automatically.
+The hosted preview defaults to simulation. The static files alone cannot run checkout. Use the standalone HTTPS Worker and D1 for PayU. Apply all migrations through [0009_automation.sql](../drizzle/0009_automation.sql) before enabling the Worker. Local SQLite applies migrations automatically.
 
 | Setting | Preview | PayU sandbox | Live |
 | --- | --- | --- | --- |
@@ -37,7 +37,7 @@ Keep each environment in a separate database with the relevant merchant account.
 - The server generates the SHA-512 payment request and validates the return hash. It calls PayU Verify Payment independently. A matching successful capture is required. Auth-only, missing or unavailable confirmations remain pending. Mismatches and late captures on previous attempts block fulfilment for review.
 - The Worker schedule checks up to five pending attempts per invocation, from two minutes after creation through 24 hours, with ten minutes between scheduled checks. The owner can also use **Verify with PayU** on failed or pending orders. No check initiates another charge.
 - Only a confirmed failure allows a retry, with up to four attempts per order. Never request a new payment for a pending or disputed charge. For **Review**, compare the merchant transaction ID, order reference, amount and PayU ID against the provider dashboard. Investigate with PayU before any manual correction. Refunds, settlement and chargebacks are handled separately through the merchant account. There is no manual paid override.
-- A paid order moves to **Ready**. Owner actions and payment attempts are retained. An order is protected against CRM deletion. Service delivery remains manual. A payment does not reserve a name and a domain availability check can change before registration. Hold the order and agree on an alternative or refund if fulfilment becomes impossible.
+- A paid order moves to **Ready**. Owner actions and payment attempts are retained. An order is protected against CRM deletion. Check [automatic fulfilment](Fulfillment.md) before taking over an order. A payment does not reserve a name and a domain availability check can change before registration. Hold the order and agree on an alternative or refund if fulfilment becomes impossible.
 
 ## Test coverage
 

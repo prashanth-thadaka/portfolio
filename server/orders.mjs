@@ -27,7 +27,7 @@ async function startOrder(request,env,q,now,data,ticketHash) {
   const host=cart?.registration?.domain || data.hostingDomain || ''
   if(host && (typeof host!=='string'||parseDomain(host).name!==host||host.startsWith('xn--')||
      data.hostingDomain && data.hostingDomain!==host))return fail('Check your hosting domain.')
-  const fingerprint=await digest(JSON.stringify([channel,name,addr,phone,cart,context,data.summary,...(data.hostingDomain?[host]:[])]))
+  const fingerprint=await digest(JSON.stringify([channel,name,addr,phone,cart,context,data.summary,...(data.hostingDomain?[host]:[]),...(data.registrationApproval?[data.registrationApproval]:[])]))
   const id='O-'+ticketHash.slice(0,12).toUpperCase()
   const existing=await lastOrder(q,id)
   if (existing) {
@@ -61,6 +61,15 @@ async function startOrder(request,env,q,now,data,ticketHash) {
     const r=cart.registration
     statements.push(q(`INSERT INTO domain_registrations(lead,domain,years,price,renewal,channel,updated)
       VALUES(?,?,?,?,?,?,?)`,id,r.domain,r.years,r.price,r.renewal,r.channel,now))
+  }
+  if(data.registrationApproval){
+    const r=snapshot.registration
+    const profile=r&&await checkoutContact(request,env,q,now,r)
+    if(!profile||profile.email!==addr||data.registrationApproval.approved!==true||
+        data.registrationApproval.proof!==profile.proof)
+      return fail('Sign in and review the current registrant and checkout email again.',409)
+    statements.push(q(`INSERT INTO registration_jobs(id,channel,proof,consent_at,updated)
+      VALUES(?,?,?,?,?)`,id,channel,profile.proof,now,now))
   }
   try {await env.DB.batch(statements)}
   catch {
@@ -141,10 +150,13 @@ async function manageOrder(data,env,q,now,before,hosted) {
   const [updated]=await env.DB.batch([
     q(`UPDATE shop_orders SET fulfillment=?,revision=revision+1,updated=?
       WHERE id=? AND payment='Paid' AND revision=?
+      AND NOT EXISTS(SELECT 1 FROM registration_jobs WHERE id=shop_orders.id AND state IN ('Checking','Verifying'))
       AND NOT EXISTS(SELECT 1 FROM service_jobs WHERE id=? AND state IN ('Checking','Verifying'))`,
       data.action,now,id,o.revision,id),
     q(`INSERT OR IGNORE INTO order_updates(lead,revision,status,created)
        SELECT id,revision,fulfillment,updated FROM shop_orders WHERE id=? AND revision=?`,id,o.revision+1),
+    q(`UPDATE registration_jobs SET state='Manual',note='Owner managing registration.',updated=?
+       WHERE id=? AND state IN ('Queued','Review') AND EXISTS(SELECT 1 FROM shop_orders WHERE id=? AND fulfillment<>'Ready')`,now,id,id),
     q(`UPDATE service_jobs SET state='Manual',note='Owner managing fulfilment.',updated=?
        WHERE id=? AND state IN ('Queued','Review') AND EXISTS(SELECT 1 FROM shop_orders WHERE id=? AND fulfillment<>'Ready')`,now,id,id)
   ])

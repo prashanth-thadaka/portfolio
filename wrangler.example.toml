@@ -29,3 +29,7 @@ WA_RENEWAL_APPROVED = "false"
 SERVICE_AUTOMATION = "off"
 RC_TEST_RENEW = "false"
 RC_LIVE_RENEW = "false"
+
+# Automatic registration also requires the matching REGISTER flag and verified contacts.
+RC_TEST_AUTO_REGISTER = "false"
+RC_LIVE_AUTO_REGISTER = "false"

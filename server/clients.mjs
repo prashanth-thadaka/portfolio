@@ -62,8 +62,10 @@ function clientServices(row,cart,records) {
 }
 const clientSelect=`SELECT o.id,o.cart,o.total,o.channel,o.payment,o.fulfillment,i.name,i.email,i.consent_at created,
     d.state domain_state,
+    (SELECT json_object('kind','registration','host',d.domain,'state',j.state,'note',j.note,'updated',j.updated,
+      'renewal',j.completed_date) FROM registration_jobs j WHERE j.id=o.id) registration_job,
     (SELECT json_object('kind',j.kind,'host',j.host,'state',j.state,'note',j.note,'updated',j.updated,
-      'challenge',CASE WHEN j.state IN ('Queued','Checking') AND j.channel<>'preview' THEN j.challenge END,
+      'extension',j.id<>j.source,'challenge',CASE WHEN j.state IN ('Queued','Checking') AND j.channel<>'preview' THEN j.challenge END,
       'username',CASE WHEN j.state='Completed' THEN j.username END,'renewal',j.completed_date)
       FROM service_jobs j WHERE j.id=o.id) setup,
     (SELECT json_group_array(json_object('id',b.id,'kind',b.kind,'hostname',b.hostname,'term',b.term,
@@ -81,7 +83,7 @@ const clientSelect=`SELECT o.id,o.cart,o.total,o.channel,o.payment,o.fulfillment
 function clientRecord(row){
   const cart=JSON.parse(row.cart)
   const services=clientServices(row,cart,JSON.parse(row.services))
-  return {services,setup:row.setup?JSON.parse(row.setup):null,requests:JSON.parse(row.requests).sort((a,b)=>b.created-a.created)}
+  return {services,registrationJob:row.registration_job?JSON.parse(row.registration_job):null,setup:row.setup?JSON.parse(row.setup):null,requests:JSON.parse(row.requests).sort((a,b)=>b.created-a.created)}
 }
 async function clientOrders(q,channel,account,proof) {
   const {results}=await q(clientSelect.replace('FROM shop_orders o',`,

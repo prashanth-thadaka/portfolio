@@ -27,7 +27,8 @@ async function rcCall(config,action,fields) {
   const params=new URLSearchParams({'auth-userid':config.user,'api-key':config.secret,...fields})
   if (action==='details') params.append('options','StatusDetails')
   if (action==='register') for (const server of config.ns) params.append('ns',server)
-  const url='https://'+host+'/api/domains/'+action+'.json'
+  const path=action==='customer'?'customers/details':action==='contacts'?'contacts/search':'domains/'+action
+  const url='https://'+host+'/api/'+path+'.json'
   const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),check?7000:20000)
   try {
     const response=await fetch(read?url+'?'+params:url,{
@@ -78,6 +79,14 @@ async function currentDomain(config,item) {
   return result?.status==='available' && result.price===item.price && result.renewal===item.renewal
 }
 
+function sendRegistration(config,r,customer,contact){
+  return rcCall(config,'register',{
+    'domain-name':r.domain,years:String(r.years),'customer-id':customer,
+    'reg-contact-id':contact,'admin-contact-id':contact,'tech-contact-id':contact,'billing-contact-id':contact,
+    'invoice-option':'NoInvoice','auto-renew':'false'
+  })
+}
+
 // Explicit owner confirmation only. Once claimed, even an ambiguous network failure
 // stays locked for reconciliation, so a retry can never place another paid order.
 async function registerDomain(env,q,now,before,data,hosted) {
@@ -96,6 +105,8 @@ async function registerDomain(env,q,now,before,data,hosted) {
   const customerHash=preview?null:await digest(id+'|'+data.customer)
   const claim=await q(`UPDATE OR IGNORE domain_registrations SET state='Processing',updated=?,customer_hash=?
     WHERE lead=? AND state='Requested' AND channel=? AND domain=?
+    AND NOT EXISTS(SELECT 1 FROM registration_jobs WHERE id=domain_registrations.lead
+      AND (state NOT IN ('Review','Manual') OR submitted IS NOT NULL))
     AND EXISTS(SELECT 1 FROM inquiries WHERE id=? AND mode=?)
     AND NOT EXISTS(SELECT 1 FROM shop_orders WHERE id=domain_registrations.lead AND payment!='Paid')
     AND (SELECT COALESCE(MAX(revision),0) FROM crm_sales WHERE lead=?)=?`,
@@ -103,12 +114,7 @@ async function registerDomain(env,q,now,before,data,hosted) {
   if (!claim.meta.changes) return fail('Already submitted or lead changed. Refresh and review.',409)
   let state='Simulated', order=''
   if (!preview) {
-    const response=await rcCall(config,'register',{
-      'domain-name':r.domain,years:String(r.years),'customer-id':data.customer,
-      'reg-contact-id':data.contact,'admin-contact-id':data.contact,
-      'tech-contact-id':data.contact,'billing-contact-id':data.contact,
-      'invoice-option':'NoInvoice','auto-renew':'false'
-    })
+    const response=await sendRegistration(config,r,data.customer,data.contact)
     state='Review'
     if (rcId(String(response?.entityid)) && typeof response.description==='string' &&
         response.description.toLowerCase()===r.domain && response.status!=='ERROR') {
@@ -119,6 +125,7 @@ async function registerDomain(env,q,now,before,data,hosted) {
   }
   await q("UPDATE domain_registrations SET state=?,order_id=?,updated=? WHERE lead=? AND state='Processing'",
     state,order,Date.now(),id).run()
+  await manualRegistrationNote(q,id)
   return reply({state,order})
 }
 
@@ -137,6 +144,7 @@ async function verifyDomain(env,q,now,{id,registration:r},data,hosted) {
       await digest(id+'|'+result.customerid)!==row.customer_hash)
     return fail('Could not verify an active order for this domain and customer. Review the provider panel.',409)
   const saved=await q(`UPDATE domain_registrations SET state='Registered',order_id=?,updated=?
-    WHERE lead=? AND state=? AND customer_hash=?`,data.order,now,id,r.state,row.customer_hash).run()
+    WHERE lead=? AND state=? AND customer_hash=? AND NOT EXISTS(SELECT 1 FROM registration_jobs WHERE id=domain_registrations.lead AND state='Verifying')`,data.order,now,id,r.state,row.customer_hash).run()
+  if(saved.meta.changes)await manualRegistrationNote(q,id)
   return saved.meta.changes ? reply({state:'Registered',order:data.order}) : fail('Registration changed. Refresh and review.',409)
 }

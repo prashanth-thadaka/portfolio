@@ -7,9 +7,9 @@ function hostingJob(env,q,id,channel,cart,host,now){
     VALUES(?,?,'hosting',?,?,?,?,?)`,id,id,host,channel,cart.registration?null:key(16),'vh'+key(6),now)]
 }
 function extensionJob(env,q,b,order,kind,now){
-  if(!enabledFor(env,order.channel)||kind!=='domain')return []
+  if(!enabledFor(env,order.channel)||!['domain','hosting'].includes(kind))return []
   return [q(`INSERT INTO service_jobs(id,source,kind,host,channel,updated)
-    VALUES(?,?,'domain',?,?,?)`,b.id,order.id,b.hostname,order.channel,now)]
+    VALUES(?,?,?,?,?,?)`,b.id,order.id,kind,b.hostname,order.channel,now)]
 }
 function whmSettings(env,channel,item){
   if(channel==='preview')return {plan:'Simulated hosting',owner:'preview'}

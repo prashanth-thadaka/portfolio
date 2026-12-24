@@ -1,7 +1,7 @@
 // Isolated browser fixture. Never mix sample customers with the site's API or payment sessions.
 if(new URLSearchParams(location.search).get('demo')==='1' || location.protocol==='file:'){
   demo=true
-  const fixtureKey='vee.dashboard.demo.v36'
+  const fixtureKey='vee.dashboard.demo.v37'
   const example=(ref,ago,total,payment,fulfillment,lines,services)=>{
     const created=Date.now()-ago*86400000, id='O-'+ref
     const paid=payment==='Paid'
@@ -21,6 +21,10 @@ if(new URLSearchParams(location.search).get('demo')==='1' || location.protocol==
     example('EB24169F1224',359,59900,'Paid','Completed',['paperlane.in · 1 year · ₹599'],
       [['domain','paperlane.in','paperlane.in','1 year',6]])]
   records[0].setup={kind:'hosting',host:'studio-example.in',state:'Awaiting payment',note:'Domain ownership verified for this example.'}
+  const registration=example('1FAAA37370BC',1,99900,'Pending','Awaiting payment',['orchard-demo.com · 1 year · ₹999'],[])
+  registration.registrationJob={kind:'registration',host:'orchard-demo.com',contact:registration.name+' · '+registration.email,state:'Awaiting payment',
+    note:'Review the sample contact before registration.'}
+  records.push(registration)
   for(const o of records)for(const s of o.services){
     s.phoneHint='0142'
     if(s.renewal>dateKey(Date.now()+60*86400000))continue
@@ -38,6 +42,20 @@ if(new URLSearchParams(location.search).get('demo')==='1' || location.protocol==
     if(op==='client-dashboard')return fixture
     const order=fixture.orders.find(o=>o.id===data.id)
     const service=order?.services.find(s=>s.kind===data.kind)
+    if(op==='demo-register'&&data.approved&&order.registrationJob?.state==='Awaiting payment'){
+      const now=Date.now(),next=new Date(dateKey(now))
+      next.setUTCFullYear(next.getUTCFullYear()+1)
+      if(next.getUTCDate()===1&&new Date(dateKey(now)).getUTCDate()===29)next.setUTCDate(0)
+      const renewal=dateKey(next.getTime()),hostname=order.registrationJob.host
+      order.payment=order.attempts[0].state='Paid'
+      order.attempts[0].checked=now
+      order.invoice={number:'INV-'+order.id.slice(2),issued:now}
+      order.fulfillment='Completed'
+      Object.assign(order.registrationJob,{state:'Completed',renewal,
+        note:'Simulated PayU capture, availability check and ResellerClub registration.'})
+      order.services.push({kind:'domain',label:hostname,hostname,term:'1 year',state:'Active',notice:30,renewal,
+        actions:['Renew domain','Change nameservers','Domain support']})
+    }
     if(op==='demo-host'&&order.setup?.state==='Awaiting payment'){
       const now=Date.now(), next=new Date(dateKey(now))
       const day=next.getUTCDate()
@@ -74,15 +92,16 @@ if(new URLSearchParams(location.search).get('demo')==='1' || location.protocol==
       purchase.fulfillment=bill.payment==='Paid'?'Ready':'Awaiting payment'
       if(bill.payment==='Paid'){
         purchase.invoice={number:bill.id,issued:Date.now()}
-        if(service.kind==='domain'){
-          const next=new Date(bill.due)
-          next.setUTCFullYear(next.getUTCFullYear()+1)
-          service.renewal=dateKey(next.getTime())
-          purchase.fulfillment='Completed'
-          purchase.setup={kind:'domain',state:'Completed',host:service.hostname,renewal:service.renewal,
-            note:'Simulated PayU capture and ResellerClub expiry confirmation.'}
-          delete service.bill
-        }
+        const next=new Date(bill.due)
+        const month=next.getUTCMonth()
+        next.setUTCFullYear(next.getUTCFullYear()+1)
+        if(next.getUTCMonth()!==month)next.setUTCDate(0)
+        service.renewal=dateKey(next.getTime())
+        purchase.fulfillment='Completed'
+        purchase.setup={kind:service.kind,extension:true,state:'Completed',host:service.hostname,renewal:service.renewal,
+          note:service.kind==='hosting'?'Simulated PayU capture and WHM account check. Existing subscription extended.':
+            'Simulated PayU capture and ResellerClub expiry confirmation.'}
+        delete service.bill
       }
       return save({payment:bill.payment})
     }

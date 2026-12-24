@@ -796,7 +796,7 @@ async function orderDeskJourney(){
 async function clientJourney(){
   for(const width of [320,375,768,1080,1440]){
     frame.width=width
-    sessionStorage.removeItem('vee.dashboard.demo.v36')
+    sessionStorage.removeItem('vee.dashboard.demo.v37')
     await new Promise(resolve=>{frame.onload=resolve;frame.src='client-dashboard/?demo=1&renewals=1'})
     const d=frame.contentDocument, get=s=>d.querySelector(s)
     const until=async fn=>{
@@ -811,7 +811,21 @@ async function clientJourney(){
       get('.salesNav [data-tab="'+tab+'"]').click()
       if(d.documentElement.scrollWidth>width+1)throw Error('Page overflow '+width+' '+tab)
       if(tab==='Overview'){
-        get('.salesBox button[data-view="order"]').click()
+        get('[data-example=register]').click()
+        get('#demoRegistration input').checked=true
+        get('#demoRegistration').requestSubmit()
+        await until(()=>get('#salesForm')?.textContent.includes('New expiry'))
+        if(get('#demoRegistration')||!get('[data-do=invoice]'))throw Error('Registration incomplete')
+        get('#salesClose').click()
+        get('[data-example=extend]').click()
+        get('#renewPay input').checked=true
+        get('#renewPay').requestSubmit()
+        await until(()=>get('[data-do=Paid]'))
+        get('[data-do=Paid]').click()
+        await until(()=>get('#salesForm')?.textContent.includes('Existing subscription extended'))
+        if(get('#renewPay'))throw Error('Hosting renewal offered twice')
+        get('#salesClose').click()
+        get('[data-example=setup]').click()
         get('[data-do=demoHost]').click()
         await until(()=>get('#salesForm')?.textContent.includes('vhdemo01'))
         get('#salesClose').click()
