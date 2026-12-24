@@ -840,6 +840,21 @@ async function clientJourney(){
       throw Error(width+' client UI failed '+get('#portalContent').textContent.slice(-230))
     }
     await until(()=>get('#salesDesk'))
+    get('.salesNav [data-tab="Setup"]').click()
+    if(!get('.vhSetup')||d.documentElement.scrollWidth>width+1)throw Error('Setup overflow '+width)
+    get('[data-assist="Website migration"]').click()
+    if(get('#serviceRequest select').value!=='Website migration')throw Error('Wrong service request')
+    get('#salesClose').click()
+    for(const [task,value] of [['check',''],['site','WordPress'],['email','Configured'],['launch','true']]){
+      const action=get('[data-step="'+task+'"][data-value="'+value+'"]')
+      if(!action)throw Error('Missing setup action '+task)
+      action.click()
+      await until(()=>!action.isConnected)
+      if(d.documentElement.scrollWidth>width+1)throw Error('Setup overflow '+width+' '+task)
+    }
+    if(get('.vhMeter progress').value!==7)throw Error('Hosting setup incomplete')
+    get('.vhSite[aria-pressed=false]').click()
+    if(get('.vhMeter progress').max!==4||get('[data-step=site]'))throw Error('Domain setup mixed with hosting')
     for(const tab of ['Overview','Orders','Hosting','Domains','Invoices','Payments','Renewals']){
       get('.salesNav [data-tab="'+tab+'"]').click()
       if(d.documentElement.scrollWidth>width+1)throw Error('Page overflow '+width+' '+tab)

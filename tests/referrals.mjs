@@ -1082,9 +1082,19 @@ const whmEnv={SERVICE_AUTOMATION:'sandbox',WHM_TEST_ORIGIN:'https://panel.exampl
 test('WHM setup requires capture and DNS proof, reconciles ambiguous creation once, and keeps secrets out of the portal',async t=>{
   let now=Date.parse('2027-01-31T05:00Z')
   t.mock.method(Date,'now',()=>now)
-  let dns='unrelated',account,ready=false
+  let dns='unrelated',account,ready=false,changed=false
   const sends=[]
   const external=async(url,options)=>{
+    if(url.includes('name=blue-oak.co.in&type=A')){
+      const ip=changed&&url.includes('cloudflare')?'192.0.2.2':'192.0.2.1'
+      return Response.json({Status:0,Answer:[{name:'blue-oak.co.in.',type:1,data:ip}]})
+    }
+    if(url.includes('/uapi_cpanel?')){
+      const params=Object.fromEntries(new URLSearchParams(options.body))
+      const certificate={domains:['blue-oak.co.in'],is_self_signed:0,not_before:now/1000-86400,not_after:now/1000+(changed?-1:86400)}
+      if(params['cpanel.user']!==account.user||params['cpanel.module']!=='SSL'||params['cpanel.function']!=='installed_hosts')throw Error('Unexpected UAPI request')
+      return Response.json({metadata:{result:1},data:{uapi:{status:1,data:[{servername:'blue-oak.co.in',certificate}]}}})
+    }
     if(url.startsWith('https://dns.google/'))return Response.json({Status:0,Answer:[
       {name:'_veehoster.blue-oak.co.in.',type:16,data:'"'+dns+'"'}]})
     const params=Object.fromEntries(new URLSearchParams(options.body))
@@ -1134,6 +1144,23 @@ test('WHM setup requires capture and DNS proof, reconciles ambiguous creation on
   const crm=await f.owner.call('crm')
   assert.equal(crm.rows[0].order.client.setup.username,account.user)
   assert.ok(!JSON.stringify([result,crm]).includes(sends[0].params.password))
+  assert.equal(sends.filter(x=>x.url.includes('createacct')).length,1)
+  assert.equal(result.services[0].progress,undefined)
+  const check={id:f.order.id,kind:'hosting',hostname:input.hostingDomain,task:'check',version:0}
+  await f.visitor.call('client-setup',{...check,ticket:input.ticket},403)
+  const {code}=await f.owner.call('crm-client-access',{id:f.order.id,revision:0,confirm:input.email})
+  await f.visitor.call('client-activate',{email:input.email,code,password:crypto.randomUUID()})
+  Object.assign(f.env,{CLIENT_SSL_CHECK:'true',CLIENT_HOSTING_IPV4:'192.0.2.1'})
+  await f.visitor.call('client-setup',check)
+  const progress=async()=>(await view()).services[0].progress
+  assert.equal((await progress()).dns,'Matched')
+  assert.equal((await progress()).ssl,'Installed')
+  changed=true
+  now+=61000
+  await f.visitor.call('client-setup',{...check,version:1})
+  assert.equal((await progress()).dns,'Updating')
+  assert.equal((await progress()).ssl,'Invalid')
+  assert.equal((await f.owner.call('crm')).rows[0].order.client.services[0].progress.ssl,'Invalid')
   assert.equal(sends.filter(x=>x.url.includes('createacct')).length,1)
 })
 test('failed payment, invalid domain, missing provider credentials and manual takeover prevent setup',async t=>{

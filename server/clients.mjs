@@ -1,5 +1,5 @@
 // Client sessions never confer partner or CRM rights. An order ticket cannot unlock an email account.
-const serviceActions={hosting:['Renew hosting','Change plan','Hosting support'],domain:['Renew domain','Change nameservers','Domain support']}
+const serviceActions={hosting:['Renew hosting','Change plan','Hosting support','Website migration','WordPress assistance','Business email setup','SSL assistance','DNS assistance'],domain:['Renew domain','Change nameservers','Domain support']}
 function clientChannel(env){
   const mode=env.PAYU_MODE||'preview'
   return (env.HUB_LIVE==='true'?mode==='live':['preview','sandbox'].includes(mode))?mode:null
@@ -65,7 +65,7 @@ function clientServices(row,cart,records) {
     const recent=bills.filter(b=>b.kind===kind&&b.hostname===stored?.hostname&&b.id!==bill?.id)
       .flatMap(b=>(typeof b.alerts==='string'?JSON.parse(b.alerts):b.alerts).map(a=>({...a,bill:b.id})))
       .sort((a,b)=>b.updated-a.updated).slice(0,8)
-    services.push({recent,billing:!!stored?.billing,kind,label,term,state,renewal,eligible,bill,email:!!stored?.email,whatsapp:!!stored?.whatsapp,
+    services.push({progress:stored?.progress?JSON.parse(stored.progress):{},setupVersion:stored?.setupVersion||0,recent,billing:!!stored?.billing,kind,label,term,state,renewal,eligible,bill,email:!!stored?.email,whatsapp:!!stored?.whatsapp,
       phoneHint:stored?.hint||'',notice:stored?.notice??30,revision:stored?.revision||0,
       hostname:domain?label:stored?.hostname||'',actions:serviceActions[kind]})
   }
@@ -87,8 +87,9 @@ const clientSelect=`SELECT o.id,o.cart,o.total,o.channel,o.payment,o.fulfillment
           FROM invoice_alerts a WHERE a.bill=b.id)))
       FROM renewal_bills b LEFT JOIN shop_orders p ON p.id=b.id LEFT JOIN hosting_access ha ON ha.bill=b.id WHERE b.lead=o.id) bills,
     (SELECT json_group_array(json_object('kind',s.kind,'hostname',s.hostname,'renewal',s.renewal,'notice',s.notice,'revision',s.revision,
-      'billing',s.billing_at,'email',s.email_at,'whatsapp',s.whatsapp_at,'hint',substr(s.verified_phone,-4)))
-      FROM client_services s WHERE s.lead=o.id) AS services,
+      'progress',w.progress,'setupVersion',w.revision,'billing',s.billing_at,'email',s.email_at,'whatsapp',s.whatsapp_at,'hint',substr(s.verified_phone,-4)))
+      FROM client_services s LEFT JOIN service_setup w ON w.lead=s.lead AND w.kind=s.kind AND w.hostname=s.hostname
+      WHERE s.lead=o.id) AS services,
     (SELECT json_group_array(json_object('id',r.id,'kind',r.kind,'action',r.action,'details',r.details,'created',r.created,
       'state',r.state,'response',r.response,'closed',r.closed)) FROM client_requests r WHERE r.lead=o.id) AS requests
   FROM shop_orders o JOIN inquiries i ON o.id=i.id LEFT JOIN domain_registrations d ON d.lead=o.id`
@@ -143,6 +144,8 @@ async function clientApi(op,request,env,q,now,data){
   if(!account)for(const order of orders){
     order.requests=[]
     for(const s of order.services){
+      delete s.progress
+      delete s.setupVersion
       delete s.bill
       delete s.billing
       delete s.recent
@@ -155,7 +158,7 @@ async function clientApi(op,request,env,q,now,data){
     if(order.setup)delete order.setup.username
     for(const a of order.attempts)delete a.provider
   }
-  if(op==='client-dashboard')return reply({orders,channel,...account?{profile:await profileFor(q,account)}:{},limited:!account,panel:account?panelOrigin(env):''})
+  if(op==='client-dashboard')return reply({orders,channel,...account?{profile:await profileFor(q,account),targets:setupTargets(env,channel)}:{},limited:!account,panel:account?panelOrigin(env):''})
   if(!account)return fail('Sign in to manage your services.',403)
   const order=orders.find(o=>o.id===data.id)
   if(!order)return fail('Order unavailable.',404)
@@ -168,6 +171,7 @@ async function clientApi(op,request,env,q,now,data){
   }
   const service=order.services.find(s=>s.kind===data.kind)
   if(!service || order.payment!=='Paid')return fail('Choose a paid service.',409)
+  if(op==='client-setup')return saveSetup(request,env,q,now,order,service,data)
   if(op==='client-renew')return payRenewal(request,env,q,now,data,order,service)
   if(op==='client-reminder'){
     if(!service.renewal&&data.billing===true)return fail('Confirm the service before enabling billing updates.')

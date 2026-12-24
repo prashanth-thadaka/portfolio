@@ -1,4 +1,10 @@
-# Veehoster Studio v42
+# Veehoster Studio v43
+
+## Customer onboarding and service management
+
+Open **Client Dashboard → Setup** to resume a hosting or domain checklist, check DNS and SSL, or request help. The [v43 setup guide](docs/Customer-Onboarding.md) covers provider settings, the client walkthrough and CRM follow-up. Apply pending migrations through `0014_service_setup.sql` before updating the Worker.
+
+Continue routine changes on `veehoster-development`. Record each version in the commit message and tag approved releases. Use a temporary branch when a change needs separate review or parallel work. The original static site remains on `veehoster-website`.
 
 ## Production Foundation and Unified Checkout
 
@@ -9,7 +15,7 @@ See the [v42 release guide](docs/Production-Foundation.md) for verified client r
 
 The private review build provides five sample workspaces at `/partners/dashboard/?demo=workspace`. Use the assigned login, then sign out to switch roles. Sessions expire after one hour. Owner links the CRM, orders and billing views. The dedicated CRM and Billing logins open their respective views. Partner and Client use separate sample records. Dashboard simulations do not contact customers or move money.
 
-Apply all migrations through `drizzle/0012_demo_sessions.sql`. Only on the private preview Worker, configure `VH_DEMO_USERS` as a secret JSON object keyed by lowercase login ID. Each value contains `role` (Owner, CRM, Billing, Client or Partner), a unique random `salt` string and `hash` (32 bytes in lowercase hex from PBKDF2-HMAC-SHA256, 100000 iterations, UTF-8 password and salt). Use unique random passwords. Clear demo_sessions when rotating credentials. Leave this variable unset on production. The review login is disabled with live intake or non-preview payment mode. Production CRM and billing still require owner authorization.
+Apply all migrations through `drizzle/0014_service_setup.sql`. Only on the private preview Worker, configure `VH_DEMO_USERS` as a secret JSON object keyed by lowercase login ID. Each value contains `role` (Owner, CRM, Billing, Client or Partner), a unique random `salt` string and `hash` (32 bytes in lowercase hex from PBKDF2-HMAC-SHA256, 100000 iterations, UTF-8 password and salt). Use unique random passwords. Clear demo_sessions when rotating credentials. Leave this variable unset on production. The review login is disabled with live intake or non-preview payment mode. Production CRM and billing still require owner authorization.
 
 Enquiry forms now submit directly with consent. They show a reference for tracking and never open an email or WhatsApp draft. Existing opt-in reminder settings and support links remain separate.
 

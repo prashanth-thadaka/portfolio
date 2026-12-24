@@ -2,7 +2,7 @@ import { createServer } from 'node:http'
 import { database } from './db.mjs'
 import app from '../dist/server/index.js'
 const env = { VH_DEMO_USERS: process.env.VH_DEMO_USERS, CLIENT_CPANEL_ORIGIN: process.env.CLIENT_CPANEL_ORIGIN, DB: database('test.sqlite'), HUB_LIVE: process.env.HUB_LIVE, OWNER_PARTNER_ID: process.env.OWNER_PARTNER_ID }
-for (const name of ['RC_TEST_USER_ID','RC_TEST_API_KEY','RC_TEST_NAMESERVERS','RC_TEST_REGISTER'])
+for (const name of ['CLIENT_NAMESERVERS','CLIENT_HOSTING_IPV4','RC_TEST_USER_ID','RC_TEST_API_KEY','RC_TEST_NAMESERVERS','RC_TEST_REGISTER'])
   env[name]=process.env[name]
 if (process.env.RC_MODE==='sandbox') env.RC_MODE='sandbox'
 if(process.env.PAYU_MODE==='sandbox'){

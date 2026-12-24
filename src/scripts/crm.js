@@ -122,6 +122,10 @@ function salesDesk(snapshot, request, current) {
             ${dueText(r)||(!salesOpen(r)?esc(r.reason||'Converted'):'')}</button>`).join('')||blank('No leads')}</section>`
       }).join('')}</div>`:`<section class="salesBox">${visible.map(r=>leadRow(r)).join('')||blank('No leads in this selection.')}</section>`}`
   }
+  function setupSummary(r,s){
+    const state=setupState(r.order,s,Date.now())
+    return `<p>Client setup · ${state.count} of ${state.total} · ${esc(state.steps.find(t=>!t[2])?.[1]||'Complete')}</p>`
+  }
   function clientPanel(r){
     const client=r.order?.client
     if(!client)return ''
@@ -133,6 +137,7 @@ function salesDesk(snapshot, request, current) {
       ${client.services.filter(s=>s.eligible).map(s=>`<h3>${esc(s.label)}</h3>
         <div class="fields"><label>Hostname<input id="rcHost${s.kind}" maxlength="253" value="${esc(s.hostname)}" ${s.kind==='domain'?'readonly':''}></label>
         <label>Confirmed renewal date<input id="rcDate${s.kind}" type="date" value="${esc(s.renewal)}"></label></div>
+        ${r.order.payment==='Paid'&&s.progress?setupSummary(r,s):''}
         ${s.bill?`<p>Renewal ${esc(s.bill.id)} · ${cash(s.bill.total)} · ${esc(s.bill.payment)}</p>
         ${s.bill.access?`<p>Hosting · ${esc(s.state)}${s.bill.access==='Scheduled'&&s.bill.payment!=='Paid'?' · Suspension scheduled for '+day(s.bill.suspendOn):''}
           ${s.bill.suspendedAt?' · Suspended '+localTime(s.bill.suspendedAt):''}${s.bill.accessNote?' · '+esc(s.bill.accessNote):''}</p>

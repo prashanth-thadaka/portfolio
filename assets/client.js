@@ -11,7 +11,47 @@
   let demo=false,sampleApi,account,tab='Overview',ticket='',busy=false
   const landing=new URLSearchParams(location.search).get('renewals')==='1'?'Renewals':'Overview'
   tab=landing
-  const reviewBuild=true
+  // Shared by the Worker, client dashboard and isolated sample workspace.
+// Manual acknowledgements never grant access or authorise provider changes.
+function setupState(order,service,now){
+  const p=service.progress||{}, hosting=service.kind==='hosting'
+  const paid=order.payment==='Paid'
+  const active=paid&&service.state==='Active'&&!!service.hostname&&
+    service.renewal>=new Date(now+19800000).toISOString().slice(0,10)&&order.fulfillment!=='On hold'
+  const fresh=!!p.checked&&now-p.checked<86400000
+  const dns=!!(p.dnsManual||p.dns==='Matched'&&(fresh||p.launched))
+  const ssl=!!(p.sslManual||p.expires>now&&(fresh||p.launched))
+  const site=['WordPress','Uploaded','Migrated'].includes(p.site)
+  const email=['Configured','External','Skipped'].includes(p.email)
+  const ready=active&&dns&&(!hosting||ssl&&site&&email)
+  const steps=[
+    ['payment','Payment verified',paid],
+    ['active',hosting?'Hosting account active':'Domain registered',active],
+    ['dns',hosting?'Connect your domain':'Check nameservers',active&&dns],
+    ...hosting?[
+      ['ssl','Check your SSL certificate',active&&ssl],
+      ['site','Set up your website',active&&site],
+      ['email','Set up business email',active&&email]
+    ]:[],
+    ['launch',hosting?'Review and launch':'Finish domain setup',ready&&!!p.launched]
+  ]
+  const count=steps.filter(s=>s[2]).length
+  return {steps,count,total:steps.length,next:steps.find(s=>!s[2])?.[0],ready,active,hosting,fresh}
+}
+function setupChange(o,s,task,value,now){
+  const state=setupState(o,s,now),p={...s.progress}
+  if(!state.active)return null
+  if(task==='launch'&&value===true&&state.ready)return {...p,launched:now}
+  if(task==='launch'&&value===false)return {...p,launched:0}
+  if(task==='site'&&state.hosting&&['WordPress','Uploaded','Migrated',''].includes(value))p.site=value
+  else if(task==='email'&&state.hosting&&['Configured','Skipped','External',''].includes(value))p.email=value
+  else if(task==='dns'&&typeof value==='boolean'&&(!value||!state.fresh||p.dns!=='Mismatch'))p.dnsManual=value
+  else if(task==='ssl'&&state.hosting&&typeof value==='boolean'&&(!value||!state.fresh||p.ssl!=='Invalid'))p.sslManual=value
+  else return null
+  return {...p,launched:0}
+}
+
+const reviewBuild=true
   // Shared by the client, partner and owner portals. The sidebar uses their native routes.
   const demoRoute=typeof demoAccess==='function'&&new URLSearchParams(location.search).get('demo')==='workspace'
   const partnerPage=!!document.getElementById('portalIcons')
@@ -205,7 +245,7 @@ if(demoRoute || new URLSearchParams(location.search).get('demo')==='1' || locati
       invoice:paid?{number:'INV-'+ref,issued:created+90000}:null,
       requests:[],services:services.map(([kind,label,hostname,term,days])=>({kind,label,hostname,term,state:'Active',
         renewal:dateKey(Date.now()+days*86400000),notice:30,actions:kind==='hosting'?
-          ['Renew hosting','Change plan','Hosting support']:['Renew domain','Change nameservers','Domain support']}))}
+          ['Renew hosting','Change plan','Hosting support','Website migration','WordPress assistance','Business email setup','SSL assistance','DNS assistance']:['Renew domain','Change nameservers','Domain support']}))}
   }
   const records=[
     example('AB39014BC523',2,79900,'Pending','Awaiting payment',['Shared hosting · Scale · ₹799'],[]),
@@ -228,16 +268,29 @@ if(demoRoute || new URLSearchParams(location.search).get('demo')==='1' || locati
     if(s.kind==='hosting')Object.assign(s.bill,{access:'Scheduled',suspendOn:dateKey(Date.parse(s.renewal)+oneDayDemo(8))})
   }
   function oneDayDemo(n){return n*86400000}
-  const fixture={channel:'preview',limited:false,orders:records}
+  const fixture={targets:{ns:['ns1.example.test','ns2.example.test']},channel:'preview',limited:false,orders:records}
   try{const saved=JSON.parse(sessionStorage.getItem(fixtureKey));if(saved?.orders)fixture.orders=saved.orders}catch{}
   function save(response){
     try{sessionStorage.setItem(fixtureKey,JSON.stringify(fixture))}catch{}
     return response
   }
   sampleApi=async(op,data)=>{
-    if(op==='client-dashboard')return fixture
+    if(op==='client-dashboard'){
+      for(const o of fixture.orders)for(const s of o.services)if(s.kind==='hosting')
+        s.actions=[...new Set([...s.actions,'Website migration','WordPress assistance','Business email setup','SSL assistance','DNS assistance'])]
+      return fixture
+    }
     const order=fixture.orders.find(o=>o.id===data.id)
     const service=order?.services.find(s=>s.kind===data.kind)
+    if(op==='client-setup'&&service){
+      const now=Date.now()
+      const result=data.task==='check'?{...service.progress,checked:now,dns:'Matched',ssl:'Installed',expires:now+90*86400000,
+        google:['ns1.example.test','ns2.example.test'],cloudflare:['ns1.example.test','ns2.example.test'],type:2}:setupChange(order,service,data.task,data.value,now)
+      if(!result||!setupState(order,service,now).active)throw Error('Check your setup steps.')
+      service.progress=result
+      service.setupVersion=(service.setupVersion||0)+1
+      return save({ok:true})
+    }
     if(op==='demo-register'&&data.approved&&order.registrationJob?.state==='Awaiting payment'){
       const now=Date.now(),next=new Date(dateKey(now))
       next.setUTCFullYear(next.getUTCFullYear()+1)
@@ -265,7 +318,7 @@ if(demoRoute || new URLSearchParams(location.search).get('demo')==='1' || locati
       Object.assign(order.setup,{state:'Completed',username:'vhdemo01',renewal,
         note:'Simulated PayU capture, domain verification and WHM account creation.'})
       order.services.push({kind:'hosting',label:'Shared hosting · Scale',hostname:order.setup.host,
-        term:'monthly',state:'Active',notice:30,renewal,phoneHint:'0142',actions:['Renew hosting','Change plan','Hosting support']})
+        term:'monthly',state:'Active',notice:30,renewal,phoneHint:'0142',actions:['Renew hosting','Change plan','Hosting support','Website migration','WordPress assistance','Business email setup','SSL assistance','DNS assistance']})
     }
     function notify(event){
       if(!service.billing)return
@@ -349,6 +402,7 @@ if(demoRoute || new URLSearchParams(location.search).get('demo')==='1' || locati
   }
   function signIn(resetToken=''){
     account=null
+    setupKey=expandedTask=''
     tab=landing
     ticket=''
     root.innerHTML=`<div class="pAuth"><aside class="passPane">${document.querySelector('#clientBrand').innerHTML}
@@ -499,6 +553,142 @@ function billingInputs(container,profile={},includeContact=true){
       <p>Before tax · ${cash(p.net)} · Included tax (${p.rate/100}%) · ${cash(p.tax)} · Setup · ${cash(p.setup)}</p>`
   }
 
+  let setupKey='',expandedTask=''
+  function setups(){
+    if(!account||account.limited)return []
+    const items=[]
+    for(const o of account.orders){
+      if(o.payment!=='Paid'||!o.id.startsWith('O-'))continue
+      for(const s of o.services){
+        const state=setupState(o,s,Date.now())
+        items.push({o,s,state,key:o.id+'-'+s.kind,title:s.hostname||o.setup?.host||s.label})
+      }
+    }
+    return items.sort((a,b)=>Number(!a.state.next)-Number(!b.state.next)||Number(b.state.hosting)-Number(a.state.hosting))
+  }
+  const setupButton=(key,text)=>`<button type="button" class="link" data-setup="${esc(key)}">${esc(text)} ${ico('ArrowRight')}</button>`
+  const setupMeter=({state})=>`<div class="vhMeter"><progress aria-label="Setup progress" value="${state.count}" max="${state.total}"></progress><b>${state.count} of ${state.total}</b></div>`
+  function setupOverview(){
+    const item=setups().find(x=>x.state.next)
+    if(!item)return ''
+    const next=item.state.steps.find(t=>!t[2])
+    return `<section class="salesBox vhQuick"><div><small>${item.state.hosting?'Hosting':'Domain'} setup · ${wrap(item.title)}</small>
+      <h2>${next[0]==='active'?'Review service status':esc(next[1])}</h2></div>
+      ${setupMeter(item)}${setupButton(item.key,'Continue setup')}</section>`
+  }
+  function setupPage(){
+    const items=setups()
+    if(!items.length)return section('Service setup',`<p>Paid hosting plans and domain registrations will appear here. Check your order to review payment status.</p>
+      <div class="actions"><button class="btn outline" data-tab="Orders">View orders</button>${links[0]}</div>`)
+    const item=items.find(x=>x.key===setupKey)||items[0]
+    const {o,s,title,state,key}=item
+    setupKey=key
+    const p=s.progress||{},ns=account.targets?.ns||[],ip=account.targets?.ip
+    const sample=demo||account.channel==='preview'
+    const others=items.map(x=>`<button type="button" class="vhSite" data-setup="${esc(x.key)}" aria-pressed="${x.key===key}">
+      ${ico(x.state.hosting?'Server':'Globe')}<span>${wrap(x.title)}<small>${x.state.hosting?'Hosting':'Domain'} · ${x.state.count}/${x.state.total}</small></span></button>`).join('')
+    const save=(task,value,caption,cls='outline')=>`<button class="btn ${cls}" data-step="${task}" data-value="${value}">${esc(caption)}</button>`
+    const undo=(task)=>save(task,['site','email'].includes(task)?'':'false','Undo')
+    const details=`<button class="link" data-order="${esc(o.id)}" data-view="${s.kind}">Service details ${ico('ChevronRight')}</button>`
+    const help=action=>{
+      const pending=o.requests.find(r=>r.kind===s.kind&&r.action===action&&r.state==='Open')
+      return `<button class="link" data-assist="${esc(action)}">${ico('Headset')} ${pending?'Track '+esc(pending.id):esc(action)}</button>`
+    }
+    const panel=state.active&&state.hosting&&account.panel&&!sample?
+      `<a class="btn outline" href="${esc(account.panel)}" target="_blank" rel="noopener noreferrer">Open cPanel ${ico('ArrowUpRight')}</a>`:links[2]
+    const siteLink=!sample&&state.active&&/^[a-z0-9.-]+\.[a-z]{2,}$/.test(s.hostname)?
+      `<a class="link" href="https://${esc(s.hostname)}/" target="_blank" rel="noopener noreferrer">View website ${ico('ArrowUpRight')}</a>`:''
+    const verify=save('check','','Check now','primary')
+    const manage=`<div class="actions">${details}<button class="link" data-order="${esc(o.id)}" data-view="order">View order</button></div>`
+    const dnsTarget=state.hosting&&ip?`<p>Point the root A record to <b>${esc(ip)}</b>. Check the www record with your DNS provider.</p>`:
+      ns.length?`<p>Use these nameservers if Veehoster manages DNS.</p>${ns.map(n=>`<code>${esc(n)}</code>`).join('')}`:
+      '<p>Confirm the DNS settings with your host before editing records.</p>'
+    const checkTime=p.checked?`<small>${sample?'Simulation':'Last check'} · ${esc(new Date(p.checked).toLocaleString('en-IN'))}${state.fresh?'':' · Check again for current results'}</small>`:''
+    const records=Array.isArray(p.google)||Array.isArray(p.cloudflare)?
+      ['google','cloudflare'].map(k=>`<p>${k==='google'?'Google':'Cloudflare'} · ${p.type===1?'A':'NS'} · ${esc(p[k]?.join(', ')||'No answer')}</p>`).join(''):''
+    function body(task,done){
+      if(task==='payment')return `<p>${esc(o.id)} · ${cash(o.total)} · ${day(o.created)}</p>${manage}`
+      if(task==='active'){
+        const job=state.hosting?o.setup:o.registrationJob
+        const status=s.state==='Active'&&s.renewal<dateKey(Date.now())?'Renewal overdue':s.state
+        return `<p>${esc(s.label)} · ${esc(status)}${s.renewal?' · Renewal '+day(s.renewal):''}</p>
+          ${o.fulfillment==='On hold'?'<p>This order is on hold. Contact support before making changes.</p>':''}
+          ${job?jobView({...job,renewal:s.renewal||job.renewal}):''}${manage}${done?'':help(state.hosting?'Hosting support':'Domain support')}`
+      }
+      if(!state.active)return `<p>Review your activation and renewal status before continuing.</p>${manage}`
+      if(task==='dns')return `<p>Keep a copy of existing DNS, including MX and TXT records for email. For a migration, test the new site before switching traffic.</p>
+        ${dnsTarget}<p>${esc(p.dns||'Unchecked')}${p.dnsManual?' · Confirmed by you':''}</p>${records}${checkTime}
+        <small>${sample?'This preview uses simulated results.':'Check now sends this domain to Google and Cloudflare DNS. Results can differ while records update.'}</small>
+        <div class="actions">${verify}${p.dnsManual?undo(task):!done&&(!state.fresh||p.dns!=='Mismatch')?save(task,'true','I verified my DNS externally'):''}
+        ${help(state.hosting?'DNS assistance':'Change nameservers')}</div>`
+      if(task==='ssl')return `<p>${sample?'This preview uses simulated results.':'Check now also queries Google and Cloudflare DNS for this domain.'}</p><p>In cPanel, open SSL/TLS Status and check your domain. Use Run AutoSSL if available. Verify HTTPS in your browser before launch.</p>
+        <p>${esc(p.ssl||'Unchecked')}${p.expires?' · Certificate expires '+day(p.expires):''}${p.sslManual?' · Confirmed by you':''}</p>${checkTime}
+        <div class="actions">${verify}${siteLink}${p.sslManual?undo(task):!done&&(!state.fresh||p.ssl!=='Invalid')?save(task,'true','I verified HTTPS'):''}${help('SSL assistance')}</div>`
+      if(task==='site')return `<p>${done?'Confirmed by you · '+esc(p.site):'Choose the path that fits your site. Confirm only after testing your pages.'}</p>
+        ${done?undo(task):`<div class="vhChoices">
+          <div><b>WordPress</b><p>Open WordPress Manager in cPanel if available. Select this domain, use HTTPS and leave the directory empty for the root site. Avoid overwriting an existing installation.</p>
+          <div class="actions">${save(task,'WordPress','Installed WordPress')}${help('WordPress assistance')}</div></div>
+          <div><b>Upload files</b><p>Check the document root under Domains. Back it up, then use File Manager to upload the website and check the index page.</p>${save(task,'Uploaded','Uploaded and tested')}</div>
+          <div><b>Move an existing website</b><p>Share the current host, platform and preferred time. Keep the old hosting active until you have checked the site and mail.</p>
+          <div class="actions">${help('Website migration')}${save(task,'Migrated','Migration tested')}</div></div></div>`}`
+      if(task==='email')return `<p>${done?'Your choice · '+esc(p.email):'In cPanel, open Email Accounts and choose Create. Use Connect Devices to set up your mail app. Test sending and receiving. Keep your existing MX records if another provider handles email.'}</p>
+        <div class="actions">${done?undo(task):save(task,'Configured','Mailbox tested')+save(task,'External','Using another provider')+save(task,'Skipped','Skip for now')}${help('Business email setup')}</div>`
+      return `<p>${done?'Completed on '+day(p.launched)+'.':state.hosting?'Check the mobile layout, HTTPS, forms and links. Confirm your backups and test the live address.':'Verify the domain spelling, renewal date and DNS settings.'}
+        This records your review. It makes no changes to your website or DNS.</p>
+        <div class="actions">${siteLink}${done?save(task,'false','Reopen checklist'):state.ready?save(task,'true',state.hosting?'Confirm website is live':'Finish setup','primary'):'<small>Complete the earlier steps first.</small>'}</div>`
+    }
+    const selected=expandedTask||state.next||'launch'
+    const steps=state.steps.map(([id,label,done],i)=>`<details class="vhStep" data-task="${id}" ${selected===id?'open':''}>
+      <summary><span class="vhNumber ${done?'isDone':''}">${done?ico('Check'):i+1}</span>${esc(label)}
+        ${badge(done?'Done':id===state.next?'Next':'Pending',done?4:id===state.next?1:0)}</summary>
+      <div>${body(id,done)}</div></details>`).join('')
+    const requests=o.requests.filter(r=>r.kind===s.kind)
+    return `<div class="salesColumns vhSetup"><div class="salesBox">
+      <div class="vhHead"><small>${state.hosting?'Hosting':'Domain'} · ${esc(o.id)}</small><h2>${wrap(title)}</h2>
+      ${setupMeter(item)}</div>${steps}</div>
+      <aside><section class="salesBox"><h2>My services</h2>${others}</section>
+      <section class="salesBox"><h2>Service management</h2>${manage}
+      ${state.hosting?`<div class="actions">${panel}${help('Change plan')}</div>`:''}
+      <div class="actions">${help(state.hosting?'Hosting support':'Domain support')}</div>
+      ${requests.slice(0,4).map(r=>`<p>${esc(r.action)} · ${esc(r.state)}<small>${esc(r.response||r.id)}</small></p>`).join('')}</section></aside></div>`
+  }
+  function openSetup(key){
+    setupKey=key
+    expandedTask=''
+    tab='Setup'
+    render()
+    window.scrollTo(0,0)
+    $('.vhSetup h2')?.setAttribute('tabindex','-1')
+    $('.vhSetup h2')?.focus({preventScroll:true})
+  }
+  function setupAction(b){
+    const item=setups().find(i=>i.key===setupKey)
+    if(!item)return
+    const {o,s}=item
+    if(b.dataset.assist){
+      show(o,s.kind)
+      const select=$('#serviceRequest select')
+      if(select&&Array.from(select.options).some(opt=>opt.value===b.dataset.assist)){
+        select.value=b.dataset.assist
+        $('#serviceRequest input[name=details]').focus()
+      }else $('#salesDialog .salesHistory')?.scrollIntoView({block:'nearest'})
+      return
+    }
+    const task=b.dataset.step,raw=b.dataset.value,value=raw==='true'?true:raw==='false'?false:raw
+    run(async()=>{
+      b.disabled=true
+      $('#salesNotice').textContent=task==='check'?'Checking service settings…':'Saving…'
+      try{
+        await api('client-setup',{id:o.id,kind:s.kind,hostname:s.hostname,version:s.setupVersion||0,task,value})
+        expandedTask=task==='check'?(b.closest('details').dataset.task):''
+        await refresh(task==='check'?'Check complete. Review the results below.':'Setup progress saved.')
+        const next=$('.vhStep[open] summary')
+        next?.focus({preventScroll:true})
+        next?.scrollIntoView({block:'nearest'})
+      }catch(error){b.disabled=false;$('#salesNotice').textContent='';throw error}
+    })
+  }
+
   const wrap=value=>esc(value).replace(/([a-zA-Z0-9._@-]{13})/g,'$1<wbr>')
   const badge=(label,tone=0)=>`<span class="salesBadge tone${tone}">${esc(label)}</span>`
   const status=o=>badge(o.payment,{Paid:4,Failed:5,Pending:3}[o.payment]||0)
@@ -532,6 +722,7 @@ function billingInputs(container,profile={},includeContact=true){
     const payments=orders.flatMap(o=>o.attempts.map(a=>({o,a}))).sort((a,b)=>b.a.created-a.a.created)
     const open=orders.reduce((n,o)=>n+o.requests.filter(r=>r.state==='Open').length,0)
     const list=(rows,render,msg)=>rows.map(render).join('')||empty(msg)
+    if(tab==='Setup')return setupPage()
     if(tab==='Profile'&&account.profile)return accountSettings()
     if(tab==='Orders')return section('Order history',list(orders,orderRow,'No orders yet.'))
     if(tab==='Hosting'||tab==='Domains')return section(tab==='Hosting'?'Hosting plans':'Domain names',
@@ -560,6 +751,7 @@ function billingInputs(container,profile={},includeContact=true){
     const action=next?`<button class="btn white" data-order="${next.o.id}" data-view="${next.s.kind}">Review invoice ${ico('ArrowRight')}</button>`:links[0]
     return `<div class="salesMetrics">${metrics.map(([icon,title,n,hint])=>
       `<article><span>${ico(icon)} ${title}</span><strong>${n}</strong><small>${esc(hint)}</small></article>`).join('')}</div>
+      ${setupOverview()}
       <section class="deskSpot"><div><span>${ico('CalendarClock')} ${next?'Next renewal':'Services'}</span>
         <h2>${next?wrap(next.s.hostname):'Explore new services'}</h2>
         <p>${next?(next.s.kind==='domain'?'Domain':'Hosting')+' · '+cash(next.s.bill.total)+' · Due '+day(next.s.renewal):'Add hosting or register a domain.'}</p></div>${action}</section>
@@ -571,7 +763,8 @@ function billingInputs(container,profile={},includeContact=true){
   function render(message=''){
     const {limited,orders,channel}=account
     const name=account.profile?.name||orders[0]?.name||'Client'
-    const nav=Object.entries(account.profile?{...tabs,Profile:'Shield'}:tabs).map(([key,icon])=>
+    const menu=limited?tabs:{Overview:tabs.Overview,Setup:'CircleCheck',...tabs,...(account.profile?{Profile:'Shield'}:{})}
+    const nav=Object.entries(menu).map(([key,icon])=>
       `<button data-tab="${key}" aria-pressed="${key===tab}">${ico(icon)} ${key}</button>`).join('')
     root.innerHTML=workspace({role:limited?'Guest':'Client',name,nav,demo:demo||channel!=='live',
       title:limited?'Order overview':tab==='Overview'?'Welcome, '+name.split(' ')[0]:tab,
@@ -584,6 +777,7 @@ function billingInputs(container,profile={},includeContact=true){
     const serviceRecords=orders.flatMap(o=>o.services.map(s=>[s.hostname||s.label,s.kind+' · '+o.id,()=>show(o,s.kind)]))
     const notices=orders.flatMap(o=>o.services.filter(s=>s.bill&&s.bill.payment!=='Paid').map(s=>
       [s.hostname,'Renewal · '+day(s.renewal),()=>show(o,s.kind)]))
+    for(const item of setups())if(item.state.next)notices.push([item.title,'Continue setup',()=>openSetup(item.key)])
     bindWorkspace(notices,[...serviceRecords,...orders.map(o=>[o.id,(o.invoice?.number||'Order')+' · '+o.payment,()=>show(o,'order')])])
   }
 
@@ -721,11 +915,11 @@ function billingInputs(container,profile={},includeContact=true){
       {registrationJob:o.registrationJob}
     const requests=o.requests.filter(r=>r.kind===s.kind)
     const actions=s.actions.filter(a=>!(s.bill&&a.startsWith('Renew')&&(!due||s.bill.latePayment))&&!requests.some(r=>r.action===a&&r.state==='Open'))
-    const access=s.kind==='hosting'?(account.panel&&s.state==='Active'&&!due?
+    const access=s.kind==='hosting'?(!account.limited&&account.channel!=='preview'&&account.panel&&setupState(o,s,Date.now()).active?
       `<a class="link" href="${esc(account.panel)}" target="_blank" rel="noopener noreferrer">Open cPanel ${ico('ArrowUpRight')}</a>`:links[2]):''
     return `<h3>${esc(s.label)}</h3><p>${esc(s.kind==='hosting'&&s.hostname?s.hostname+' · ':'')}${esc(s.term)} · ${esc(due&&s.state==='Active'?'Renewal overdue':s.state)}</p>
       <p>${s.renewal?'Renewal date · '+day(s.renewal):'Renewal date awaiting confirmation'}</p>
-      <div class="actions">${button('order','View order','ShoppingBag')}${access}</div>
+      <div class="actions">${button('order','View order','ShoppingBag')}${access}${!account.limited&&o.payment==='Paid'&&o.id.startsWith('O-')?setupButton(o.id+'-'+s.kind,'Setup guide'):''}</div>
       ${account.limited?'<p>Sign in to manage this service.</p>':o.payment!=='Paid'?'<p>Service controls become available after payment.</p>':`
       ${setupView(extension)}${extension&&s.kind==='domain'?'':setupView(setup)}${billView(o,s)}
       <form id="remind"><div class="fields"><label>Reminder timing<select name="days">
@@ -808,7 +1002,15 @@ function billingInputs(container,profile={},includeContact=true){
   }
   async function refresh(message='',id,view,detail){
     account=await api('client-dashboard',ticket?{ticket}:{})
-    if(!account.limited)ticket=''
+    if(!account.limited){
+      ticket=''
+      if(!demo&&!setupKey&&tab==='Overview'&&new URLSearchParams(location.search).get('recent')==='1'){
+        let latest
+        try{latest=JSON.parse(sessionStorage.getItem('vee.checkout.v33'))?.id}catch{}
+        const match=setups().find(item=>item.o.id===latest)
+        if(match){tab='Setup';setupKey=match.key}
+      }
+    }
     const visible=$('dialog[open]')
     render(message)
     const order=id&&account.orders.find(o=>o.id===id)
@@ -816,8 +1018,11 @@ function billingInputs(container,profile={},includeContact=true){
   }
   root.onclick=e=>{
     const b=e.target.closest('button')
-    if(!b || b.closest('dialog') || busy)return
-    if(b.dataset.tab){tab=b.dataset.tab;render();$('.salesNav [aria-pressed=true]').focus({preventScroll:true})}
+    if(!b||busy)return
+    if(b.dataset.setup){$('dialog[open]')?.close();return openSetup(b.dataset.setup)}
+    if(b.closest('dialog'))return
+    if(b.dataset.step||b.dataset.assist)return setupAction(b)
+    if(b.dataset.tab){expandedTask='';tab=b.dataset.tab;render();$('.salesNav [aria-pressed=true]').focus({preventScroll:true})}
     if(b.dataset.order)show(account.orders.find(o=>o.id===b.dataset.order),b.dataset.view)
     if(b.dataset.do==='refresh')run(()=>refresh('Dashboard refreshed.'))
     if(b.dataset.do==='exit')run(async()=>{

@@ -4,6 +4,7 @@ import {randomBytes,createHmac} from 'node:crypto'
 import {database} from '../server/db.mjs'
 import {cartCatalog} from '../src/components/cart.mjs'
 import {cartEstimate} from '../src/scripts/cart-model.mjs'
+import {setupState,setupChange} from '../src/scripts/setup-model.mjs'
 import app from '../dist/server/index.js'
 
 const email='member@example.test',password=randomBytes(16).toString('hex')
@@ -185,4 +186,60 @@ test('staff get only their assigned service requests, billing records or sales f
   await support('crm-client-resolve',resolution,403)
   await assigned('crm-client-resolve',resolution)
   assert.equal((await call('client-dashboard')).orders[0].requests[0].response,resolution.response)
+})
+
+test('service setup requires ownership and active service, persists progress and rejects stale saves',async()=>{
+  const {env,call,join,browser,mail}=setup()
+  await join()
+  const cart={items:[{key:'shared',tier:0}],term:'annual',code:''}, result=cartEstimate(cartCatalog,cart,true)
+  const {id}=await call('checkout',{email,name:profile.name,phone:profile.phone,billing:profile,cart,summary:result.summary,context:'',
+    channel:'preview',hostingDomain:'example.in',consent:true,ticket:randomBytes(32).toString('hex'),total:result.first*100,taxRate:0})
+  const data={id,kind:'hosting',hostname:'example.in',version:0,task:'check'}
+  const update=(version,task,value,status=200)=>call('client-setup',{...data,version,task,value},status)
+  await update(0,'site','Uploaded',409)
+  await call('order-simulate',{id,attempt:1,outcome:'Paid'})
+  await update(0,'check',null,409)
+  env.DB.prepare("INSERT INTO client_services(lead,kind,hostname,renewal) VALUES(?,'hosting','example.in','2099-01-01')").bind(id).run()
+  const other=browser(),second='second@example.test'
+  await other('client-setup',data,401)
+  await other('account-code',{email:second,purpose:'join'})
+  await other('client-complete',{email:second,password,purpose:'join',code:mail.at(-1).code})
+  await other('client-setup',data,404)
+  await call('client-setup',{...data,hostname:'unrelated.test'},409)
+  await update(0,'payment',true,409)
+  await update(0,'launch',true,409)
+  await update(0,'check',null)
+  await update(1,'check',null,429)
+  await update(0,'site','Uploaded',409)
+  await update(1,'dns',true)
+  await update(2,'ssl',true)
+  await update(3,'site','WordPress')
+  await update(4,'email','External')
+  await update(5,'launch',true)
+  const state=async()=>{
+    const order=(await call('client-dashboard')).orders.find(o=>o.id===id)
+    assert.equal(order.services[0].progress.dns,'Simulated')
+    return setupState(order,order.services[0],Date.now())
+  }
+  assert.equal((await state()).count,7)
+  await update(6,'site','')
+  assert.equal((await state()).next,'site')
+  const request={id,kind:'hosting',action:'Website migration',details:'Move WordPress',consent:true}
+  await call('client-request',request)
+  await call('client-request',request,409)
+  env.DB.prepare("UPDATE client_services SET renewal='2001-01-01' WHERE lead=?").bind(id).run()
+  await update(7,'site','Migrated',409)
+})
+test('service checklist respects suspension, expiry, DNS and SSL failures and domain-only setup',()=>{
+  const now=Date.now(),o={payment:'Paid'},s={kind:'hosting',hostname:'example.test',renewal:'2099-01-01',state:'Active',
+    progress:{checked:now,dns:'Mismatch',ssl:'Invalid'}}
+  for(const task of ['dns','ssl'])assert.equal(setupChange(o,s,task,true,now),null)
+  for(const state of ['Suspended','Restoring','Under review','Setup pending'])
+    assert.equal(setupState(o,{...s,state},now).active,false)
+  assert.equal(setupState({...o,fulfillment:'On hold'},s,now).active,false)
+  const domain={...s,kind:'domain',progress:{dns:'Matched',checked:now}}
+  assert.equal(setupChange(o,domain,'site','Uploaded',now),null)
+  assert.equal(setupState(o,domain,now+86400000).ready,false)
+  domain.progress=setupChange(o,domain,'launch',true,now)
+  assert.equal(setupState(o,domain,now).count,4)
 })

@@ -60,6 +60,8 @@ fs.writeFileSync(
     source('payments') + '\n' +
     source('billing') + '\n' +
     source('renewals') + '\n' +
+    fs.readFileSync('src/scripts/setup-model.mjs','utf8').replace(/^export /gm,'')+'\n'+
+    source('onboarding') + '\n' +
     source('clients') + '\n' +
     source('orders') + '\n' +
     source('registrar') + '\n' +

@@ -10,7 +10,7 @@ if(demoRoute || new URLSearchParams(location.search).get('demo')==='1' || locati
       invoice:paid?{number:'INV-'+ref,issued:created+90000}:null,
       requests:[],services:services.map(([kind,label,hostname,term,days])=>({kind,label,hostname,term,state:'Active',
         renewal:dateKey(Date.now()+days*86400000),notice:30,actions:kind==='hosting'?
-          ['Renew hosting','Change plan','Hosting support']:['Renew domain','Change nameservers','Domain support']}))}
+          ['Renew hosting','Change plan','Hosting support','Website migration','WordPress assistance','Business email setup','SSL assistance','DNS assistance']:['Renew domain','Change nameservers','Domain support']}))}
   }
   const records=[
     example('AB39014BC523',2,79900,'Pending','Awaiting payment',['Shared hosting · Scale · ₹799'],[]),
@@ -33,16 +33,29 @@ if(demoRoute || new URLSearchParams(location.search).get('demo')==='1' || locati
     if(s.kind==='hosting')Object.assign(s.bill,{access:'Scheduled',suspendOn:dateKey(Date.parse(s.renewal)+oneDayDemo(8))})
   }
   function oneDayDemo(n){return n*86400000}
-  const fixture={channel:'preview',limited:false,orders:records}
+  const fixture={targets:{ns:['ns1.example.test','ns2.example.test']},channel:'preview',limited:false,orders:records}
   try{const saved=JSON.parse(sessionStorage.getItem(fixtureKey));if(saved?.orders)fixture.orders=saved.orders}catch{}
   function save(response){
     try{sessionStorage.setItem(fixtureKey,JSON.stringify(fixture))}catch{}
     return response
   }
   sampleApi=async(op,data)=>{
-    if(op==='client-dashboard')return fixture
+    if(op==='client-dashboard'){
+      for(const o of fixture.orders)for(const s of o.services)if(s.kind==='hosting')
+        s.actions=[...new Set([...s.actions,'Website migration','WordPress assistance','Business email setup','SSL assistance','DNS assistance'])]
+      return fixture
+    }
     const order=fixture.orders.find(o=>o.id===data.id)
     const service=order?.services.find(s=>s.kind===data.kind)
+    if(op==='client-setup'&&service){
+      const now=Date.now()
+      const result=data.task==='check'?{...service.progress,checked:now,dns:'Matched',ssl:'Installed',expires:now+90*86400000,
+        google:['ns1.example.test','ns2.example.test'],cloudflare:['ns1.example.test','ns2.example.test'],type:2}:setupChange(order,service,data.task,data.value,now)
+      if(!result||!setupState(order,service,now).active)throw Error('Check your setup steps.')
+      service.progress=result
+      service.setupVersion=(service.setupVersion||0)+1
+      return save({ok:true})
+    }
     if(op==='demo-register'&&data.approved&&order.registrationJob?.state==='Awaiting payment'){
       const now=Date.now(),next=new Date(dateKey(now))
       next.setUTCFullYear(next.getUTCFullYear()+1)
@@ -70,7 +83,7 @@ if(demoRoute || new URLSearchParams(location.search).get('demo')==='1' || locati
       Object.assign(order.setup,{state:'Completed',username:'vhdemo01',renewal,
         note:'Simulated PayU capture, domain verification and WHM account creation.'})
       order.services.push({kind:'hosting',label:'Shared hosting · Scale',hostname:order.setup.host,
-        term:'monthly',state:'Active',notice:30,renewal,phoneHint:'0142',actions:['Renew hosting','Change plan','Hosting support']})
+        term:'monthly',state:'Active',notice:30,renewal,phoneHint:'0142',actions:['Renew hosting','Change plan','Hosting support','Website migration','WordPress assistance','Business email setup','SSL assistance','DNS assistance']})
     }
     function notify(event){
       if(!service.billing)return

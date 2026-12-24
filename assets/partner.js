@@ -290,7 +290,47 @@
       .querySelectorAll('select[data-enhance]:not([hidden])')
       .forEach((s) => s.dispatchEvent(new Event('studio-picker', { bubbles: true })))
   }
-  const reviewBuild=true
+  // Shared by the Worker, client dashboard and isolated sample workspace.
+// Manual acknowledgements never grant access or authorise provider changes.
+function setupState(order,service,now){
+  const p=service.progress||{}, hosting=service.kind==='hosting'
+  const paid=order.payment==='Paid'
+  const active=paid&&service.state==='Active'&&!!service.hostname&&
+    service.renewal>=new Date(now+19800000).toISOString().slice(0,10)&&order.fulfillment!=='On hold'
+  const fresh=!!p.checked&&now-p.checked<86400000
+  const dns=!!(p.dnsManual||p.dns==='Matched'&&(fresh||p.launched))
+  const ssl=!!(p.sslManual||p.expires>now&&(fresh||p.launched))
+  const site=['WordPress','Uploaded','Migrated'].includes(p.site)
+  const email=['Configured','External','Skipped'].includes(p.email)
+  const ready=active&&dns&&(!hosting||ssl&&site&&email)
+  const steps=[
+    ['payment','Payment verified',paid],
+    ['active',hosting?'Hosting account active':'Domain registered',active],
+    ['dns',hosting?'Connect your domain':'Check nameservers',active&&dns],
+    ...hosting?[
+      ['ssl','Check your SSL certificate',active&&ssl],
+      ['site','Set up your website',active&&site],
+      ['email','Set up business email',active&&email]
+    ]:[],
+    ['launch',hosting?'Review and launch':'Finish domain setup',ready&&!!p.launched]
+  ]
+  const count=steps.filter(s=>s[2]).length
+  return {steps,count,total:steps.length,next:steps.find(s=>!s[2])?.[0],ready,active,hosting,fresh}
+}
+function setupChange(o,s,task,value,now){
+  const state=setupState(o,s,now),p={...s.progress}
+  if(!state.active)return null
+  if(task==='launch'&&value===true&&state.ready)return {...p,launched:now}
+  if(task==='launch'&&value===false)return {...p,launched:0}
+  if(task==='site'&&state.hosting&&['WordPress','Uploaded','Migrated',''].includes(value))p.site=value
+  else if(task==='email'&&state.hosting&&['Configured','Skipped','External',''].includes(value))p.email=value
+  else if(task==='dns'&&typeof value==='boolean'&&(!value||!state.fresh||p.dns!=='Mismatch'))p.dnsManual=value
+  else if(task==='ssl'&&state.hosting&&typeof value==='boolean'&&(!value||!state.fresh||p.ssl!=='Invalid'))p.sslManual=value
+  else return null
+  return {...p,launched:0}
+}
+
+const reviewBuild=true
   // Shared by the client, partner and owner portals. The sidebar uses their native routes.
   const demoRoute=typeof demoAccess==='function'&&new URLSearchParams(location.search).get('demo')==='workspace'
   const partnerPage=!!document.getElementById('portalIcons')
@@ -780,6 +820,10 @@ function salesDesk(snapshot, request, current) {
             ${dueText(r)||(!salesOpen(r)?esc(r.reason||'Converted'):'')}</button>`).join('')||blank('No leads')}</section>`
       }).join('')}</div>`:`<section class="salesBox">${visible.map(r=>leadRow(r)).join('')||blank('No leads in this selection.')}</section>`}`
   }
+  function setupSummary(r,s){
+    const state=setupState(r.order,s,Date.now())
+    return `<p>Client setup · ${state.count} of ${state.total} · ${esc(state.steps.find(t=>!t[2])?.[1]||'Complete')}</p>`
+  }
   function clientPanel(r){
     const client=r.order?.client
     if(!client)return ''
@@ -791,6 +835,7 @@ function salesDesk(snapshot, request, current) {
       ${client.services.filter(s=>s.eligible).map(s=>`<h3>${esc(s.label)}</h3>
         <div class="fields"><label>Hostname<input id="rcHost${s.kind}" maxlength="253" value="${esc(s.hostname)}" ${s.kind==='domain'?'readonly':''}></label>
         <label>Confirmed renewal date<input id="rcDate${s.kind}" type="date" value="${esc(s.renewal)}"></label></div>
+        ${r.order.payment==='Paid'&&s.progress?setupSummary(r,s):''}
         ${s.bill?`<p>Renewal ${esc(s.bill.id)} · ${cash(s.bill.total)} · ${esc(s.bill.payment)}</p>
         ${s.bill.access?`<p>Hosting · ${esc(s.state)}${s.bill.access==='Scheduled'&&s.bill.payment!=='Paid'?' · Suspension scheduled for '+day(s.bill.suspendOn):''}
           ${s.bill.suspendedAt?' · Suspended '+localTime(s.bill.suspendedAt):''}${s.bill.accessNote?' · '+esc(s.bill.accessNote):''}</p>

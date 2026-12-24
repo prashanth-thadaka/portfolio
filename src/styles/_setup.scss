@@ -1,0 +1,44 @@
+.deskLayout {
+  .vhQuick {display:flex;align-items:center;flex-wrap:wrap;gap:14px 24px;margin-bottom:18px;
+    >div:first-child {flex:1 1 220px;min-width:0}
+    h2 {margin:4px 0 0;overflow-wrap:anywhere}
+  }
+  .vhMeter {display:flex;gap:14px;align-items:center;max-width:100%;font-size:.86rem;color:var(--blue-text);
+    progress {width:100%;min-width:70px;height:8px;accent-color:#084cc1;border:0;border-radius:12px;background:#e9eff9}
+    progress::-webkit-progress-bar {background:#e9eff9;border-radius:12px}
+    progress::-webkit-progress-value {background:#084cc1;border-radius:12px}
+    b {white-space:nowrap}
+  }
+  .vhQuick .vhMeter {flex:1 1 180px}
+  .vhSetup {align-items:start;overflow-wrap:anywhere;
+    aside {display:grid;gap:16px;min-width:0;grid-template-columns:minmax(0,1fr)}
+    .salesBox {min-width:0}
+    .vhHead {margin-bottom:18px}
+    small {display:block;color:var(--muted);margin:4px 0}
+    p {margin:10px 0;line-height:1.6}
+    .actions {gap:10px 16px;flex-wrap:wrap;margin-block:12px}
+    code {display:block;padding:6px 10px;background:var(--pale);margin:4px 0;border-radius:6px;white-space:normal}
+    .vhSite {display:flex;align-items:center;text-align:left;gap:12px;width:100%;padding:12px;border-radius:10px;color:var(--navy);font-weight:600;
+      span {min-width:0} small {font-weight:400}
+      &[aria-pressed=true],&:hover {color:var(--blue-text);background:#eff5ff}
+    }
+    .vhStep {border-top:1px solid var(--border);padding:0;
+      summary {list-style:none;cursor:pointer;display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:10px;font-weight:600;padding:16px 0;color:var(--navy)}
+      summary::-webkit-details-marker {display:none}
+      summary:hover {color:var(--blue-text)}
+      > div {padding:0 0 16px 42px}
+    }
+    .vhNumber {display:grid;place-items:center;background:#edf3ff;color:#084cc1;font-size:.86rem;width:32px;height:32px;border-radius:50%;
+      &.isDone {background:#ddf6ef;color:#087652}
+    }
+    .vhChoices>div {border:1px solid var(--border);border-radius:12px;padding:16px;margin-top:12px}
+  }
+  @media(max-width:1150px){.salesColumns.vhSetup {grid-template-columns:minmax(0,1fr)}}
+  @media(max-width:580px){
+    .vhSetup .vhStep>div {padding-left:0}
+    .vhSetup .vhStep summary {grid-template-columns:32px 1fr}
+    .vhSetup .vhStep summary .salesBadge {grid-column:2;justify-self:start}
+    .vhSetup .btn {white-space:normal;text-align:center;max-width:100%;height:auto}
+    .vhSetup .vhChoices>div {padding:12px}
+  }
+}

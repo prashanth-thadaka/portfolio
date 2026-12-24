@@ -34,6 +34,7 @@
   }
   function signIn(resetToken=''){
     account=null
+    setupKey=expandedTask=''
     tab=landing
     ticket=''
     root.innerHTML=`<div class="pAuth"><aside class="passPane">${document.querySelector('#clientBrand').innerHTML}
@@ -75,6 +76,7 @@
     const payments=orders.flatMap(o=>o.attempts.map(a=>({o,a}))).sort((a,b)=>b.a.created-a.a.created)
     const open=orders.reduce((n,o)=>n+o.requests.filter(r=>r.state==='Open').length,0)
     const list=(rows,render,msg)=>rows.map(render).join('')||empty(msg)
+    if(tab==='Setup')return setupPage()
     if(tab==='Profile'&&account.profile)return accountSettings()
     if(tab==='Orders')return section('Order history',list(orders,orderRow,'No orders yet.'))
     if(tab==='Hosting'||tab==='Domains')return section(tab==='Hosting'?'Hosting plans':'Domain names',
@@ -103,6 +105,7 @@
     const action=next?`<button class="btn white" data-order="${next.o.id}" data-view="${next.s.kind}">Review invoice ${ico('ArrowRight')}</button>`:links[0]
     return `<div class="salesMetrics">${metrics.map(([icon,title,n,hint])=>
       `<article><span>${ico(icon)} ${title}</span><strong>${n}</strong><small>${esc(hint)}</small></article>`).join('')}</div>
+      ${setupOverview()}
       <section class="deskSpot"><div><span>${ico('CalendarClock')} ${next?'Next renewal':'Services'}</span>
         <h2>${next?wrap(next.s.hostname):'Explore new services'}</h2>
         <p>${next?(next.s.kind==='domain'?'Domain':'Hosting')+' · '+cash(next.s.bill.total)+' · Due '+day(next.s.renewal):'Add hosting or register a domain.'}</p></div>${action}</section>
@@ -114,7 +117,8 @@
   function render(message=''){
     const {limited,orders,channel}=account
     const name=account.profile?.name||orders[0]?.name||'Client'
-    const nav=Object.entries(account.profile?{...tabs,Profile:'Shield'}:tabs).map(([key,icon])=>
+    const menu=limited?tabs:{Overview:tabs.Overview,Setup:'CircleCheck',...tabs,...(account.profile?{Profile:'Shield'}:{})}
+    const nav=Object.entries(menu).map(([key,icon])=>
       `<button data-tab="${key}" aria-pressed="${key===tab}">${ico(icon)} ${key}</button>`).join('')
     root.innerHTML=workspace({role:limited?'Guest':'Client',name,nav,demo:demo||channel!=='live',
       title:limited?'Order overview':tab==='Overview'?'Welcome, '+name.split(' ')[0]:tab,
@@ -127,6 +131,7 @@
     const serviceRecords=orders.flatMap(o=>o.services.map(s=>[s.hostname||s.label,s.kind+' · '+o.id,()=>show(o,s.kind)]))
     const notices=orders.flatMap(o=>o.services.filter(s=>s.bill&&s.bill.payment!=='Paid').map(s=>
       [s.hostname,'Renewal · '+day(s.renewal),()=>show(o,s.kind)]))
+    for(const item of setups())if(item.state.next)notices.push([item.title,'Continue setup',()=>openSetup(item.key)])
     bindWorkspace(notices,[...serviceRecords,...orders.map(o=>[o.id,(o.invoice?.number||'Order')+' · '+o.payment,()=>show(o,'order')])])
   }
 
@@ -264,11 +269,11 @@
       {registrationJob:o.registrationJob}
     const requests=o.requests.filter(r=>r.kind===s.kind)
     const actions=s.actions.filter(a=>!(s.bill&&a.startsWith('Renew')&&(!due||s.bill.latePayment))&&!requests.some(r=>r.action===a&&r.state==='Open'))
-    const access=s.kind==='hosting'?(account.panel&&s.state==='Active'&&!due?
+    const access=s.kind==='hosting'?(!account.limited&&account.channel!=='preview'&&account.panel&&setupState(o,s,Date.now()).active?
       `<a class="link" href="${esc(account.panel)}" target="_blank" rel="noopener noreferrer">Open cPanel ${ico('ArrowUpRight')}</a>`:links[2]):''
     return `<h3>${esc(s.label)}</h3><p>${esc(s.kind==='hosting'&&s.hostname?s.hostname+' · ':'')}${esc(s.term)} · ${esc(due&&s.state==='Active'?'Renewal overdue':s.state)}</p>
       <p>${s.renewal?'Renewal date · '+day(s.renewal):'Renewal date awaiting confirmation'}</p>
-      <div class="actions">${button('order','View order','ShoppingBag')}${access}</div>
+      <div class="actions">${button('order','View order','ShoppingBag')}${access}${!account.limited&&o.payment==='Paid'&&o.id.startsWith('O-')?setupButton(o.id+'-'+s.kind,'Setup guide'):''}</div>
       ${account.limited?'<p>Sign in to manage this service.</p>':o.payment!=='Paid'?'<p>Service controls become available after payment.</p>':`
       ${setupView(extension)}${extension&&s.kind==='domain'?'':setupView(setup)}${billView(o,s)}
       <form id="remind"><div class="fields"><label>Reminder timing<select name="days">
@@ -351,7 +356,15 @@
   }
   async function refresh(message='',id,view,detail){
     account=await api('client-dashboard',ticket?{ticket}:{})
-    if(!account.limited)ticket=''
+    if(!account.limited){
+      ticket=''
+      if(!demo&&!setupKey&&tab==='Overview'&&new URLSearchParams(location.search).get('recent')==='1'){
+        let latest
+        try{latest=JSON.parse(sessionStorage.getItem('vee.checkout.v33'))?.id}catch{}
+        const match=setups().find(item=>item.o.id===latest)
+        if(match){tab='Setup';setupKey=match.key}
+      }
+    }
     const visible=$('dialog[open]')
     render(message)
     const order=id&&account.orders.find(o=>o.id===id)
@@ -359,8 +372,11 @@
   }
   root.onclick=e=>{
     const b=e.target.closest('button')
-    if(!b || b.closest('dialog') || busy)return
-    if(b.dataset.tab){tab=b.dataset.tab;render();$('.salesNav [aria-pressed=true]').focus({preventScroll:true})}
+    if(!b||busy)return
+    if(b.dataset.setup){$('dialog[open]')?.close();return openSetup(b.dataset.setup)}
+    if(b.closest('dialog'))return
+    if(b.dataset.step||b.dataset.assist)return setupAction(b)
+    if(b.dataset.tab){expandedTask='';tab=b.dataset.tab;render();$('.salesNav [aria-pressed=true]').focus({preventScroll:true})}
     if(b.dataset.order)show(account.orders.find(o=>o.id===b.dataset.order),b.dataset.view)
     if(b.dataset.do==='refresh')run(()=>refresh('Dashboard refreshed.'))
     if(b.dataset.do==='exit')run(async()=>{
