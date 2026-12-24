@@ -45,6 +45,22 @@ if(demoRoute || new URLSearchParams(location.search).get('demo')==='1' || locati
         s.actions=[...new Set([...s.actions,'Website migration','WordPress assistance','Business email setup','SSL assistance','DNS assistance'])]
       return fixture
     }
+    if(op==='client-inbox'){
+      fixture.inbox={...fixture.inbox,...data}
+      return save({ok:true})
+    }
+    if(op==='client-tickets'||op==='client-ticket'){
+      const tickets=fixture.orders.flatMap(o=>o.requests.map(t=>({...t,lead:o.id,version:t.version||0})))
+      if(op==='client-tickets')return {tickets,staff:[]}
+      const t=fixture.orders.flatMap(o=>o.requests).find(t=>t.id===data.request)
+      if(!data.action)return {posts:t.posts||[],version:t.version||0}
+      if(data.action==='Reply'&&!data.body.trim())throw Error('Write your reply.')
+      t.version=(t.version||0)+1
+      ;(t.posts||=[]).push({author:'Customer',kind:data.action,body:data.body,attachment:data.attachment,created:Date.now()})
+      if(data.action==='Rate')t.rating=data.rating
+      if(data.action==='Reopen')t.state='Open'
+      return save({ok:true})
+    }
     const order=fixture.orders.find(o=>o.id===data.id)
     const service=order?.services.find(s=>s.kind===data.kind)
     if(op==='client-setup'&&service){

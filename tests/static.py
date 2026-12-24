@@ -4,6 +4,7 @@ from html.parser import HTMLParser
 from urllib.parse import urlsplit
 from collections import Counter
 import json,re,gzip
+from xml.etree import ElementTree
 class Parse(HTMLParser):
  def __init__(self,p):
   super().__init__()
@@ -30,11 +31,18 @@ def check(folder):
  root=Path(folder).resolve()
  pages={p:Parse(p) for p in root.rglob('*.html') if p.name!='qa.html'}
  errors=[];count=0;weights={};titles=[];descriptions=[]
+ urls=[x.text for x in ElementTree.parse(root/'sitemap.xml').iterfind('.//{*}loc')]
+ assert len(urls)==len(set(urls))
+ public=set()
  for p,html in pages.items():
   local=str(p.relative_to(root));total=p.stat().st_size;assets=set()
   assert html.h1==1 and html.meta['description'] and html.meta['og:image'] and 'rel="canonical"' in html.src
   titles.append(re.search('<title>(.*?)</title>',html.src)[1]);descriptions.append(html.meta['description'])
-  json.loads(re.search('<script type="application/ld\\+json">(.*?)</script>',html.src)[1])
+  graph=json.loads(re.search('<script type="application/ld\\+json">(.*?)</script>',html.src)[1])['@graph']
+  canonical=re.findall('<link rel="canonical" href="([^"]+)">',html.src)
+  assert len(canonical)==1 and canonical[0]==html.meta['og:url'] and canonical[0].startswith('https://'),local
+  assert any(item.get('@type')=='WebPage' and item['url']==canonical[0] for item in graph)
+  if folder=='build/production' and 'noindex' not in html.meta['robots']:public.add(canonical[0])
   if folder in ['dist','build/offline'] or p.name=='404.html':assert 'noindex' in html.meta['robots']
   elif 'class="page-dashboard ' in html.src or 'class="page-client ' in html.src:assert 'noindex' in html.meta['robots']
   else:assert 'noindex' not in html.meta['robots'] and 'Policy drafts' not in html.src
@@ -59,6 +67,9 @@ def check(folder):
  if folder=='build/production':
   client=(root/'assets/client.js').read_text()
   assert not any(token in client for token in ('Arun Kumar','paperlane','vee.dashboard.demo.'))
+ if folder=='build/production':
+  assert public==set(urls) and len(public)==len(pages)-3,'Sitemap does not match public canonical URLs'
+  assert 'Sitemap: ' in (root/'robots.txt').read_text()
  assert len(set(titles))==len(set(descriptions))==len(pages)
  print(folder,len(pages),'documents',count,'references','raw upper bound',max(weights.values()),'bytes',len(errors),'issues')
  if errors:print(errors[:12])

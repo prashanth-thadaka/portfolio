@@ -24,7 +24,7 @@ For example, a 31 January invoice with seven grace days can trigger an overdue r
 
 ## Deployment
 
-1. Back up D1. Apply migrations through [0011_billing_alerts.sql](../drizzle/0011_billing_alerts.sql) before deploying the updated Worker. The migration preserves existing renewal history, adds separate consent and records delivery by event.
+1. Back up D1. Apply migrations through [0015_experience.sql](../drizzle/0015_experience.sql) before deploying the updated Worker. The migration preserves existing renewal history, adds separate consent and records delivery by event.
 2. Set up [PayU](PayU.md), approved pricing, client access, the owner account, [renewal delivery](Renewals.md) and the existing scheduled trigger. Test in preview or sandbox. See [hosting access](Hosting-Access.md) for the separate WHM controls. Alerts cannot provision, suspend, restore or charge an account.
 3. For live delivery, configure `HUB_LIVE=true`, `PAYU_MODE=live`, `PAYU_LIVE_ENABLED=true`, `RENEWALS_ENABLED=true` and `MESSAGING_MODE=live`. Set `FOLLOWUP_ORIGIN` to the same HTTPS origin as `PAYU_PUBLIC_ORIGIN` with no trailing slash. Store all credentials as Worker secrets. Use the verified `FOLLOWUP_FROM` address and `RESEND_API_KEY` for email.
 4. Configure Meta Cloud API and the signed webhook as described in the [communications guide](../README.md). Verify subscription events and STOP handling. Obtain approval for the three utility templates below before setting `WA_TEMPLATES_APPROVED=true` and `WA_BILLING_APPROVED=true`. The existing `WA_RENEWAL_APPROVED` flag covers the original pre-due template separately.

@@ -11,8 +11,18 @@ export default {
     const now=Date.now()
     if(!runtimeReady(env))return
     // Resolve captures and service transitions before deciding which billing messages are current.
-    await Promise.all([processMessages(env,now),reconcilePayments(env,now)
-      .then(()=>processServices(env,now)).then(()=>processRenewals(env,Date.now()))])
+    try{
+      await Promise.all([processMessages(env,now),reconcilePayments(env,now)
+        .then(()=>processServices(env,now)).then(()=>processRenewals(env,Date.now()))])
+      if(productionBuild){
+        await operationSignal(env,'Scheduler',true)
+        if(new Date(now).getUTCMinutes()===0)
+          await env.DB.prepare('DELETE FROM journey_counts WHERE day<?').bind(renewalDay(now-90*86400000)).run()
+      }
+    }catch(error){
+      await operationSignal(env,'Scheduler',false)
+      throw error
+    }
   },
   async fetch(request, env, ctx) {
     try {
@@ -51,7 +61,10 @@ export default {
         status: found && path !== '/404.html' ? 200 : 404,
         headers: {
           'Content-Type': type,
-          'Cache-Control': 'private, no-cache',
+          'Cache-Control': productionBuild&&path.startsWith('/assets/')&&/\.(webp|avif|woff2|png|jpg|svg)$/.test(path)?
+            'public, max-age=86400, stale-while-revalidate=604800':'private, no-cache',
+          'Permissions-Policy':'camera=(), microphone=(), geolocation=()',
+          'X-Frame-Options':'SAMEORIGIN',
           'Referrer-Policy': 'same-origin',
           'X-Content-Type-Options': 'nosniff',
           ...(productionBuild&&!['/partners/dashboard/index.html','/client-dashboard/index.html','/404.html'].includes(path)?{}:{'X-Robots-Tag':'noindex'}),
@@ -61,6 +74,7 @@ export default {
         },
       })
     } catch {
+      await operationSignal(env,'Request errors',false)
       return fail('Please try again. If the problem continues, contact Veehoster.', 500)
     }
   },

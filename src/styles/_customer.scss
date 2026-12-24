@@ -1,0 +1,30 @@
+.deskLayout {
+  .vhTools,.vhTools .salesColumns>div {display:grid;gap:18px;min-width:0;grid-template-columns:minmax(0,1fr);align-content:start}
+  .vhTools .salesColumns {align-items:start}
+  .vhTools,.vhPost,#factorSettings {overflow-wrap:anywhere;
+    .actions,.salesLine {flex-wrap:wrap;gap:12px}
+    .salesRow[data-ticket] {grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+    .salesRow[hidden]{display:none}
+    .salesBox,input,select,textarea,label {min-width:0;max-width:100%}
+    .fields {grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+    summary {padding:12px 0;cursor:pointer;color:var(--navy)}
+    label {display:grid;gap:6px}
+    input,textarea,select {padding:10px;border:1px solid var(--rule);border-radius:10px;color:var(--navy);background:white;width:100%}
+    p {margin:10px 0}
+    pre {white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto}
+  }
+  .vhPost {padding:12px 0;border-top:1px solid var(--rule);small {display:block}p {white-space:pre-wrap}}
+  @media(max-width:1150px) {.vhTools .salesColumns{grid-template-columns:minmax(0,1fr)}}
+}
+.vhCompare,.vhStatus {overflow-wrap:anywhere;
+  summary {padding:12px 0;cursor:pointer;font-weight:600}
+  button:focus-visible,summary:focus-visible {outline:2px solid var(--blue);outline-offset:2px}
+  .link {white-space:normal;text-align:left}
+  .actions {flex-wrap:wrap;gap:12px}
+  .vhChoice {display:grid;gap:6px;padding:12px 0;border-top:1px solid var(--rule)}
+}
+.vhTrack {margin:0 0 12px;display:flex;flex-wrap:wrap;gap:6px 14px;color:var(--muted);font-size:.85rem;
+  [aria-current] {color:var(--blue);font-weight:700}
+}
+#checkoutView .vhAmount {position:sticky;top:0;z-index:2;background:white;padding:10px 0;display:block}
+@media (max-height:480px){#checkoutView .vhAmount{position:static}}

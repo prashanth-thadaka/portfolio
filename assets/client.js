@@ -11,7 +11,87 @@
   let demo=false,sampleApi,account,tab='Overview',ticket='',busy=false
   const landing=new URLSearchParams(location.search).get('renewals')==='1'?'Renewals':'Overview'
   tab=landing
-  // Shared by the Worker, client dashboard and isolated sample workspace.
+    // Shared conversation controls. Authorisation and version checks live on the Worker.
+  async function ticketView(node,send,role,selected='',services=[],sync=null){
+    const client=role==='Client',manager=['Owner','Admin'].includes(role)
+    const prefix=client?'client-':'crm-'
+    const date=ms=>new Date(ms).toLocaleString('en-IN')
+    const btn=(action,label)=>`<button type="button" class="link" data-act="${action}">${label}</button>`
+    const options=(values,current)=>values.map(v=>`<option value="${esc(v)}" ${v===current?'selected':''}>${esc(v||'Unassigned')}</option>`).join('')
+    node.innerHTML='<p role="status">Loading tickets…</p>'
+    const stamp=node.firstChild
+    node.onclick=null
+    try{
+      const {tickets,staff}=await send(prefix+'tickets',{})
+      if(!stamp.isConnected)return
+      const t=tickets.find(r=>r.id===selected)
+      const back=()=>ticketView(node,send,role,'',services,sync)
+      const serviceButtons=services.map((s,i)=>`<button class="link" data-help="${i}">${esc(s.label)}</button>`).join('')
+      if(!t){
+        const sorted=tickets.sort((a,b)=>Number(b.state==='Open')-Number(a.state==='Open')||
+          ['Urgent','High','Normal'].indexOf(a.priority)-['Urgent','High','Normal'].indexOf(b.priority))
+        node.innerHTML=`${client?`<section class="salesBox"><h2>New support ticket</h2><p>Choose a paid service, select your request and describe the issue. Never share passwords, codes or card details.</p>
+          <div class="actions">${serviceButtons||'Your services will appear after payment.'}</div></section>`:''}
+          <section class="salesBox"><h2>${client?'My tickets':'Support queue'} · ${tickets.filter(x=>x.state==='Open').length} open</h2>
+          <div class="fields"><label>Find a ticket<input type="search" placeholder="Reference, service or status"></label></div>
+          ${sorted.map(r=>`<button type="button" class="salesRow" data-ticket="${esc(r.id)}"><span>${esc(r.action)}<small>${esc(r.hostname||r.lead)} · ${esc(r.id)}</small></span>
+          <span>${esc(r.state)}${client?'':' · '+esc(r.priority)+' · '+esc(r.assignee||'Unassigned')}<small>${date(r.created)}</small></span></button>`).join('')||'<p>No tickets yet.</p>'}</section>`
+        node.querySelector('input').oninput=e=>{
+          for(const b of node.querySelectorAll('[data-ticket]'))b.hidden=!b.textContent.toLowerCase().includes(e.target.value.trim().toLowerCase())
+        }
+        node.onclick=e=>{
+          const b=e.target.closest('button')
+          if(b?.dataset.ticket)ticketView(node,send,role,b.dataset.ticket,services,sync)
+          if(b?.dataset.help)services[Number(b.dataset.help)].open()
+        }
+        return
+      }
+      const {posts,version}=await send(prefix+'ticket',{request:t.id})
+      if(!stamp.isConnected)return
+      if(version!==t.version)return back()
+      const open=t.state==='Open'
+      node.innerHTML=`<section class="salesBox">${btn('Back','All tickets')}
+        <h2>${esc(t.action)} · ${esc(t.state)}</h2><p>${esc(t.id)} · ${esc(t.hostname||t.lead)} · ${date(t.created)}</p>
+        <div class="vhPost"><b>Customer</b><p>${esc(t.details)}</p></div>
+        ${posts.map(p=>`<div class="vhPost"><b>${p.kind==='Note'?'Internal note':esc(p.author)+' · '+esc(p.kind)}</b>
+          <small>${date(p.created)}</small><p>${esc(p.body)}</p>
+          ${p.attachment?`<details><summary>Attached text log</summary><pre>${esc(p.attachment)}</pre></details>`:''}</div>`).join('')}
+        ${!open&&t.response&&posts.at(-1)?.kind!=='Resolve'?`<p>Resolution · ${esc(t.response)}</p>`:''}
+        ${open?`<div class="fields"><label>Message<textarea name="body" rows="4" maxlength="1500"></textarea></label>
+          <label>Attach a plain text log to a reply (32 KB max)<input type="file" accept=".txt,text/plain"></label></div>
+          <small>Remove credentials and personal information before sharing.</small>
+          <div class="actions">${btn('Reply','Send reply')}${client?'':btn('Note','Save internal note')+
+          (t.action.startsWith('Renew')?'<small>Resolve renewals from Orders.</small>':btn('Resolve','Send resolution &amp; close'))}
+          ${btn('Escalate','Escalate')}</div>
+          ${manager?`<div class="fields"><label>Priority<select name="priority">${options(['Normal','High','Urgent'],t.priority)}</select></label>
+          <label>Support agent<select name="assignee">${options(['',...staff],t.assignee)}</select></label></div>${btn('Route','Update assignment')}`:''}`:
+          `<div class="actions">${btn('Reopen','Reopen ticket')}${client?`<label>Support rating<select name="rating">${options(['1','2','3','4','5'],String(t.rating||5))}</select> / 5</label>${btn('Rate',t.rating?'Update rating':'Submit rating')}`:esc(t.rating?'Rating · '+t.rating+'/5':'')}</div>`}
+        <p role="alert"></p></section>`
+      const field=n=>node.querySelector('[name="'+n+'"]')?.value
+      let busy=false
+      node.onclick=async e=>{
+        const action=e.target.closest('[data-act]')?.dataset.act
+        if(busy||!action)return
+        if(action==='Back')return back()
+        busy=true
+        const alert=node.querySelector('[role=alert]')
+        try{
+          const file=node.querySelector('[type=file]')?.files[0]
+          if(file&&action==='Reply'&&(file.size>32768||!/\.txt$/i.test(file.name)))throw Error('Choose a .txt log up to 32 KB.')
+          const attachment=action==='Reply'&&file?new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer()):''
+          alert.textContent='Saving…'
+          await send(prefix+'ticket',{request:t.id,version,action,attachment,
+            body:['Note','Resolve','Reply'].includes(action)?field('body'):'',rating:Number(field('rating')),
+            priority:field('priority'),assignee:field('assignee')})
+          if(sync)return sync(t.id)
+          await ticketView(node,send,role,t.id,services,sync)
+        }catch(error){alert.textContent=error.message}
+        finally{busy=false}
+      }
+    }catch(err){if(stamp.isConnected)node.textContent=err.message}
+  }
+
+// Shared by the Worker, client dashboard and isolated sample workspace.
 // Manual acknowledgements never grant access or authorise provider changes.
 function setupState(order,service,now){
   const p=service.progress||{}, hosting=service.kind==='hosting'
@@ -280,6 +360,22 @@ if(demoRoute || new URLSearchParams(location.search).get('demo')==='1' || locati
         s.actions=[...new Set([...s.actions,'Website migration','WordPress assistance','Business email setup','SSL assistance','DNS assistance'])]
       return fixture
     }
+    if(op==='client-inbox'){
+      fixture.inbox={...fixture.inbox,...data}
+      return save({ok:true})
+    }
+    if(op==='client-tickets'||op==='client-ticket'){
+      const tickets=fixture.orders.flatMap(o=>o.requests.map(t=>({...t,lead:o.id,version:t.version||0})))
+      if(op==='client-tickets')return {tickets,staff:[]}
+      const t=fixture.orders.flatMap(o=>o.requests).find(t=>t.id===data.request)
+      if(!data.action)return {posts:t.posts||[],version:t.version||0}
+      if(data.action==='Reply'&&!data.body.trim())throw Error('Write your reply.')
+      t.version=(t.version||0)+1
+      ;(t.posts||=[]).push({author:'Customer',kind:data.action,body:data.body,attachment:data.attachment,created:Date.now()})
+      if(data.action==='Rate')t.rating=data.rating
+      if(data.action==='Reopen')t.state='Open'
+      return save({ok:true})
+    }
     const order=fixture.orders.find(o=>o.id===data.id)
     const service=order?.services.find(s=>s.kind===data.kind)
     if(op==='client-setup'&&service){
@@ -413,7 +509,7 @@ if(demoRoute || new URLSearchParams(location.search).get('demo')==='1' || locati
   // The checkout and the client portal share the same verification steps.
 // Only the email survives between steps, in this closure, never in local storage.
 function identityForm(node,request,done,preview,start='login',message='',resetToken='',glyph=null){
-  let address='',phase=resetToken?'complete':start,purpose=resetToken?'reset':'',pending=false
+  let authenticator=false,address='',phase=resetToken?'complete':start,purpose=resetToken?'reset':'',pending=false
   const display=()=>{
     const sending=phase==='join'||phase==='reset'
     const proof=['complete','activate','challenge'].includes(phase)
@@ -427,10 +523,10 @@ function identityForm(node,request,done,preview,start='login',message='',resetTo
     const link=(action,caption)=>`<button type="button" data-phase="${action}" class="link">${caption}</button>`
     node.innerHTML=`<form id="${glyph?'authPortal':'checkoutIdentity'}">
       <h1>${title}</h1>
-      <p>${sending?'Enter your email to request a single-use verification code.':proof&&phase!=='activate'?'If eligible, you’ll receive a code by email. Enter it within 15 minutes.':'Use your verified email to manage your services.'}</p>
+      <p>${phase==='challenge'&&authenticator?'Use your six-digit authenticator code or one-time recovery key.':sending?'Enter your email to request a single-use verification code.':proof&&phase!=='activate'?'If eligible, you’ll receive a code by email. Enter it within 15 minutes.':'Use your verified email to manage your services.'}</p>
       <div class="fields authInputs">
       ${input('Email','email','email','maxlength="140" autocomplete="username" autocapitalize="none"')}
-      ${proof?input('One-time code','code','text','autocomplete="one-time-code" minlength="32" maxlength="32" autocapitalize="none"'):''}
+      ${proof?input('One-time code','code','text',phase==='challenge'&&authenticator?'autocomplete="one-time-code" minlength="6" maxlength="32" autocapitalize="none"':'autocomplete="one-time-code" minlength="32" maxlength="32" autocapitalize="none"'):''}
       ${sending?'':input(phase==='login'||phase==='challenge'?'Password':'New password','password','password',
         'autocomplete="'+(phase==='login'||phase==='challenge'?'current':'new')+'-password" minlength="12" maxlength="128" placeholder="At least 12 characters"')}
       </div>
@@ -468,7 +564,15 @@ function identityForm(node,request,done,preview,start='login',message='',resetTo
           return
         }
         const result=await request(phase==='complete'?'client-complete':phase==='activate'?'client-activate':'client-login',{...body,purpose})
-        if(result.challenge){phase='challenge';display();return}
+        if(result.challenge){
+          authenticator=!!result.authenticator
+          phase='challenge'
+          display()
+          const next=node.querySelector('form')
+          next.elements.password.value=body.password
+          next.elements.code.focus()
+          return
+        }
         if(result.signIn){message='Your password was updated. Sign in to continue.';phase='login';display();return}
         f.reset()
         await done()
@@ -490,6 +594,116 @@ function billingInputs(container,profile={},includeContact=true){
   for(const input of container.querySelectorAll('input'))input.value=profile[input.name]||''
 }
 
+  let ticketKey=''
+  function clientTickets(){
+    const services=account.orders.filter(o=>o.payment==='Paid'&&o.id.startsWith('O-')).flatMap(o=>o.services.map(s=>({
+      label:(s.hostname||s.label)+' · '+s.kind+' · '+o.id,
+      open:()=>{
+        show(o,s.kind)
+        const f=$('#serviceRequest')
+        if(f){
+          const a=f.elements.action
+          if(Array.from(a.options).some(x=>x.value===s.actions[2]))a.value=s.actions[2]
+          f.elements.details.focus()
+        }
+      }
+    })))
+    ticketView($('#ticketList'),api,'Client',ticketKey,services,async id=>{
+      ticketKey=id
+      try{await refresh('Ticket updated.')}finally{ticketKey=''}
+    })
+  }
+  function inboxItems(){
+    const items=[],{muted=[],read=[],events=[]}=account.inbox||{}
+    const add=(group,key,when,label,order='',view='order')=>{
+      if(!muted.includes(group))items.push({group,key,when,label,order,view,read:read.includes(key)})
+    }
+    for(const o of account.orders){
+      add('Payments',o.id+':'+o.payment+':'+o.attempts.length,o.attempts.at(-1)?.checked||o.created,'Payment · '+o.payment+' · '+o.id,o.id)
+      for(const r of o.requests){
+        const when=r.closed||r.replied||r.created
+        add('Support',r.id+':'+when,when,r.action+' · '+(r.replied&&!r.closed?'Team replied':r.state),r.id)
+      }
+      for(const s of o.services){
+        if(o.payment!=='Paid')continue
+        const label=s.hostname||s.label,key=o.id+':'+s.kind
+        const job=s.kind==='hosting'?o.setup:o.registrationJob
+        add('Services',key+':'+s.state.replace(/ /g,'_'),job?.updated||o.created,label+' · '+s.kind+' · '+s.state,o.id,s.kind)
+        if(s.progress?.checked)add('Services',key+':'+s.progress.checked,s.progress.checked,
+          label+' · DNS '+s.progress.dns+(s.kind==='hosting'?' · SSL '+s.progress.ssl:''),o.id,s.kind)
+        if(s.renewal&&s.notice&&s.bill?.payment!=='Paid'&&s.renewal<=dateKey(Date.now()+s.notice*86400000))
+          add('Renewals',key+':'+s.renewal,s.bill?.issued||Date.parse(s.renewal)-s.notice*86400000,
+            label+' · Renewal due '+day(s.renewal),o.id,s.kind)
+      }
+    }
+    for(const {action,recorded} of events)add('Security',action+':'+recorded,recorded,
+      action==='client-login'?'Account sign-in':action.replace(/^client-/,'').replaceAll('-',' '))
+    return items.sort((a,b)=>b.when-a.when).slice(0,200)
+  }
+  function inboxPage(){
+    const items=inboxItems(),muted=account.inbox?.muted||[]
+    return section('Notifications · '+items.filter(i=>!i.read).length+' unread',`<button class="link" data-read="all">Mark all as read</button>
+      ${items.map((i,n)=>`<div class="vhPost"><small>${i.read?'Read':'Unread'} · ${i.group} · ${esc(new Date(i.when).toLocaleString('en-IN'))}</small>
+        <p>${esc(i.label)}</p><div class="actions">
+        <button class="link" data-read="${n}">Mark ${i.read?'unread':'read'}</button>
+        ${i.group==='Support'?'<button class="link" data-tab="Tickets">Open tickets</button>':i.order?`<button class="link" data-order="${esc(i.order)}" data-view="${i.view}">View details</button>`:''}</div></div>`).join('')||empty('You’re up to date.') }`)+
+      section('In-dashboard updates',`<form id="inboxEdit">${['Payments','Services','Support','Renewals'].map(k=>
+        `<label class="salesCheck"><input name="${k}" type="checkbox" ${muted.includes(k)?'':'checked'}>${k}</label>`).join('')}
+        <p>Security events always appear here. Manage email and WhatsApp reminders separately under each service.</p>
+        <button class="btn outline">Save preferences</button></form>`)
+  }
+  function bindInbox(){
+    $('#inboxEdit').onsubmit=e=>{
+      e.preventDefault()
+      const muted=Array.from(e.target.querySelectorAll('input:not(:checked)'),i=>i.name)
+      run(async()=>{await api('client-inbox',{muted});await refresh('Preferences saved.')})
+    }
+    for(const b of root.querySelectorAll('[data-read]'))b.onclick=()=>run(async()=>{
+      const items=inboxItems(),n=b.dataset.read
+      const read=items.filter((i,j)=>n==='all'||(j===Number(n)?!i.read:i.read)).map(i=>i.key)
+      await api('client-inbox',{read})
+      await refresh('Notifications updated.')
+    })
+  }
+  function factorForm(){
+    if(!account.inbox?.available)return ''
+    const {enrolled:enabled,recovered}=account.inbox
+    return section('Authenticator app',`<form id="factorSettings"><p>${recovered?'You used your recovery key. Disable and set up your authenticator again before signing out.':enabled?'Enabled. Use the current code to turn it off.':'Add a time-based authenticator for sign-in. This takes precedence over an email challenge.'}</p>
+      <div class="fields"><label>Current password<input type="password" name="current" required autocomplete="current-password" maxlength="128"></label></div>
+      <div id="factorPrompt">${enabled&&!recovered?factorInput:''}</div><p role="status"></p>
+      <button class="btn outline">${enabled?'Disable authenticator':'Set up authenticator'}</button></form></section>`)
+  }
+  const factorInput='<label>Authenticator code or recovery key<input name="code" type="text" required minlength="6" maxlength="32" autocomplete="one-time-code"></label>'
+  function bindFactor(){
+    const form=$('#factorSettings')
+    if(!form)return
+    let action=account.inbox.enrolled?'disable':'begin'
+    form.onsubmit=e=>{
+      e.preventDefault()
+      run(async()=>{
+        const result=await api('client-factor',{action,...Object.fromEntries(new FormData(form))})
+        if(result.seed){
+          action='enable'
+          $('#factorPrompt').innerHTML=`<p>Enter this manual key in your authenticator app for Veehoster. Choose time-based, 6 digits, 30 seconds. Confirm within ten minutes.</p>
+            <code>${esc(result.seed)}</code>${factorInput}`
+          form.querySelector('button').textContent='Enable authenticator'
+          form.elements.code.focus()
+        }else{
+          form.reset()
+          if(result.recovery){
+            account.inbox.enrolled=true
+            form.innerHTML=`<p role="status">Authenticator enabled. Save this one-time recovery key securely now. It will not appear again.</p><code>${esc(result.recovery)}</code>
+              <p><button type="button" class="link">I saved the key</button></p>`
+            form.querySelector('button').onclick=()=>run(()=>refresh('Authenticator enabled.'))
+            form.scrollIntoView({block:'center'})
+            return
+          }
+          await refresh('Authenticator disabled.')
+        }
+      })
+    }
+  }
+
   function accountSettings(){
     const p=account.profile
     return section('Billing profile',`<p>Verified account · ${esc(p.email)}</p>
@@ -509,9 +723,10 @@ function billingInputs(container,profile={},includeContact=true){
         <div class="fields"><label>Confirm password<input type="password" name="current" maxlength="128" required autocomplete="current-password"></label></div>
         <button class="btn outline">Update sign-in security</button></form>
         <p>Changing your password or security settings signs out other devices.</p>`)+
-      section('Active sessions','<div id="sessionList" role="status">Checking sessions…</div>')
+      factorForm()+section('Active sessions','<div id="sessionList" role="status">Checking sessions…</div>')
   }
   function setupAccount(){
+    bindFactor()
     billingInputs($('#profileEdit .fields'),account.profile)
     for(const [form,op,label] of [['#profileEdit','client-save-profile','Billing details saved.'],['#passwordEdit','client-password','Password changed.'],
       ['#verificationEdit','client-security','Sign-in preference saved.']]){
@@ -722,6 +937,8 @@ function billingInputs(container,profile={},includeContact=true){
     const payments=orders.flatMap(o=>o.attempts.map(a=>({o,a}))).sort((a,b)=>b.a.created-a.a.created)
     const open=orders.reduce((n,o)=>n+o.requests.filter(r=>r.state==='Open').length,0)
     const list=(rows,render,msg)=>rows.map(render).join('')||empty(msg)
+    if(tab==='Tickets'&&!account.limited)return '<div id="ticketList" class="vhTools" aria-live="polite"></div>'
+    if(tab==='Inbox'&&!account.limited)return inboxPage()
     if(tab==='Setup')return setupPage()
     if(tab==='Profile'&&account.profile)return accountSettings()
     if(tab==='Orders')return section('Order history',list(orders,orderRow,'No orders yet.'))
@@ -763,9 +980,10 @@ function billingInputs(container,profile={},includeContact=true){
   function render(message=''){
     const {limited,orders,channel}=account
     const name=account.profile?.name||orders[0]?.name||'Client'
-    const menu=limited?tabs:{Overview:tabs.Overview,Setup:'CircleCheck',...tabs,...(account.profile?{Profile:'Shield'}:{})}
+    const menu=limited?tabs:{Overview:tabs.Overview,Setup:'CircleCheck',...tabs,Tickets:'Headset',Inbox:'Bell',...(account.profile?{Profile:'Shield'}:{})}
     const nav=Object.entries(menu).map(([key,icon])=>
       `<button data-tab="${key}" aria-pressed="${key===tab}">${ico(icon)} ${key}</button>`).join('')
+    if(account.inbox?.recovered)message='Recovery key used. Open Profile and set up your authenticator again before signing out.'
     root.innerHTML=workspace({role:limited?'Guest':'Client',name,nav,demo:demo||channel!=='live',
       title:limited?'Order overview':tab==='Overview'?'Welcome, '+name.split(' ')[0]:tab,
       subtitle:limited?'Sign in for your full history and service controls.':tab==='Overview'?'Here’s what’s happening with your services.':'Manage your account · '+(orders[0]?.email||name),
@@ -774,10 +992,16 @@ function billingInputs(container,profile={},includeContact=true){
       links:links[1],content:`<div id="salesNotice" role="status">${esc(message)}</div><div class="portalError" role="alert"></div>
       ${content()}<dialog id="salesDialog" aria-labelledby="dialogTitle"></dialog>`})
     if(tab==='Profile'&&account.profile)setupAccount()
+    if(tab==='Tickets'&&!limited)clientTickets()
+    if(tab==='Inbox'&&!limited)bindInbox()
     const serviceRecords=orders.flatMap(o=>o.services.map(s=>[s.hostname||s.label,s.kind+' · '+o.id,()=>show(o,s.kind)]))
     const notices=orders.flatMap(o=>o.services.filter(s=>s.bill&&s.bill.payment!=='Paid').map(s=>
       [s.hostname,'Renewal · '+day(s.renewal),()=>show(o,s.kind)]))
     for(const item of setups())if(item.state.next)notices.push([item.title,'Continue setup',()=>openSetup(item.key)])
+    if(!limited){
+      const unread=inboxItems().filter(i=>!i.read)
+      notices.splice(0,notices.length,...unread.map(i=>[i.label,i.group,()=>{tab='Inbox';render()}]))
+    }
     bindWorkspace(notices,[...serviceRecords,...orders.map(o=>[o.id,(o.invoice?.number||'Order')+' · '+o.payment,()=>show(o,'order')])])
   }
 

@@ -7,8 +7,17 @@ function salesDesk(snapshot, request, current) {
   const tabs = {Home:'LayoutDashboard',Overview:'UsersRound',Pipeline:'Columns3',Orders:'Wallet',Billing:'BadgeIndianRupee','Follow-ups':'CalendarClock',Messages:'MessageCircle',Analytics:'ChartColumn'}
   const headings={Home:'Business overview',Overview:'Lead management',Billing:'Billing overview',Orders:'Order management',
     Pipeline:'Sales pipeline',Analytics:'Sales analytics',Messages:'Communications','Follow-ups':'Follow-ups'}
+  if(!hosted&&!snapshot.example&&['Owner','Admin','Support'].includes(role)){
+    tabs.Tickets='MessageCircle'
+    headings.Tickets='Support tickets'
+    if(role==='Owner'){
+      tabs.Operations='ChartColumn'
+      headings.Operations='Operations & launch'
+    }
+  }
+  /*OPERATIONS*/
   const labels={Home:'Overview',Overview:'CRM',Billing:'Billing',Analytics:'Analytics'}
-  const allowed=key=>limitedStaff?({CRM:['Overview','Pipeline','Follow-ups','Analytics'],Billing:['Billing','Orders'],Admin:['Overview','Pipeline','Orders','Billing','Follow-ups','Analytics'],Support:['Orders']}[role]||[]).includes(key):!snapshot.example||(key!=='Messages'&&(role==='Owner'||(role==='CRM'?!['Home','Billing','Orders'].includes(key):['Billing','Orders'].includes(key))))
+  const allowed=key=>limitedStaff?({CRM:['Overview','Pipeline','Follow-ups','Analytics'],Billing:['Billing','Orders'],Admin:['Overview','Pipeline','Orders','Billing','Follow-ups','Analytics','Tickets'],Support:['Orders','Tickets']}[role]||[]).includes(key):!snapshot.example||(key!=='Messages'&&(role==='Owner'||(role==='CRM'?!['Home','Billing','Orders'].includes(key):['Billing','Orders'].includes(key))))
   function navTo(key){$('.salesNav [data-tab="'+key+'"]')?.click()}
   function bindSales(report){
     const tasks=role==='Billing'?[]:rows.filter(r=>salesOpen(r)&&r.due&&r.due<=focusDay).map(r=>[r.name,'Follow-up · '+day(r.due),()=>editor(r)])
@@ -367,9 +376,14 @@ function salesDesk(snapshot, request, current) {
     })
     $('#deskTitle').textContent=headings[tab]
     $('#deskSub').textContent=day(focusDay)+' · India time'+(snapshot.example?' · Sample data':live?'':' · Private preview')
-    for(const selector of ['#salesFilterToggle','#salesFilters'])$(selector).hidden=['Home','Billing'].includes(tab)||role==='Billing'
-    $('#salesAdd').hidden=tab==='Billing'||!canSell
+    for(const selector of ['#salesFilterToggle','#salesFilters'])$(selector).hidden=['Home','Billing','Tickets','Operations'].includes(tab)||role==='Billing'
+    $('#salesAdd').hidden=['Billing','Operations','Tickets'].includes(tab)||!canSell
     bindSales()
+    if(tab==='Tickets'||tab==='Operations'){
+      $('#salesMain').innerHTML='<div id="deskTools" class="vhTools" aria-live="polite"></div>'
+      const node=$('#deskTools')
+      return tab==='Tickets'?ticketView(node,request,role):operationsView(node)
+    }
     if(role==='Support'){
       $('#salesMain').innerHTML='<section class="salesBox"><h2>Assigned service requests</h2>'+rows.map(r=>`<button class="salesRow" data-lead="${esc(r.id)}"><b>${esc(r.name)}</b><span>${esc(r.id)}</span><span>${r.order.client.requests.length} open</span></button>`).join('')+(rows.length?'':blank('No assigned requests.'))+'</section>'
       return

@@ -6,6 +6,9 @@ node_modules/
 *.log
 build/
 *.sqlite*
+*.sql.enc
+*.backup
+.dev.vars*
 .env*
 dist/
 .openai/

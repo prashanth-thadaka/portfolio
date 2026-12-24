@@ -12,10 +12,55 @@ async function cartStamp(){
   return Array.from(new Uint8Array(buffer)).join('-')
 }
 let checkoutDraft, openOrder, orderAccess, checkoutBusy=false, viewNumber=0
-click('[data-return-cart]',showList)
+click('[data-return-cart]',()=>{leavePayment();showList()})
+const draftFields=new Map()
+function keepBilling(){
+  if(!checkoutDraft||checkoutForm.hidden)return
+  const values={}
+  for(const field of checkoutForm.querySelectorAll('input:not([type=checkbox])'))if(field.name)values[field.name]=field.value
+  draftFields.set(checkoutDraft.authenticated?checkoutForm.elements.email.value:'guest',values)
+}
+const summary=$('#checkoutAmount')
+summary.classList.add('vhAmount')
+$('#checkoutView').prepend(summary)
+const reviewStep=document.createElement('button')
+reviewStep.type='button'
+reviewStep.className='btn outline'
+reviewStep.textContent='Review order'
+const reviewContact=document.createElement('p')
+reviewContact.className='requestBrief'
+const editContact=document.createElement('button')
+editContact.type='button'
+editContact.className='link'
+editContact.textContent='Edit billing details'
+checkoutForm.prepend(reviewContact,editContact)
+const consentLine=checkoutForm.elements.consent.closest('label')
+consentLine.before(reviewStep)
+function billingStage(review){
+  checkoutProgress($('#checkoutView'),review?3:2)
+  const fields=checkoutForm.elements
+  checkoutForm.querySelector('.fields').hidden=review
+  $('#billingBlock').hidden=review||!checkoutDraft?.authenticated
+  reviewStep.hidden=review
+  consentLine.hidden=$('#payNow').hidden=!review
+  fields.consent.required=review
+  fields.consent.checked=false
+  editContact.hidden=reviewContact.hidden=!review
+  if(review){
+    const billing=Array.from($('#billingFields').querySelectorAll('input')).map(i=>i.value.trim()).filter(Boolean)
+    reviewContact.textContent=[fields.buyer.value,fields.email.value,fields.phone.value,...billing].join(' · ')
+    panel.scrollTop=0
+    editContact.focus({preventScroll:true})
+  }
+}
+reviewStep.onclick=()=>{if(checkoutForm.reportValidity())billingStage(true)}
+editContact.onclick=()=>{billingStage(false);checkoutForm.elements.buyer.focus()}
 click('#reviewPayment',async()=>{
   const result=costOf(cart)
-  if(!result || result.lines.some(line=>line.price===null))return
+  if(cart.choice===3||!result || result.lines.some(line=>line.price===null))return
+  keepBilling()
+  journey('Cart')
+  journey('Checkout')
   const context=[cart.planner,cart.toolkit,cart.guide]
   if(cart.domain && cart.choice!==2 && !cart.registration){
     const parsed=parseDomain(cart.domain,cart.choice===1?'.com':'')
@@ -45,6 +90,7 @@ click('#reviewPayment',async()=>{
   $('#checkoutLines').textContent=lines.join('\n')
   const mode=$('#checkoutMode')
   mode.textContent='Checking payment options…'
+  checkoutProgress($('#checkoutView'),2)
   view($('#checkoutView'),'Review checkout')
   try {
     const hostingDomain=cart.choice===0 && cart.domain && result.lines.some(line=>line.service==='host')?parseDomain(cart.domain).name:''
@@ -121,12 +167,19 @@ click('#reviewPayment',async()=>{
       checkoutForm.querySelector('.requestPermission').before(choice)
     }
     checkoutDraft={stamp,channel,authenticated:!!client,revision:client?.revision,taxRate:prices.rate,total:prices.total,proof:profile?.proof,cart:cartSelection(),summary:result.summary,context:note,hostingDomain}
+    const previous=draftFields.get(client?.email||'guest')
+    if(previous)for(const [name,value] of Object.entries(previous)){
+      const field=checkoutForm.elements.namedItem(name)
+      if(field&&!field.readOnly)field.value=value
+    }
     checkoutForm.hidden=false
+    billingStage(false)
   }catch{mode.textContent='Checkout could not be confirmed. Check your orders or return to the cart to send an enquiry.'}
 })
 checkoutForm.onsubmit=async event=>{
   event.preventDefault()
   if(checkoutBusy || !checkoutDraft)return
+  if(!reviewStep.hidden)return reviewStep.click()
   const f=checkoutForm.elements, submit=$('#payNow'), error=$('#checkoutError')
   const draft=checkoutDraft
   checkoutBusy=submit.disabled=true
@@ -148,11 +201,13 @@ checkoutForm.onsubmit=async event=>{
       }
     }
     if(f.approveRegistration?.checked)order.registrationApproval={approved:true,proof}
+    journey('Payment')
     const response=await requestAPI('checkout',{...order,ticket,name:f.buyer.value.trim(),email:f.email.value.trim(),
       phone:f.phone.value.trim(),consent:f.consent.checked})
+    draftFields.clear()
     rememberOrder({ticket,stamp,id:response.id})
-    checkoutForm.reset()
-    if(!panel.open || $('#checkoutView').hidden || draft!==checkoutDraft){toast('Order saved · '+response.id);return}
+    if(draft===checkoutDraft){checkoutForm.reset();checkoutDraft=null}
+    if(!panel.open || $('#checkoutView').hidden||checkoutDraft){toast('Order saved · '+response.id);return}
     await presentOrder(response,{id:response.id,ticket,authenticated:draft.authenticated})
   }catch(err){error.textContent=err.message||'Unable to start checkout. Check your order before retrying.'}
   finally{checkoutBusy=submit.disabled=false}
@@ -190,7 +245,7 @@ async function presentOrder(info,credentials){
     Review:'Payment needs review. Keep this reference and contact us before paying again.'
   }[payment])
   $('#paymentError').textContent=''
-  view($('#paymentView'),'Order status')
+  paymentResult(info)
   const saved=sessionOrder()
   if(payment==='Paid' && saved.id===id && saved.stamp===await cartStamp()){
     resetProject()
@@ -243,7 +298,10 @@ orderFinder.onsubmit=async event=>{
   try{await readOrder({id:f.reference.value.trim().toUpperCase(),email:f.email.value.trim()})}
   catch(err){$('#findError').textContent=err.message}
 }
-if(/^#order=O-[A-F0-9]{12}$/.test(location.hash)){
+if(/^#payment\/(paid|failed|pending|review)$/.test(location.hash)){
+  findOrder()
+  if(sessionOrder().id)$('#resumeOrder').click()
+}else if(/^#order=O-[A-F0-9]{12}$/.test(location.hash)){
   const returned=location.hash.slice(7)
   history.replaceState(null,'',location.pathname+location.search)
   findOrder(returned)

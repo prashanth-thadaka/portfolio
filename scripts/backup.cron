@@ -1,0 +1,3 @@
+# Example user crontab for a private backup host with a trusted environment and PATH.
+# Set VH_D1_DATABASE, VH_BACKUP_KEY and VH_BACKUP_DIR in the protected runner.
+15 2 * * * cd /srv/veehoster && python3 scripts/backup.py --remote

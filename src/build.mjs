@@ -59,6 +59,10 @@ for(const k of keys){
  const graph=[{'@type':'Organization',name:brand.name,url:brand.url,email:brand.mail,telephone:brand.phone,logo:brand.url+'assets/veehoster.svg'},{'@type':'WebPage',name:title,url:canonical,description}]
  if(sectorsByPage[k]||[...groups.Hosting,...groups.Services,'domains'].includes(k))
    graph.push({'@type':'Service',name:sectorsByPage[k]?.title||n,description:desc,url:canonical,provider:{'@type':'Organization',name:brand.name,url:brand.url}})
+ if(!noindex){
+   graph.push({'@type':'WebSite','@id':site+'#website',name:brand.name,url:site,inLanguage:'en-IN'})
+   Object.assign(graph[1],{inLanguage:'en-IN',isPartOf:{'@id':site+'#website'}})
+ }
  const html=`<!doctype html>
 <html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 
@@ -88,18 +92,18 @@ const app=read('src/scripts/app.js').replace('/*READERS*/',()=>read('src/scripts
   .replace('/*PICKERS*/',()=>read('src/scripts/dropdowns.js'))
   .replace('/*EXPERIENCES*/',()=>read('src/scripts/experiences.js'))
   .replace('/*PRICING*/',()=>read('src/scripts/pricing.js'))
-  .replace('/*JOURNEYS*/',()=>read('src/scripts/cart-model.mjs').replace(/^export /gm,'')+'\n'+read('src/scripts/journeys.js')+'\n'+read('src/scripts/cart.js')+'\n'+read('src/scripts/enquiry.js')+'\n'+read('src/scripts/account-ui.js')+'\n'+read('src/scripts/checkout.js'))
+  .replace('/*JOURNEYS*/',()=>read('src/scripts/cart-model.mjs').replace(/^export /gm,'')+'\n'+read('src/scripts/journeys.js')+'\n'+read('src/scripts/purchase.js')+'\n'+read('src/scripts/cart.js')+'\n'+read('src/scripts/enquiry.js')+'\n'+read('src/scripts/account-ui.js')+'\n'+read('src/scripts/checkout.js'))
   .replace('/*HUB*/',()=>solo?'':read('src/scripts/hub-model.mjs').replace(/^export /gm,'')+'\n'+read('src/scripts/hub.js'))
   .replace('/*INDUSTRY_SITES*/',()=>solo?'':read('src/scripts/industry-sites.js'))
   .replace('/*WEBSITE_PLANNER*/',()=>solo?'':read('src/scripts/planner-model.mjs').replace('export function','function')+'\n'+read('src/scripts/website-planner.js'))
   .replace('/*ADVISOR*/',()=>solo?'':read('src/scripts/advisor.js'))
 write('assets/main.js',app)
 const setupModel=read('src/scripts/setup-model.mjs').replace(/^export /gm,'')
-const workspace=setupModel+'\nconst reviewBuild='+review+'\n'+read('src/scripts/workspace.js')+'\n'+(review?read('src/scripts/demo-entry.js'):'')
-if(!solo)write('assets/client.js',read('src/scripts/client.js').replace('/*ACCOUNT*/',()=>read('src/scripts/account-ui.js')+'\n'+read('src/scripts/profile.js')+'\n'+read('src/scripts/onboarding.js')).replace('/*WORKSPACE*/',()=>workspace).replace('/*DEMO*/',()=>review?read('src/scripts/client-demo.js'):''))
+const workspace=read('src/scripts/tickets.js')+'\n'+setupModel+'\nconst reviewBuild='+review+'\n'+read('src/scripts/workspace.js')+'\n'+(review?read('src/scripts/demo-entry.js'):'')
+if(!solo)write('assets/client.js',read('src/scripts/client.js').replace('/*ACCOUNT*/',()=>read('src/scripts/account-ui.js')+'\n'+read('src/scripts/inbox.js')+'\n'+read('src/scripts/profile.js')+'\n'+read('src/scripts/onboarding.js')).replace('/*WORKSPACE*/',()=>workspace).replace('/*DEMO*/',()=>review?read('src/scripts/client-demo.js'):''))
 write('assets/partner.js',read('src/scripts/partner.js').replace('/*WORKSPACE*/',()=>workspace+'\n'+(review?read('src/scripts/desk-demo.js'):'' )).replace('/*CRM*/',()=>
   read('src/scripts/crm-model.mjs').replace(/^export /gm,'')+'\n'+read('src/scripts/messages-model.mjs').replace(/^export /gm,'')+'\n'+
-  read('src/scripts/crm.js').replace('/*OWNER_BILLING*/',()=>read('src/scripts/owner-billing.js')).replace('/*MESSAGES*/',()=>read('src/scripts/messages.js'))))
+  read('src/scripts/crm.js').replace('/*OPERATIONS*/',()=>read('src/scripts/operations.js')).replace('/*OWNER_BILLING*/',()=>read('src/scripts/owner-billing.js')).replace('/*MESSAGES*/',()=>read('src/scripts/messages.js'))))
 write('robots.txt',review?'User-agent: *\nDisallow: /\n':'User-agent: *\nAllow: /\nSitemap: '+site+'sitemap.xml\n')
 write('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+keys.filter(k=>k!=='lost'&&k!=='dashboard'&&k!=='client').map(k=>'<url><loc>'+site+(solo?'':routes[k][0])+'</loc></url>').join('')+'</urlset>')
 if(mode==='production')write('.htaccess','DirectoryIndex index.html\nErrorDocument 404 /404.html\nRewriteEngine On\n'+Object.entries(webRedirects).map(([from,id])=>'RewriteRule ^'+from+'(?:/index[.]html|/)?$ /'+routes.web[0]+'#'+id+' [R=301,NE,L]').join('\n')+'\n')

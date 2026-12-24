@@ -76,6 +76,8 @@
     const payments=orders.flatMap(o=>o.attempts.map(a=>({o,a}))).sort((a,b)=>b.a.created-a.a.created)
     const open=orders.reduce((n,o)=>n+o.requests.filter(r=>r.state==='Open').length,0)
     const list=(rows,render,msg)=>rows.map(render).join('')||empty(msg)
+    if(tab==='Tickets'&&!account.limited)return '<div id="ticketList" class="vhTools" aria-live="polite"></div>'
+    if(tab==='Inbox'&&!account.limited)return inboxPage()
     if(tab==='Setup')return setupPage()
     if(tab==='Profile'&&account.profile)return accountSettings()
     if(tab==='Orders')return section('Order history',list(orders,orderRow,'No orders yet.'))
@@ -117,9 +119,10 @@
   function render(message=''){
     const {limited,orders,channel}=account
     const name=account.profile?.name||orders[0]?.name||'Client'
-    const menu=limited?tabs:{Overview:tabs.Overview,Setup:'CircleCheck',...tabs,...(account.profile?{Profile:'Shield'}:{})}
+    const menu=limited?tabs:{Overview:tabs.Overview,Setup:'CircleCheck',...tabs,Tickets:'Headset',Inbox:'Bell',...(account.profile?{Profile:'Shield'}:{})}
     const nav=Object.entries(menu).map(([key,icon])=>
       `<button data-tab="${key}" aria-pressed="${key===tab}">${ico(icon)} ${key}</button>`).join('')
+    if(account.inbox?.recovered)message='Recovery key used. Open Profile and set up your authenticator again before signing out.'
     root.innerHTML=workspace({role:limited?'Guest':'Client',name,nav,demo:demo||channel!=='live',
       title:limited?'Order overview':tab==='Overview'?'Welcome, '+name.split(' ')[0]:tab,
       subtitle:limited?'Sign in for your full history and service controls.':tab==='Overview'?'Here’s what’s happening with your services.':'Manage your account · '+(orders[0]?.email||name),
@@ -128,10 +131,16 @@
       links:links[1],content:`<div id="salesNotice" role="status">${esc(message)}</div><div class="portalError" role="alert"></div>
       ${content()}<dialog id="salesDialog" aria-labelledby="dialogTitle"></dialog>`})
     if(tab==='Profile'&&account.profile)setupAccount()
+    if(tab==='Tickets'&&!limited)clientTickets()
+    if(tab==='Inbox'&&!limited)bindInbox()
     const serviceRecords=orders.flatMap(o=>o.services.map(s=>[s.hostname||s.label,s.kind+' · '+o.id,()=>show(o,s.kind)]))
     const notices=orders.flatMap(o=>o.services.filter(s=>s.bill&&s.bill.payment!=='Paid').map(s=>
       [s.hostname,'Renewal · '+day(s.renewal),()=>show(o,s.kind)]))
     for(const item of setups())if(item.state.next)notices.push([item.title,'Continue setup',()=>openSetup(item.key)])
+    if(!limited){
+      const unread=inboxItems().filter(i=>!i.read)
+      notices.splice(0,notices.length,...unread.map(i=>[i.label,i.group,()=>{tab='Inbox';render()}]))
+    }
     bindWorkspace(notices,[...serviceRecords,...orders.map(o=>[o.id,(o.invoice?.number||'Order')+' · '+o.payment,()=>show(o,'order')])])
   }
 

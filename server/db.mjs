@@ -32,6 +32,8 @@ export function database(file = ':memory:') {
     db.exec(fs.readFileSync('drizzle/0013_foundation.sql','utf8'))
   if (!db.prepare("SELECT name FROM sqlite_master WHERE name='service_setup'").get())
     db.exec(fs.readFileSync('drizzle/0014_service_setup.sql','utf8'))
+  if (!db.prepare("SELECT name FROM sqlite_master WHERE name='ticket_posts'").get())
+    db.exec(fs.readFileSync('drizzle/0015_experience.sql','utf8'))
   return {
     prepare(sql) {
       const statement = db.prepare(sql)

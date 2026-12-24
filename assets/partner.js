@@ -290,7 +290,87 @@
       .querySelectorAll('select[data-enhance]:not([hidden])')
       .forEach((s) => s.dispatchEvent(new Event('studio-picker', { bubbles: true })))
   }
-  // Shared by the Worker, client dashboard and isolated sample workspace.
+    // Shared conversation controls. Authorisation and version checks live on the Worker.
+  async function ticketView(node,send,role,selected='',services=[],sync=null){
+    const client=role==='Client',manager=['Owner','Admin'].includes(role)
+    const prefix=client?'client-':'crm-'
+    const date=ms=>new Date(ms).toLocaleString('en-IN')
+    const btn=(action,label)=>`<button type="button" class="link" data-act="${action}">${label}</button>`
+    const options=(values,current)=>values.map(v=>`<option value="${esc(v)}" ${v===current?'selected':''}>${esc(v||'Unassigned')}</option>`).join('')
+    node.innerHTML='<p role="status">Loading tickets…</p>'
+    const stamp=node.firstChild
+    node.onclick=null
+    try{
+      const {tickets,staff}=await send(prefix+'tickets',{})
+      if(!stamp.isConnected)return
+      const t=tickets.find(r=>r.id===selected)
+      const back=()=>ticketView(node,send,role,'',services,sync)
+      const serviceButtons=services.map((s,i)=>`<button class="link" data-help="${i}">${esc(s.label)}</button>`).join('')
+      if(!t){
+        const sorted=tickets.sort((a,b)=>Number(b.state==='Open')-Number(a.state==='Open')||
+          ['Urgent','High','Normal'].indexOf(a.priority)-['Urgent','High','Normal'].indexOf(b.priority))
+        node.innerHTML=`${client?`<section class="salesBox"><h2>New support ticket</h2><p>Choose a paid service, select your request and describe the issue. Never share passwords, codes or card details.</p>
+          <div class="actions">${serviceButtons||'Your services will appear after payment.'}</div></section>`:''}
+          <section class="salesBox"><h2>${client?'My tickets':'Support queue'} · ${tickets.filter(x=>x.state==='Open').length} open</h2>
+          <div class="fields"><label>Find a ticket<input type="search" placeholder="Reference, service or status"></label></div>
+          ${sorted.map(r=>`<button type="button" class="salesRow" data-ticket="${esc(r.id)}"><span>${esc(r.action)}<small>${esc(r.hostname||r.lead)} · ${esc(r.id)}</small></span>
+          <span>${esc(r.state)}${client?'':' · '+esc(r.priority)+' · '+esc(r.assignee||'Unassigned')}<small>${date(r.created)}</small></span></button>`).join('')||'<p>No tickets yet.</p>'}</section>`
+        node.querySelector('input').oninput=e=>{
+          for(const b of node.querySelectorAll('[data-ticket]'))b.hidden=!b.textContent.toLowerCase().includes(e.target.value.trim().toLowerCase())
+        }
+        node.onclick=e=>{
+          const b=e.target.closest('button')
+          if(b?.dataset.ticket)ticketView(node,send,role,b.dataset.ticket,services,sync)
+          if(b?.dataset.help)services[Number(b.dataset.help)].open()
+        }
+        return
+      }
+      const {posts,version}=await send(prefix+'ticket',{request:t.id})
+      if(!stamp.isConnected)return
+      if(version!==t.version)return back()
+      const open=t.state==='Open'
+      node.innerHTML=`<section class="salesBox">${btn('Back','All tickets')}
+        <h2>${esc(t.action)} · ${esc(t.state)}</h2><p>${esc(t.id)} · ${esc(t.hostname||t.lead)} · ${date(t.created)}</p>
+        <div class="vhPost"><b>Customer</b><p>${esc(t.details)}</p></div>
+        ${posts.map(p=>`<div class="vhPost"><b>${p.kind==='Note'?'Internal note':esc(p.author)+' · '+esc(p.kind)}</b>
+          <small>${date(p.created)}</small><p>${esc(p.body)}</p>
+          ${p.attachment?`<details><summary>Attached text log</summary><pre>${esc(p.attachment)}</pre></details>`:''}</div>`).join('')}
+        ${!open&&t.response&&posts.at(-1)?.kind!=='Resolve'?`<p>Resolution · ${esc(t.response)}</p>`:''}
+        ${open?`<div class="fields"><label>Message<textarea name="body" rows="4" maxlength="1500"></textarea></label>
+          <label>Attach a plain text log to a reply (32 KB max)<input type="file" accept=".txt,text/plain"></label></div>
+          <small>Remove credentials and personal information before sharing.</small>
+          <div class="actions">${btn('Reply','Send reply')}${client?'':btn('Note','Save internal note')+
+          (t.action.startsWith('Renew')?'<small>Resolve renewals from Orders.</small>':btn('Resolve','Send resolution &amp; close'))}
+          ${btn('Escalate','Escalate')}</div>
+          ${manager?`<div class="fields"><label>Priority<select name="priority">${options(['Normal','High','Urgent'],t.priority)}</select></label>
+          <label>Support agent<select name="assignee">${options(['',...staff],t.assignee)}</select></label></div>${btn('Route','Update assignment')}`:''}`:
+          `<div class="actions">${btn('Reopen','Reopen ticket')}${client?`<label>Support rating<select name="rating">${options(['1','2','3','4','5'],String(t.rating||5))}</select> / 5</label>${btn('Rate',t.rating?'Update rating':'Submit rating')}`:esc(t.rating?'Rating · '+t.rating+'/5':'')}</div>`}
+        <p role="alert"></p></section>`
+      const field=n=>node.querySelector('[name="'+n+'"]')?.value
+      let busy=false
+      node.onclick=async e=>{
+        const action=e.target.closest('[data-act]')?.dataset.act
+        if(busy||!action)return
+        if(action==='Back')return back()
+        busy=true
+        const alert=node.querySelector('[role=alert]')
+        try{
+          const file=node.querySelector('[type=file]')?.files[0]
+          if(file&&action==='Reply'&&(file.size>32768||!/\.txt$/i.test(file.name)))throw Error('Choose a .txt log up to 32 KB.')
+          const attachment=action==='Reply'&&file?new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer()):''
+          alert.textContent='Saving…'
+          await send(prefix+'ticket',{request:t.id,version,action,attachment,
+            body:['Note','Resolve','Reply'].includes(action)?field('body'):'',rating:Number(field('rating')),
+            priority:field('priority'),assignee:field('assignee')})
+          if(sync)return sync(t.id)
+          await ticketView(node,send,role,t.id,services,sync)
+        }catch(error){alert.textContent=error.message}
+        finally{busy=false}
+      }
+    }catch(err){if(stamp.isConnected)node.textContent=err.message}
+  }
+
+// Shared by the Worker, client dashboard and isolated sample workspace.
 // Manual acknowledgements never grant access or authorise provider changes.
 function setupState(order,service,now){
   const p=service.progress||{}, hosting=service.kind==='hosting'
@@ -705,8 +785,82 @@ function salesDesk(snapshot, request, current) {
   const tabs = {Home:'LayoutDashboard',Overview:'UsersRound',Pipeline:'Columns3',Orders:'Wallet',Billing:'BadgeIndianRupee','Follow-ups':'CalendarClock',Messages:'MessageCircle',Analytics:'ChartColumn'}
   const headings={Home:'Business overview',Overview:'Lead management',Billing:'Billing overview',Orders:'Order management',
     Pipeline:'Sales pipeline',Analytics:'Sales analytics',Messages:'Communications','Follow-ups':'Follow-ups'}
+  if(!hosted&&!snapshot.example&&['Owner','Admin','Support'].includes(role)){
+    tabs.Tickets='MessageCircle'
+    headings.Tickets='Support tickets'
+    if(role==='Owner'){
+      tabs.Operations='ChartColumn'
+      headings.Operations='Operations & launch'
+    }
+  }
+    async function operationsView(node,notice=''){
+    node.innerHTML='<p role="status">Checking order and service records…</p>'
+    try{
+      const [op,billing]=await Promise.all([request('crm-operations',{}),request('crm-billing',{days:30})])
+      if(!node.isConnected)return
+      const {checks,reviews,health,costs,jobs,tickets,events,customers,renewals}=op
+      const box=(name,body)=>`<section class="salesBox"><h2>${name}</h2>${body}</section>`
+      const line=(a,b)=>`<div class="salesLine"><span>${esc(a)}</span><b>${esc(b)}</b></div>`
+      const pct=(a,b)=>b?Math.round(100*a/b)+'%':'—'
+      const sale=rows.filter(r=>r.order&&r.order.channel===op.channel)
+      const pending=sale.filter(r=>['Review','Pending'].includes(r.order.payment))
+      const waiting=sale.filter(r=>r.order.payment==='Paid'&&r.order.fulfillment!=='Completed')
+      const orders=(title,list)=>`<details><summary>${title} · ${list.length}</summary>${list.map(r=>
+        `<p><button class="link" data-lead="${esc(r.id)}">${esc(r.id)} · ${esc(r.order.payment)} · ${esc(r.order.fulfillment)}</button></p>`).join('')}</details>`
+      const tasks=orders('Check payment status',pending)+orders('Awaiting fulfilment',waiting)+
+        line('Open tickets in the last 30 days',tickets.open||0)+line('Upcoming renewals',billing.upcoming.length)+
+        line('Overdue invoices',billing.overdue.length)+line('Suspended hosting',billing.suspended.length)+
+        `<div class="actions">${jump('Tickets','Support queue')}${jump('Billing','Billing and recovery')}</div>`
+      const review=Object.entries(checks).map(([name,configured])=>{
+        const row=reviews.find(r=>r.item===name)
+        const state=configured===false?'Configuration missing':row?'Reviewed · '+day(row.recorded):'Awaiting acceptance test'
+        return `<details><summary>${name} · ${state}</summary><form data-item="${name}">
+        ${row?`<p>${esc(row.evidence)}</p><button class="link">Clear review</button>`:configured===false?'Check deployment settings before recording a review.':
+          '<label>Test or approval reference, no secrets<input name="evidence" maxlength="96" minlength="3" required></label><button class="link">Record review</button>'}</form></details>`
+      }).join('')
+      const priced=costs.filter(c=>c.paise!==null&&c.net!==null)
+      const net=priced.reduce((n,c)=>n+c.net,0),cost=priced.reduce((n,c)=>n+c.paise,0)
+      const margin=line('Orders with net price and cost',priced.length+' / '+costs.length)+line('Sales before tax',cash(net))+
+        line('Provider cost',cash(cost))+line('Gross profit',cash(net-cost)+' · '+pct(net-cost,net))+
+        `<details><summary>Record costs in INR</summary><p>Latest 100 paid orders. Use costs before tax. Orders missing a tax breakdown or cost are excluded from profit.</p>
+        ${costs.map(c=>`<form class="salesLine" data-cost="${esc(c.id)}"><label>${esc(c.id)} · ${cash(c.total)}
+          <input type="number" required name="amount" step="0.01" min="0" max="100000000" value="${c.paise===null?'':c.paise/100}"></label>
+          <button class="link">Save cost</button></form>`).join('')}</details>`
+      const stats=Object.fromEntries(events.map(e=>[e.event,e.count]))
+      const performance=(tickets.response==null?'—':tickets.response+' min')
+      const metrics=line('First reply',performance)+line('Resolution',tickets.resolution==null?'—':tickets.resolution+' min')+
+        line('Support rating',tickets.ratings?tickets.satisfaction+' / 5 · '+tickets.ratings+' ratings':'No ratings')+
+        line('Renewal invoices paid',pct(renewals.paid,renewals.due))+line('Repeat buyers · all time',pct(customers.returningCount,customers.customers))
+      node.innerHTML=`<p role="status">${esc(notice)}</p><div class="salesColumns"><div>${box('Today’s priorities',tasks)}
+        ${box('Automation and recovery',`<p>Check provider records before any retry. Open the order to review the next step.</p>${jobs.map(j=>
+          `<p><button class="link" data-lead="${esc(j.id)}">${esc(j.id)} · ${esc(j.kind)} · ${esc(j.state)}</button></p>`).join('')||'<p>No pending checks or reviews.</p>'}
+          ${health.map(h=>line(h.area,(h.ok?'OK':'Last failure')+' · '+new Date(h.recorded).toLocaleString('en-IN')+' · '+h.failures+' errors')).join('')||'<p>No scheduler data recorded yet.</p>'}`)}
+        ${box('Order profitability',margin)}
+        ${box('Recent activity',`<details><summary>View latest actions</summary>${op.audit.map(a=>line('…'+a.actor+' · '+a.action,a.reference+' · '+new Date(a.recorded).toLocaleString('en-IN'))).join('')}</details>`)}
+        </div><div>${box('Launch readiness',`<p>${op.paymentsEnabled?'Live payment switch on':'Live payments disabled'} · ${esc(op.channel)}</p>
+        <p>Review each service before use. This checklist never enables providers or initiates transactions.</p>${review}`)}
+        ${box('Service metrics · 30 days',metrics)}
+        ${box('Customer journey · 30 days',op.analytics?`<p>Opted-in browser sessions. Returning visits and unfinished payments can affect these estimates.</p>
+          ${['Plans','Search','Cart','Checkout','Payment','Paid'].map(k=>line(k,stats[k]||0)).join('')}
+          ${line('Checkout drop-off',pct(Math.max(0,(stats.Checkout||0)-(stats.Paid||0)),stats.Checkout))}
+          ${line('Cart to checkout',pct(stats.Checkout||0,stats.Cart))}${line('Payment success',pct(stats.Paid||0,stats.Payment))}
+          ${events.filter(e=>e.event.includes(' ')).map(e=>line(e.event,e.count)).join('')}`:'<p>Optional journey metrics are disabled.</p>')}
+        </div></div>`
+      node.onsubmit=async e=>{
+        e.preventDefault()
+        const f=e.target,button=f.querySelector('button')
+        button.disabled=true
+        try{
+          await request('crm-operations',f.dataset.cost?{action:'cost',id:f.dataset.cost,paise:Math.round(Number(f.elements.amount.value)*100)}:
+            {action:'review',item:f.dataset.item,evidence:f.elements.evidence?.value,clear:!f.elements.evidence})
+          await operationsView(node,'Saved.')
+        }catch(err){node.querySelector('[role=status]').textContent=err.message;button.disabled=false}
+      }
+    }catch(err){node.textContent=err.message}
+  }
+
   const labels={Home:'Overview',Overview:'CRM',Billing:'Billing',Analytics:'Analytics'}
-  const allowed=key=>limitedStaff?({CRM:['Overview','Pipeline','Follow-ups','Analytics'],Billing:['Billing','Orders'],Admin:['Overview','Pipeline','Orders','Billing','Follow-ups','Analytics'],Support:['Orders']}[role]||[]).includes(key):!snapshot.example||(key!=='Messages'&&(role==='Owner'||(role==='CRM'?!['Home','Billing','Orders'].includes(key):['Billing','Orders'].includes(key))))
+  const allowed=key=>limitedStaff?({CRM:['Overview','Pipeline','Follow-ups','Analytics'],Billing:['Billing','Orders'],Admin:['Overview','Pipeline','Orders','Billing','Follow-ups','Analytics','Tickets'],Support:['Orders','Tickets']}[role]||[]).includes(key):!snapshot.example||(key!=='Messages'&&(role==='Owner'||(role==='CRM'?!['Home','Billing','Orders'].includes(key):['Billing','Orders'].includes(key))))
   function navTo(key){$('.salesNav [data-tab="'+key+'"]')?.click()}
   function bindSales(report){
     const tasks=role==='Billing'?[]:rows.filter(r=>salesOpen(r)&&r.due&&r.due<=focusDay).map(r=>[r.name,'Follow-up · '+day(r.due),()=>editor(r)])
@@ -1376,9 +1530,14 @@ function salesDesk(snapshot, request, current) {
     })
     $('#deskTitle').textContent=headings[tab]
     $('#deskSub').textContent=day(focusDay)+' · India time'+(snapshot.example?' · Sample data':live?'':' · Private preview')
-    for(const selector of ['#salesFilterToggle','#salesFilters'])$(selector).hidden=['Home','Billing'].includes(tab)||role==='Billing'
-    $('#salesAdd').hidden=tab==='Billing'||!canSell
+    for(const selector of ['#salesFilterToggle','#salesFilters'])$(selector).hidden=['Home','Billing','Tickets','Operations'].includes(tab)||role==='Billing'
+    $('#salesAdd').hidden=['Billing','Operations','Tickets'].includes(tab)||!canSell
     bindSales()
+    if(tab==='Tickets'||tab==='Operations'){
+      $('#salesMain').innerHTML='<div id="deskTools" class="vhTools" aria-live="polite"></div>'
+      const node=$('#deskTools')
+      return tab==='Tickets'?ticketView(node,request,role):operationsView(node)
+    }
     if(role==='Support'){
       $('#salesMain').innerHTML='<section class="salesBox"><h2>Assigned service requests</h2>'+rows.map(r=>`<button class="salesRow" data-lead="${esc(r.id)}"><b>${esc(r.name)}</b><span>${esc(r.id)}</span><span>${r.order.client.requests.length} open</span></button>`).join('')+(rows.length?'':blank('No assigned requests.'))+'</section>'
       return

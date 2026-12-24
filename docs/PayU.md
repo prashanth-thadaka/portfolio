@@ -12,7 +12,7 @@ Follow the [v42 production guide](Production-Foundation.md) before enabling paym
 
 ## Environments
 
-The hosted preview defaults to simulation. The static files alone cannot run checkout. Use the standalone HTTPS Worker and D1 for PayU. Apply all migrations through [0011_billing_alerts.sql](../drizzle/0011_billing_alerts.sql) before enabling the Worker. Local SQLite applies migrations automatically.
+The hosted preview defaults to simulation. The static files alone cannot run checkout. Use the standalone HTTPS Worker and D1 for PayU. Apply all migrations through [0015_experience.sql](../drizzle/0015_experience.sql) before enabling the Worker. Local SQLite applies migrations automatically.
 
 | Setting | Preview | PayU sandbox | Live |
 | --- | --- | --- | --- |

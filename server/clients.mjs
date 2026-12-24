@@ -34,14 +34,20 @@ async function clientAuth(op,request,q,now,data,channel,env){
     if(!used.meta.changes)return denied()
     account.revision++
   }else if(!account.password_hash || account.password_hash!==hash)return denied()
-  if(security?.second_factor){
+  const device=await q('SELECT * FROM client_factors WHERE account=? AND enabled=1',account.id).first()
+  if(device){
+    if(!data.code)return reply({challenge:true,authenticator:true})
+    if(!await verifyClientFactor(env,q,account.id,device,data.code,now))return denied()
+    if(data.code.length===32)await recordAccess(q,account.id,'recovery-key-used').run()
+  }else if(security?.second_factor){
     if(!data.code){
       await issueCode(env,q,now,email,'login')
       return reply({challenge:true})
     }
     if(!await consumeCode(q,now,email,'login',data.code))return denied()
   }
-  return clientSession(request,q,now,account)
+  await recordAccess(q,account.id,'client-login').run()
+  return clientSession(request,q,now,account,!!device&&data.code.length===32)
 }
 
 function clientServices(row,cart,records) {
@@ -91,7 +97,8 @@ const clientSelect=`SELECT o.id,o.cart,o.total,o.channel,o.payment,o.fulfillment
       FROM client_services s LEFT JOIN service_setup w ON w.lead=s.lead AND w.kind=s.kind AND w.hostname=s.hostname
       WHERE s.lead=o.id) AS services,
     (SELECT json_group_array(json_object('id',r.id,'kind',r.kind,'action',r.action,'details',r.details,'created',r.created,
-      'state',r.state,'response',r.response,'closed',r.closed)) FROM client_requests r WHERE r.lead=o.id) AS requests
+      'state',r.state,'response',r.response,'closed',r.closed,'rating',r.rating,
+      'replied',(SELECT MAX(created) FROM ticket_posts p WHERE p.request=r.id AND p.kind='Reply' AND p.author='Team'))) FROM client_requests r WHERE r.lead=o.id) AS requests
   FROM shop_orders o JOIN inquiries i ON o.id=i.id LEFT JOIN domain_registrations d ON d.lead=o.id`
 function clientRecord(row){
   const cart=JSON.parse(row.cart)
@@ -129,6 +136,10 @@ async function clientApi(op,request,env,q,now,data){
   if(account instanceof Response)return account
   const proof=!account && typeof data.ticket==='string' && /^[a-f0-9]{64}$/.test(data.ticket)?await digest(data.ticket):''
   if(!account && (!proof||productionBuild))return fail('Sign in to see your orders.',401)
+  if(account&&op==='client-factor')return factorSettings(request,env,q,now,account,data)
+  if(account&&op==='client-inbox')return inboxSettings(request,q,now,account,data)
+  if(account&&['client-ticket','client-tickets'].includes(op))
+    return ticketDesk(op,request,env,q,now,data,{...account,role:'Client'})
   if(account&&['client-profile','client-save-profile','client-password','client-security','client-change-email','client-sessions','client-remove-session'].includes(op))
     return accountTools(op,request,env,q,now,account,data)
   if(account && op==='client-dashboard')await issueRenewals(env,q,now,account.email)
@@ -158,7 +169,7 @@ async function clientApi(op,request,env,q,now,data){
     if(order.setup)delete order.setup.username
     for(const a of order.attempts)delete a.provider
   }
-  if(op==='client-dashboard')return reply({orders,channel,...account?{profile:await profileFor(q,account),targets:setupTargets(env,channel)}:{},limited:!account,panel:account?panelOrigin(env):''})
+  if(op==='client-dashboard')return reply({orders,channel,...account?{profile:await profileFor(q,account),inbox:await inboxState(q,account,env),targets:setupTargets(env,channel)}:{},limited:!account,panel:account?panelOrigin(env):''})
   if(!account)return fail('Sign in to manage your services.',403)
   const order=orders.find(o=>o.id===data.id)
   if(!order)return fail('Order unavailable.',404)
@@ -196,7 +207,7 @@ async function clientApi(op,request,env,q,now,data){
 }
 
 // The owner manages accounts. Assigned support staff may only resolve service requests.
-async function ownerClient(op,data,before,q,now,env,hosted){
+async function ownerClient(op,data,before,q,now,env,hosted,agent=''){
   const {id,order,email}=before
   if(!order || order.channel!==clientChannel(env) || hosted && order.channel!=='preview')return fail('Order unavailable.',403)
   if(op==='crm-client-access'){
@@ -266,9 +277,9 @@ async function ownerClient(op,data,before,q,now,env,hosted){
     const note=text(data.response,300,3)
     if(!note || /[<>\x00-\x1f]/.test(note) || !['Completed','Declined'].includes(data.state))
       return fail('Write a customer-facing resolution.')
-    const closed=await q(`UPDATE client_requests SET response=?,state=?,closed=? WHERE id=? AND lead=? AND kind=?
-      AND state='Open' AND (?='Declined' OR action NOT LIKE 'Renew%' OR due<?)`,
-      note,data.state,now,text(data.request,14),id,service.kind,data.state,service.renewal).run()
+    const closed=await q(`UPDATE client_requests SET response=?,state=?,closed=?,version=version+1 WHERE id=? AND lead=? AND kind=?
+      AND state='Open' AND (?='' OR assignee='' OR assignee=?) AND (?='Declined' OR action NOT LIKE 'Renew%' OR due<?)`,
+      note,data.state,now,text(data.request,14),id,service.kind,agent,agent,data.state,service.renewal).run()
     return closed.meta.changes?reply({ok:true}):fail('Refresh the request. A completed renewal needs a later confirmed date.',409)
   }
   return fail('Unknown client action.',404)

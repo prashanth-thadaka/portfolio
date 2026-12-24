@@ -17,9 +17,10 @@
         <div class="fields"><label>Confirm password<input type="password" name="current" maxlength="128" required autocomplete="current-password"></label></div>
         <button class="btn outline">Update sign-in security</button></form>
         <p>Changing your password or security settings signs out other devices.</p>`)+
-      section('Active sessions','<div id="sessionList" role="status">Checking sessions…</div>')
+      factorForm()+section('Active sessions','<div id="sessionList" role="status">Checking sessions…</div>')
   }
   function setupAccount(){
+    bindFactor()
     billingInputs($('#profileEdit .fields'),account.profile)
     for(const [form,op,label] of [['#profileEdit','client-save-profile','Billing details saved.'],['#passwordEdit','client-password','Password changed.'],
       ['#verificationEdit','client-security','Sign-in preference saved.']]){

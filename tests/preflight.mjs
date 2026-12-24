@@ -9,6 +9,7 @@ need('production HTTPS origin',/^https:\/\/[a-z0-9.-]+$/.test(e.PAYU_PUBLIC_ORIG
 need('remove demo credentials',!e.VH_DEMO_USERS)
 need('production domain mode or disabled domain integration',!e.RC_MODE||e.RC_MODE==='live')
 need('approved inclusive tax rate',/^(0|[1-9]\d{0,3}|10000)$/.test(e.VH_TAX_BPS||''))
+need('client authenticator key',/^[0-9a-f]{64}$/.test(e.CLIENT_FACTOR_KEY||''))
 need('owner account ID',/^VH-[0-9A-F]{12}$/.test(e.OWNER_PARTNER_ID||''))
 need('verification sender',/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(e.AUTH_FROM||'')&&!/\.test$/i.test(e.AUTH_FROM))
 for(const key of ['AUTH_RESEND_KEY','PAYU_LIVE_KEY','PAYU_LIVE_SALT'])need(key,!!e[key])

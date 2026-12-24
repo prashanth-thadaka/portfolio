@@ -13,6 +13,8 @@ database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
 migrations_dir = "drizzle"
 
 [vars]
+# Set CLIENT_FACTOR_KEY as a protected secret, never as a plain variable.
+VH_ANALYTICS = "false"
 MESSAGING_MODE = "preview"
 HUB_LIVE = "false"
 WA_TEMPLATES_APPROVED = "false"

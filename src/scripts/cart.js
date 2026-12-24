@@ -31,7 +31,7 @@ function readCart(){
       cart.code=value.code
       if(value.registration && value.registration.domain===value.domain && value.choice===1)
         cart.registration=value.registration
-      if([0,1,2].includes(value.choice))cart.choice=value.choice
+      if([0,1,2,3].includes(value.choice))cart.choice=value.choice
       for(const field of ['domain','planner','toolkit','guide','guideService','toolkitService']){
         if(typeof value[field]==='string')cart[field]=value[field].slice(0,900)
       }
@@ -79,6 +79,7 @@ function addProject(items,term,project={}){
   Object.assign(cart,project)
   resumed=false
   saveCart()
+  journey('Cart')
   showList()
   $('#basketInfo').textContent=(replaced?'Updated your selection. ':'Added to your cart. ')+(changed?'All packages now use '+term+' billing.':'')
 }
@@ -173,12 +174,16 @@ function renderCart(){
     $('#promoError').textContent=''
     $('#applyPromo').textContent=cart.code?'Remove code':'Apply code'
   }
-  const payable=filled && estimate.lines.every(line=>line.price!==null)
+  checkoutProgress(basket,filled&&domain?1:0)
+  if(compare.open)compareHosting()
+  suggestExtras()
+  const payable=filled && cart.choice!==3 && estimate.lines.every(line=>line.price!==null)
   $('#payCart').hidden=!payable || location.protocol==='file:'
   $('#requestList').className=$('#payCart').hidden?'btn primary':'link'
   $('#payCart small').textContent=payable?'Due today · '+formatINR(estimate.first):''
   $('#cartTerms').textContent=payable?'One-time payment. The total includes applicable taxes and the selected domain term. No automatic charges.':cart.registration?
     'The full registration term is included up front. Taxes, setup and unpriced services are separate. No reservation, payment or automatic renewal.':filled?'Domain fees, setup, taxes and unpriced services are separate. We’ll confirm renewal rates. Request confirmation for unpriced items.':''
+  if(cart.choice===3)$('#cartTerms').textContent='Transfer requests need a registrar review. Enter the domain and send an enquiry to confirm transfer eligibility, price and renewal date. Keep your authorisation code private. No transfer or payment starts here.'
   $('#cartNext').hidden=$('#requestList').hidden=$('#cartKeep').hidden=!filled
   $('#cartForget').hidden=!hasBackup
   $('#cartAdd').open=!filled
@@ -189,6 +194,7 @@ function showList(){
   view(basket,'Your cart')
 }
 async function showAvailability(name,hint,button,current){
+  journey('Search')
   hint.textContent='Checking availability…'
   button.hidden=true
   try{
@@ -254,7 +260,7 @@ function reflectDomain(){
       formatINR(r.price)+' first year · '+formatINR(r.renewal)+' per additional year and renewal.'
   }
   domainField.closest('label').hidden=cart.choice===2
-  $('#domainCaption').textContent=cart.choice===0?'Existing domain':'Preferred name'
+  $('#domainCaption').textContent=cart.choice===0?'Existing domain':cart.choice===3?'Domain to transfer':'Preferred name'
   domainField.removeAttribute('aria-invalid')
   $('#domainFeedback').textContent=''
 }
@@ -323,6 +329,10 @@ click('#requestList',()=>{
   let domain=''
   if(!$('#basketDomain').hidden){
     domain='Domain · '+domainChoice.value
+    if(cart.choice===3&&!cart.domain){
+      $('#domainFeedback').textContent='Enter your existing domain for a transfer review.'
+      return domainField.focus()
+    }
     if(cart.choice!==2 && cart.domain){
       const parsed=parseDomain(cart.domain,cart.choice===1?'.com':'')
       if(!parsed.valid){

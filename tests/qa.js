@@ -610,12 +610,26 @@ async function cartJourneys(){
         await open('pricing/')
         hit('.tier.chosen [data-cart-plan]')
         assert(!get('#payCart').hidden,'checkout missing')
+        hit('.vhCompare summary')
+        hit('[data-fit=wordpress]')
+        change('.vhCompare input','3','input')
+        assert(get('.vhCompare').textContent.includes('Recommended for this capacity · Grow'),'capacity recommendation')
+        fits()
+        hit('.vhCompare summary')
+        const choice=get('#basketDomain select')
+        choice.selectedIndex=3
+        choice.dispatchEvent(new frame.contentWindow.Event('change'))
+        assert(get('#payCart').hidden&&get('#cartTerms').textContent.includes('Transfer'),'transfer must be reviewed')
+        choice.selectedIndex=2
+        choice.dispatchEvent(new frame.contentWindow.Event('change'))
         hit('#reviewPayment')
         await until(()=>!get('#checkoutForm').hidden)
         fits()
         change('#checkoutForm [name=buyer]','Preview Buyer','input')
         change('#checkoutForm [name=email]','preview@example.test','input')
         change('#checkoutForm [name=phone]','1234567890','input')
+        hit('#checkoutForm button.btn.outline')
+        assert(!get('#payNow').hidden,'missing payment review')
         hit('#checkoutForm [name=consent]')
         hit('#payNow')
         await until(()=>!get('#paymentView').hidden && !get('[data-outcome="Failed"]').disabled)
@@ -759,7 +773,12 @@ async function orderDeskJourney(){
         updates:[],attempts:[{txn:'V0000000000000000000',attempt:1,state:'Paid',created:Date.now()}]}}
     const billingNow=Date.parse('2027-02-10T05:00Z')
     win.fetch=async(url,options)=>{
-      if(url==='/api/partner/crm')return Response.json({rows:[row],hosted:true,live:false,services:['Hosting'],messages:{entries:[]}})
+      if(url==='/api/partner/crm')return Response.json({rows:[row],hosted:false,live:false,services:['Hosting'],messages:{entries:[]}})
+      if(url==='/api/partner/crm-operations')return Response.json({checks:{Pricing:false,Policies:null},channel:'preview',
+        reviews:[],health:[],jobs:[],costs:[{id:row.id,total:199000,net:199000,paise:50000}],events:[],audit:[],customers:{},renewals:{},tickets:{open:1}})
+      if(url==='/api/partner/crm-tickets')return Response.json({staff:[],tickets:[{id:'S-0123456789AB',version:0,state:'Open',lead:row.id,
+        action:'Hosting support',details:'Check DNS',priority:'Normal',created:billingNow}]})
+      if(url==='/api/partner/crm-ticket')return Response.json({version:0,posts:[]})
       if(url==='/api/partner/crm-billing'){
         const days=JSON.parse(options.body).days
         const service={lead:row.id,hostname:'sample.example.test',kind:'hosting',bill:'R-0123456789AB',
@@ -794,6 +813,14 @@ async function orderDeskJourney(){
     }
     win.location.hash='crm'
     await until(()=>get('[data-tab="Orders"]'))
+    get('[data-tab="Operations"]').click()
+    await until(()=>get('[data-cost]'))
+    if(d.documentElement.scrollWidth>width+1)throw Error('Operations overflow '+width)
+    get('[data-tab="Tickets"]').click()
+    await until(()=>get('[data-ticket]'))
+    get('[data-ticket]').click()
+    await until(()=>get('[data-act="Note"]'))
+    if(d.documentElement.scrollWidth>width+1)throw Error('Ticket overflow '+width)
     get('[data-tab="Billing"]').click()
     await until(()=>get('#billingRecords'))
     if(!get('#salesFilters').hidden||!get('#salesMain').textContent.includes('Simulated payments only'))throw Error('Billing context')
@@ -927,6 +954,20 @@ async function clientJourney(){
       }
       get('#salesClose').click()
     }
+    get('[data-tab="Inbox"]').click()
+    get('[data-read="all"]').click()
+    await until(()=>get('#salesNotice').textContent.includes('Notifications updated'))
+    if(d.documentElement.scrollWidth>width+1)throw Error('Inbox overflow '+width)
+    get('[data-tab="Tickets"]').click()
+    await until(()=>get('[data-help]'))
+    if(width===320){
+      get('[data-ticket]').click()
+      await until(()=>get('[data-act="Reply"]'))
+      get('[name=body]').value='A support update'
+      get('[data-act="Reply"]').click()
+      await until(()=>get('#ticketList')?.textContent.includes('A support update'))
+    }
+    if(d.documentElement.scrollWidth>width+1)throw Error('Ticket overflow '+width)
     log.innerText+=width+' client journey passed\n'
   }
 }

@@ -292,6 +292,10 @@ const policies = {
       'The owner CRM stores contact details, sales stages, deal values, reminders, communication history, channel permissions and private notes. Automated follow-ups require separate permission. You can unsubscribe from email or reply STOP on WhatsApp. We retain a fingerprint of blocked destinations to prevent further automated messages. The partner dashboard stores account information, referrals, status changes and payment references on the server. Never submit passwords or payment credentials in a project description.',
     ],
     [
+      'Account and service records',
+      'Your client account stores billing information, security activity, support conversations and any text logs you attach. Remove private details from logs. A service check sends the relevant hostname to Google and Cloudflare DNS.',
+    ],
+    [
       'Questions about your data',
       'Contact Veehoster with the relevant account or lead ID to ask about access, corrections or removal. Do not include sensitive documents.',
     ],
@@ -304,6 +308,10 @@ const policies = {
     [
       'Local preferences',
       'This tab keeps your cart, domain choice and project notes. An optional seven-day copy saves only services, plan levels and billing on this device. Use Forget saved cart to remove that copy. Clearing site data removes local progress and checklists.',
+    ],
+    [
+      'Optional usage counts',
+      'The cart lets you opt into anonymous counts for shopping steps and page performance. Your preference stays on this device. Clear the checkbox in the cart to stop future counts. Counts exclude names, domains and payment details. Daily totals are kept for up to 91 days.',
     ],
     [
       'Domain selection',

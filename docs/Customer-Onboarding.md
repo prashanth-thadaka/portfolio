@@ -14,7 +14,7 @@ In the CRM, open **Orders → Client access & services** for the checklist count
 
 ## Before deployment
 
-Back up D1. Apply pending migrations through `drizzle/0014_service_setup.sql` before deploying the Worker. The migration adds a table keyed by order, service type and hostname. Stale changes require a refresh. The client must be signed in to the account for the order. A receipt link alone cannot load or update progress. Roll back the Worker first if needed and keep saved progress intact.
+Back up D1. Apply pending migrations through `drizzle/0015_experience.sql` before deploying the Worker. Migration 0014 adds a table keyed by order, service type and hostname. Stale changes require a refresh. The client must be signed in to the account for the order. A receipt link alone cannot load or update progress. Roll back the Worker first if needed and keep saved progress intact.
 
 | Optional Worker setting | Use |
 | --- | --- |

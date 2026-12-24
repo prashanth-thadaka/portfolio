@@ -13,6 +13,7 @@ for(const [key,plan] of Object.entries(data.cart.plans)){
  plan.names.forEach((name,tier)=>optionsList.add(new Option(plan.label+(plan.service==='host'?' hosting':'')+' · '+name,key+':'+tier)))
 }
 for(const [key,name] of Object.entries(data.services))optionsList.add(new Option(name+' · Discuss scope',key))
+$('#basketDomain select').add(new Option('Transfer my domain','Transfer my domain'))
 /*PICKERS*/
 function revealBrief(hash){
  if(document.querySelector('.partnerExtras') && hash){

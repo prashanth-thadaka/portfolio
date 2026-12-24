@@ -61,12 +61,23 @@ export async function handle(request, env, ctx) {
     request.headers.get('sec-fetch-site') === 'cross-site'
   )
     return fail('Invalid request.', 403)
-  if (+request.headers.get('content-length') > 6000) return fail('Shorten the message.')
-  const data = await request.json().catch(() => null)
+  const maxBody=['client-ticket','crm-ticket'].includes(op)?48000:6000
+  if (+request.headers.get('content-length') > maxBody) return fail('Shorten the message.')
+  const reader=request.body?.getReader(),decoder=new TextDecoder()
+  let raw='',size=0,data
+  while(reader){
+    const {done,value}=await reader.read()
+    if(done)break
+    size+=value.length
+    if(size>maxBody){await reader.cancel();return fail('Shorten the message.')}
+    raw+=decoder.decode(value,{stream:true})
+  }
+  try{data=JSON.parse(raw+decoder.decode())}catch{return fail('Check the form.')}
   if (!data || typeof data !== 'object') return fail('Check the form.')
   const db = env.DB,
     q = (sql, ...args) => db.prepare(sql).bind(...args),
     now = Date.now()
+  if(op==='journey')return journeyCount(request,env,q,now,data)
   if(op.startsWith('demo-'))return productionBuild?fail('Unknown action.',404):demoSession(op,request,data,env,q,now)
   if(op==='account-code')return requestCode(request,env,q,now,data,ctx)
   if (op==='registrant-profile')return registrantProfile(request,env,q,now,data)
@@ -173,11 +184,17 @@ export async function handle(request, env, ctx) {
     return reply({}, 200, cookie(''))
   }
   if (op==='crm' || op.startsWith('crm-')) {
+    if(viewer&&grant&&['Owner','Admin','Support'].includes(grant.role)&&['crm-ticket','crm-tickets'].includes(op))
+      return ticketDesk(op,request,env,q,now,data,{...grant,id:viewer.id})
+    if(viewer&&grant?.role==='Owner'&&op==='crm-operations')return operations(request,env,q,now,data,viewer)
     if(viewer&&grant&&grant.role!=='Owner')return staffDesk(op,data,q,now,env,viewer,grant)
     const hosted = !productionBuild && !viewer && !env.OWNER_PARTNER_ID && await hostedSalesOwner(request)
     if (!hosted && (!viewer || viewer.id!==env.OWNER_PARTNER_ID))
       return fail('Owner access required.',viewer?403:401)
-    return salesApi(op,data,q,now,env,hosted)
+    const result=await salesApi(op,data,q,now,env,hosted)
+    if(result.ok&&viewer&&op!=='crm'&&!['crm-billing','crm-history','crm-billing-history'].includes(op))
+      await recordAccess(q,viewer.id,op,/^[A-Z]-[A-F0-9]{12}$/.test(data.id)?data.id:'').run()
+    return result
   }
   if (!viewer)
     return op === 'dashboard' ? reply({ user: null }) : fail('Your session ended. Sign in again.', 401)

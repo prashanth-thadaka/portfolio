@@ -89,10 +89,12 @@ async function completeClient(request,env,q,now,data,channel){
   if(purpose==='reset')return reply({signIn:true})
   return clientSession(request,q,now,account)
 }
-async function clientSession(request,q,now,account){
+async function clientSession(request,q,now,account,recovered=false){
   const session=key(), previous=await digest(request.headers.get('cookie')?.match(/(?:^|;\s*)vhClient=([a-f0-9]{64})\b/)?.[1]||'')
   await q('DELETE FROM client_sessions WHERE expires<=? OR token=?',now,previous).run()
   await q('INSERT INTO client_sessions VALUES(?,?,?,?)',await digest(session),account.id,account.revision,now+28800000).run()
+  if(recovered)await q("UPDATE client_factors SET recovery=? WHERE account=? AND recovery='' AND enabled=1",
+    'session:'+await digest(session),account.id).run()
   return reply({ok:true},200,'vhClient='+session+'; HttpOnly; SameSite=Strict; Path=/api/partner/; Max-Age=28800'+(request.url.startsWith('https:')?'; Secure':''))
 }
 
@@ -135,6 +137,7 @@ async function accountTools(op,request,env,q,now,account,data){
   if(op==='client-remove-session'){
     for(const s of sessions.results)if(s.token!==account.session&&await digest('device:'+s.token)===data.id){
       await q('DELETE FROM client_sessions WHERE token=? AND account=?',s.token,account.id).run()
+      await recordAccess(q,account.id,'client-remove-session').run()
       return reply({ok:true})
     }
     return fail('This session is no longer available.',404)
@@ -200,13 +203,15 @@ async function staffDesk(op,data,q,now,env,viewer,grant){
   const support=role==='Support'||role==='Admin'
   const assigned=id=>role==='Admin'||Array.isArray(grant.orders)&&grant.orders.includes(id)
   const denied=()=>fail('This action requires additional access.',403)
+  const routed=support&&role!=='Admin'?new Map((await q("SELECT id,assignee FROM client_requests WHERE state='Open' AND assignee<>''").all()).results.map(r=>[r.id,r.assignee])):new Map()
+  const canHandle=(lead,ticket)=>routed.has(ticket)?routed.get(ticket)===viewer.id:assigned(lead)
   if(op==='crm'){
     const list=await salesRows(q)
     const rows=[]
     for(const row of list){
       if(row.order){
         if(row.order.channel!==clientChannel(env))continue
-        const requests=support&&assigned(row.id)?row.order.client.requests.filter(r=>r.state==='Open'):[]
+        const requests=support?row.order.client.requests.filter(r=>r.state==='Open'&&canHandle(row.id,r.id)):[]
         if(!billing&&!requests.length)continue
         const {id,name,service,created,source}=row
         const {channel,payment,fulfillment,total,attempts}=row.order
@@ -221,10 +226,11 @@ async function staffDesk(op,data,q,now,env,viewer,grant){
   }
   let response
   if(billing&&['crm-billing','crm-billing-history'].includes(op))return ownerBilling(op,data,q,now,env)
-  if(support&&op==='crm-client-resolve'&&assigned(data.id)){
+  if(support&&op==='crm-client-resolve'&&canHandle(data.id,data.request)){
     const [row]=await salesRows(q,text(data.id,14,14))
     if(!row?.order||row.id!==data.id)return denied()
-    response=await ownerClient(op,data,row,q,now,env,false)
+    if(!row.order.client.requests.some(r=>r.id===data.request&&r.state==='Open'))return denied()
+    response=await ownerClient(op,data,row,q,now,env,false,role==='Support'?viewer.id:'')
   }else if(sales&&['crm-create','crm-contact','crm-save','crm-history'].includes(op)){
     if(op!=='crm-create'&&(!text(data.id,14)||data.id!==data.id.trim()||await lastOrder(q,data.id)))return denied()
     response=await salesApi(op,data,q,now,env,false)

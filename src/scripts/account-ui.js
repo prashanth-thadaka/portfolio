@@ -1,7 +1,7 @@
 // The checkout and the client portal share the same verification steps.
 // Only the email survives between steps, in this closure, never in local storage.
 function identityForm(node,request,done,preview,start='login',message='',resetToken='',glyph=null){
-  let address='',phase=resetToken?'complete':start,purpose=resetToken?'reset':'',pending=false
+  let authenticator=false,address='',phase=resetToken?'complete':start,purpose=resetToken?'reset':'',pending=false
   const display=()=>{
     const sending=phase==='join'||phase==='reset'
     const proof=['complete','activate','challenge'].includes(phase)
@@ -15,10 +15,10 @@ function identityForm(node,request,done,preview,start='login',message='',resetTo
     const link=(action,caption)=>`<button type="button" data-phase="${action}" class="link">${caption}</button>`
     node.innerHTML=`<form id="${glyph?'authPortal':'checkoutIdentity'}">
       <h1>${title}</h1>
-      <p>${sending?'Enter your email to request a single-use verification code.':proof&&phase!=='activate'?'If eligible, you’ll receive a code by email. Enter it within 15 minutes.':'Use your verified email to manage your services.'}</p>
+      <p>${phase==='challenge'&&authenticator?'Use your six-digit authenticator code or one-time recovery key.':sending?'Enter your email to request a single-use verification code.':proof&&phase!=='activate'?'If eligible, you’ll receive a code by email. Enter it within 15 minutes.':'Use your verified email to manage your services.'}</p>
       <div class="fields authInputs">
       ${input('Email','email','email','maxlength="140" autocomplete="username" autocapitalize="none"')}
-      ${proof?input('One-time code','code','text','autocomplete="one-time-code" minlength="32" maxlength="32" autocapitalize="none"'):''}
+      ${proof?input('One-time code','code','text',phase==='challenge'&&authenticator?'autocomplete="one-time-code" minlength="6" maxlength="32" autocapitalize="none"':'autocomplete="one-time-code" minlength="32" maxlength="32" autocapitalize="none"'):''}
       ${sending?'':input(phase==='login'||phase==='challenge'?'Password':'New password','password','password',
         'autocomplete="'+(phase==='login'||phase==='challenge'?'current':'new')+'-password" minlength="12" maxlength="128" placeholder="At least 12 characters"')}
       </div>
@@ -56,7 +56,15 @@ function identityForm(node,request,done,preview,start='login',message='',resetTo
           return
         }
         const result=await request(phase==='complete'?'client-complete':phase==='activate'?'client-activate':'client-login',{...body,purpose})
-        if(result.challenge){phase='challenge';display();return}
+        if(result.challenge){
+          authenticator=!!result.authenticator
+          phase='challenge'
+          display()
+          const next=node.querySelector('form')
+          next.elements.password.value=body.password
+          next.elements.code.focus()
+          return
+        }
         if(result.signIn){message='Your password was updated. Sign in to continue.';phase='login';display();return}
         f.reset()
         await done()

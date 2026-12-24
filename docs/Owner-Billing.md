@@ -13,7 +13,7 @@ Sign in with the owner account, open **Lead management CRM → Billing**, then s
 
 ## Deployment and access
 
-Deploy the matching browser assets and Worker together. The v39 schema through `0011_billing_alerts.sql` is sufficient. Both `crm-billing` and `crm-billing-history` require the existing CRM owner authorization. The server selects the same environment as the client dashboard. Preview and sandbox show test amounts only. A mismatched configuration makes the report unavailable.
+Deploy the matching browser assets and Worker together. The v44 schema through `0015_experience.sql` is sufficient. Both `crm-billing` and `crm-billing-history` require the existing CRM owner authorization. The server selects the same environment as the client dashboard. Preview and sandbox show test amounts only. A mismatched configuration makes the report unavailable.
 
 Opening the report reads stored data only. It never issues invoices, charges a card, sends a message or changes hosting access. Existing [renewal](Renewals.md), [hosting access](Hosting-Access.md) and [notification](Billing-Alerts.md) settings still govern scheduled work. The static site and the client-only sample account cannot populate owner records.
 
