@@ -93,27 +93,29 @@ async function payRenewal(request,env,q,now,data,order,service){
 }
 
 async function renewalPreferences(q,now,data,order,s){
-  const email=data.email===true,whatsapp=data.whatsapp===true
+  const email=data.email===true,whatsapp=data.whatsapp===true,billing=data.billing===true
+  if(billing&&!(email||whatsapp))return fail('Choose email or verified WhatsApp for billing updates.')
   if(!s.renewal || ![0,1,7,14,30,60].includes(data.days) ||
       ((email||whatsapp) && (!data.days||data.consent!==true)) || (whatsapp&&!s.phoneHint))
     return fail('Check the reminder period, consent and verified channels.')
-  const stored=await q(`SELECT email_at,whatsapp_at,verified_phone FROM client_services WHERE lead=? AND kind=?`,order.id,s.kind).first()
+  const stored=await q(`SELECT email_at,whatsapp_at,billing_at,verified_phone FROM client_services WHERE lead=? AND kind=?`,order.id,s.kind).first()
   for(const [channel,dest] of [['Email',email&&order.email],['WhatsApp',whatsapp&&stored.verified_phone]]){
     if(dest && await q('SELECT 1 FROM crm_suppression WHERE recipient=?',await contactKey(channel,dest)).first())
       return fail(channel+' is unsubscribed. Turn that channel off to save.',409)
   }
-  const result=await q(`UPDATE client_services SET notice=?,email_at=?,whatsapp_at=?
+  const result=await q(`UPDATE client_services SET notice=?,email_at=?,whatsapp_at=?,billing_at=?
     WHERE lead=? AND kind=? AND revision=?`,data.days,email?stored.email_at||now:null,whatsapp?stored.whatsapp_at||now:null,
-    order.id,s.kind,s.revision).run()
+    billing?stored.billing_at||now:null,order.id,s.kind,s.revision).run()
   return result.meta.changes?reply({ok:true}):fail('Please review the current service details.',409)
 }
 
-// Dispatch only from the scheduled handler. Each service cycle has one slot per channel.
+// Dispatch only from the scheduler. Additional billing events have separate opt-in and delivery slots.
 async function processRenewals(env,now){
   const q=messageQuery(env),channel=clientChannel(env),live=channel==='live'
   if(!channel)return
   await issueRenewals(env,q,now)
   await q("UPDATE renewal_alerts SET state='Unknown',updated=? WHERE state='Sending' AND updated<?",now,now-900000).run()
+  await q("UPDATE billing_alerts SET state='Unknown',updated=? WHERE state='Sending' AND updated<?",now,now-900000).run()
   if(!contactHours(now))return
   if(live && (env.RENEWALS_ENABLED!=='true'||!env.OWNER_PARTNER_ID||cartCatalog.examplePricing||
     env.PAYU_LIVE_ENABLED!=='true'||payuSettings(env)?.origin!==env.FOLLOWUP_ORIGIN||
@@ -121,6 +123,7 @@ async function processRenewals(env,now){
     !await q('SELECT 1 FROM partners WHERE id=?',env.OWNER_PARTNER_ID).first()))return
   const today=renewalDay(now)
   for(const medium of ['Email','WhatsApp']){
+    await dispatchBilling(env,q,channel,medium,now)
     const mail=medium==='Email', permission=mail?'email_at':'whatsapp_at'
     if(live && (messagingMode(env,medium)!=='Live'||!mail&&env.WA_RENEWAL_APPROVED!=='true'))continue
     const {results}=await q(`SELECT b.*,i.email,s.verified_phone,s.${permission} consent
@@ -131,8 +134,10 @@ async function processRenewals(env,now){
         ${live?"AND i.email NOT LIKE '%.test'":''} AND s.${permission} IS NOT NULL
         AND s.notice>0 AND b.due BETWEEN ? AND date(?, '+' || s.notice || ' days')
         AND (s.kind='hosting' OR d.state=?) AND (p.id IS NULL OR p.payment='Failed')
+        AND NOT EXISTS(SELECT 1 FROM billing_alerts WHERE bill=b.id AND channel=? AND event='Suspension warning'
+          AND state IN ('Sending','Accepted','Delivered','Unknown','Simulated'))
         AND NOT EXISTS(SELECT 1 FROM renewal_alerts WHERE bill=b.id AND channel=? AND (state<>'Deferred' OR updated>?))
-      ORDER BY b.due,b.id LIMIT 5`,channel,today,today,channel==='preview'?'Simulated':'Registered',medium,now-3600000).all()
+      ORDER BY b.due,b.id LIMIT 5`,channel,today,today,channel==='preview'?'Simulated':'Registered',medium,medium,now-3600000).all()
     for(const r of results){
       const destination=mail?r.email:r.verified_phone
       if(!destination||(!mail&&!/^\+91[6-9]\d{9}$/.test(destination))||live&&r.email.endsWith('.test'))continue
@@ -140,7 +145,7 @@ async function processRenewals(env,now){
       const stop=mail?await digest(token):null
       const claim=await q(`INSERT OR IGNORE INTO renewal_alerts(bill,channel,recipient,permission,state,updated,stop_hash)
         SELECT ?,?,?,?,CASE WHEN EXISTS(SELECT 1 FROM crm_suppression WHERE recipient=?) THEN 'Unsubscribed'
-        WHEN EXISTS(SELECT 1 FROM renewal_alerts WHERE recipient=? AND updated>? AND state IN ('Sending','Accepted','Delivered','Unknown','Simulated'))
+        WHEN EXISTS(SELECT 1 FROM invoice_alerts WHERE recipient=? AND event<>'Reactivation' AND updated>? AND state IN ('Sending','Accepted','Delivered','Unknown','Simulated'))
           THEN 'Deferred' ELSE 'Sending' END,?,?
         FROM client_services s JOIN shop_orders o ON s.lead=o.id
         WHERE s.lead=? AND s.kind=? AND s.renewal=? AND s.hostname=? AND s.${permission}=? AND o.payment='Paid'

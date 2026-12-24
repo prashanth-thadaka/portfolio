@@ -1459,7 +1459,7 @@ test('revoking access or pausing the registrar prevents automatic registration',
 async function overdueFixture(t,flags={}){
   let now=Date.parse('2027-01-21T05:00Z'),challenge
   t.mock.method(Date,'now',()=>now)
-  const body={...checkoutInput('sandbox'),hostingDomain:'blue-oak.co.in'}
+  const body={...checkoutInput('sandbox'),phone:'9000000001',hostingDomain:'blue-oak.co.in'}
   const calls=[],account={},hold={},mode={visible:true},due='2027-01-31'
   const external=async(url,options)=>{
     const p=Object.fromEntries(new URLSearchParams(options.body))
@@ -1502,7 +1502,7 @@ async function overdueFixture(t,flags={}){
   const tick=()=>worker.scheduled({},f.env)
   await tick()
   assert.equal((await original()).setup.state,'Completed')
-  const change={id:f.order.id,revision:0,kind:'hosting',hostname:body.hostingDomain,renewal:due,serviceRevision:1}
+  const change={id:f.order.id,revision:0,kind:'hosting',hostname:body.hostingDomain,renewal:due,serviceRevision:1,verifyPhone:true}
   await f.owner.call('crm-client-service',change)
   const b=(await service()).bill
   const pay={id:f.order.id,kind:'hosting',bill:b.id,total:b.total,confirm:true,attempt:0}
@@ -1695,4 +1695,206 @@ test('restore-only mode permits payment recovery for an existing suspension',asy
   await x.tick()
   assert.equal((await x.access()).state,'Restored')
   assert.equal(x.count('unsuspendacct'),1)
+})
+
+async function alertsFixture(t,flags={}){
+  const x=await overdueFixture(t,flags)
+  const {env,visitor,owner,order}=x.f
+  const opt=(changes={},status=200)=>visitor.call('client-reminder',{id:order.id,kind:'hosting',
+    days:7,email:true,whatsapp:true,billing:true,consent:true,...changes},status)
+  const entries=async()=>env.DB.prepare('SELECT * FROM billing_alerts WHERE bill=? ORDER BY updated,event,channel')
+    .bind(x.b.id).all().results
+  const events=async()=> (await entries()).map(a=>[a.event,a.channel,a.state].join(' · '))
+  const crm=async()=>(await owner.call('crm')).rows.find(r=>r.id===order.id).order.client.services[0]
+  return {...x,opt,entries,events,crm}
+}
+test('billing notices run once per opted-in channel with a verified restoration and retained history',async t=>{
+  const x=await alertsFixture(t)
+  await x.opt()
+  await x.travel('2027-02-01T03:29Z')
+  await x.tick()
+  assert.deepEqual(await x.events(),[])
+  x.advance(60000)
+  await Promise.all([x.tick(),x.tick()])
+  const pair=name=>['Email','WhatsApp'].map(c=>name+' · '+c+' · Simulated')
+  assert.deepEqual(await x.events(),pair('Overdue payment'))
+  await x.travel('2027-02-05T05:00Z')
+  await x.tick()
+  assert.equal((await x.entries()).length,2)
+  await x.travel('2027-02-06T05:00Z')
+  await Promise.all([x.tick(),x.tick()])
+  const before=[...pair('Overdue payment'),...pair('Suspension warning')]
+  assert.deepEqual(await x.events(),before)
+  assert.equal((await x.service()).bill.alerts.length,4)
+  await x.travel('2027-02-08T05:00Z')
+  await x.tick()
+  assert.equal((await x.service()).state,'Suspended')
+  const payment=await x.start()
+  x.mode.timeout=true
+  await x.capture(payment)
+  await x.tick()
+  assert.equal((await x.service()).state,'Restoring')
+  assert.deepEqual(await x.events(),before)
+  x.mode.visible=true
+  x.advance(310000)
+  await Promise.all([x.tick(),x.tick()])
+  await x.tick()
+  assert.deepEqual(await x.events(),[...before,...pair('Reactivation')])
+  const s=await x.service()
+  assert.equal(s.recent.length,6)
+  assert.equal(s.recent[0].event,'Reactivation')
+  assert.equal(s.recent[0].bill,x.b.id)
+  assert.deepEqual((await x.crm()).recent,s.recent)
+  assert.ok(!JSON.stringify(s).match(/stop_hash|provider_id|recipient|9000000001/))
+  assert.equal(x.calls.filter(c=>/resend|facebook/.test(c.url)).length,0)
+})
+
+test('billing opt-in is separate from the existing renewal reminder and requires a channel',async t=>{
+  const x=await alertsFixture(t)
+  await x.opt({email:false,whatsapp:false},400)
+  await x.opt({consent:false},400)
+  await x.opt({billing:undefined})
+  await x.travel('2027-02-01T05:00Z')
+  await x.tick()
+  assert.deepEqual(await x.events(),[])
+  await x.opt({whatsapp:false})
+  await x.tick()
+  assert.deepEqual(await x.events(),['Overdue payment · Email · Simulated'])
+  await x.opt({email:false,whatsapp:false,billing:false,days:0})
+  await x.travel('2027-02-06T05:00Z')
+  await x.tick()
+  assert.equal((await x.entries()).length,1)
+})
+test('billing reminders defer after a recent renewal reminder and skip stale notices',async t=>{
+  const x=await alertsFixture(t)
+  await x.opt()
+  await x.travel('2027-01-31T12:15Z')
+  await x.tick()
+  assert.equal((await x.service()).bill.alerts.length,2)
+  await x.travel('2027-02-01T04:00Z')
+  await x.tick()
+  assert.ok((await x.events()).every(s=>s.endsWith('Deferred')))
+  assert.equal((await x.entries()).length,2)
+  await x.travel('2027-02-01T12:15Z')
+  await x.tick()
+  assert.ok((await x.events()).every(s=>s.endsWith('Simulated')))
+  await x.travel('2027-02-09T05:00Z')
+  await x.tick()
+  assert.equal((await x.entries()).length,2)
+})
+test('billing warnings take precedence over an overlapping reminder with a short grace period',async t=>{
+  const x=await alertsFixture(t,{HOSTING_GRACE_DAYS:'0'})
+  await x.opt()
+  await x.travel('2027-01-31T05:00Z')
+  await x.tick()
+  const alerts=(await x.service()).bill.alerts
+  assert.equal(alerts.length,2)
+  assert.ok(alerts.every(a=>a.event==='Suspension warning'))
+})
+for(const reason of ['exempt','restore only','revoked','pending','disputed','paid','changed date'])
+  test('billing warning suppressed for '+reason,async t=>{
+    const x=await alertsFixture(t)
+    await x.opt()
+    await x.travel('2027-02-06T05:00Z')
+    if(reason==='exempt')await x.f.owner.call('crm-client-exempt',{...x.pay,revision:0})
+    if(reason==='restore only')x.f.env.HOSTING_RESTORE_ONLY='true'
+    if(reason==='revoked')await x.f.owner.call('crm-client-access',{id:x.f.order.id,revision:0,confirm:x.f.body.email,revoke:true})
+    if(reason==='pending')await x.start()
+    if(reason==='disputed')await x.capture(await x.start(),'success','7712','1.00')
+    if(reason==='paid')await x.capture(await x.start())
+    if(reason==='changed date')await x.f.owner.call('crm-client-service',{...x.change,serviceRevision:2,renewal:'2027-03-25'})
+    await x.tick()
+    assert.deepEqual(await x.events(),[])
+  })
+test('billing history honours signed delivery receipts, email unsubscribe and WhatsApp STOP',async t=>{
+  const x=await alertsFixture(t)
+  await x.opt()
+  await x.travel('2027-02-01T05:00Z')
+  await x.tick()
+  const {env}=x.f
+  const token=randomBytes(32).toString('hex')
+  await env.DB.prepare("UPDATE billing_alerts SET stop_hash=? WHERE channel='Email'").bind(createHash('sha256').update(token).digest('hex')).run()
+  assert.equal((await worker.fetch(new Request('https://studio.test/follow-up/unsubscribe/'+token,{method:'POST'}),env)).status,200)
+  await env.DB.prepare("UPDATE billing_alerts SET provider_id='mock-39',state='Accepted' WHERE channel='WhatsApp'").bind().run()
+  Object.assign(env,{WA_APP_SECRET:'fixture',WA_PHONE_ID:'12345'})
+  const data=JSON.stringify({entry:[{changes:[{value:{metadata:{phone_number_id:'12345'},
+    messages:[{from:'91'+x.f.body.phone,text:{body:'STOP'}}],statuses:[{id:'mock-39',status:'delivered'}]}}]}]})
+  const event=secret=>worker.fetch(new Request('https://studio.test/api/whatsapp/events',{method:'POST',body:data,headers:{
+    'X-Hub-Signature-256':'sha256='+createHmac('sha256',secret).update(data).digest('hex')}}),env)
+  assert.equal((await event('bad')).status,403)
+  assert.equal((await x.entries())[1].state,'Accepted')
+  assert.equal((await event('fixture')).status,200)
+  assert.equal((await x.entries())[1].state,'Delivered')
+  await x.travel('2027-02-06T05:00Z')
+  await x.tick()
+  assert.deepEqual((await x.entries()).slice(2).map(r=>r.state),['Unsubscribed','Unsubscribed'])
+})
+test('billing notices cannot confirm a separate security hold or an ambiguous delivery',async t=>{
+  const x=await alertsFixture(t)
+  await x.opt()
+  await x.travel('2027-02-01T05:00Z')
+  await x.tick()
+  await x.f.env.DB.prepare("UPDATE billing_alerts SET state='Sending'").bind().run()
+  x.advance(901000)
+  await x.tick()
+  assert.deepEqual((await x.entries()).map(a=>a.state),['Unknown','Unknown'])
+  await x.travel('2027-02-08T05:00Z')
+  await x.tick()
+  x.hold.is_locked=1
+  await x.capture(await x.start())
+  await x.tick()
+  assert.equal((await x.access()).state,'Review')
+  assert.equal((await x.entries()).length,2)
+})
+
+test('deferred billing messages are cancelled when payment starts or opt-in is withdrawn',async t=>{
+  const x=await alertsFixture(t)
+  await x.opt()
+  await x.travel('2027-01-31T11:00Z')
+  await x.tick()
+  await x.travel('2027-02-01T05:00Z')
+  await x.tick()
+  assert.deepEqual((await x.entries()).map(a=>a.state),['Deferred','Deferred'])
+  await x.opt({whatsapp:false})
+  await x.tick()
+  assert.deepEqual((await x.entries()).map(a=>a.state),['Deferred','Cancelled'])
+  await x.start()
+  await x.tick()
+  assert.deepEqual((await x.entries()).map(a=>a.state),['Cancelled','Cancelled'])
+})
+
+test('overdue domain invoices only get a payment reminder, never a hosting warning',async t=>{
+  let now=Date.parse('2027-01-03T05:00Z')
+  t.mock.method(Date,'now',()=>now)
+  const mock=t.mock.method(globalThis,'fetch',()=>{throw Error('no external delivery')})
+  const setup=await shop(),{owner,visitor,env}=setup
+  const body=checkoutInput('preview',{items:[{key:'domains'}],term:'annual',code:'',registration:previewDomain})
+  const {id}=await visitor.call('checkout',body)
+  await visitor.call('order-simulate',{id,ticket:body.ticket,attempt:1,outcome:'Paid'})
+  await owner.call('crm-register',{...approval,id})
+  await activateRenewals(setup,body,id,'2027-01-10','domain')
+  await visitor.call('client-reminder',{id,kind:'domain',days:1,email:true,billing:true,consent:true})
+  for(const day of [11,12,16]){
+    now=Date.parse('2027-01-'+day+'T05:00Z')
+    await worker.scheduled({},env)
+  }
+  assert.deepEqual(env.DB.prepare('SELECT event,channel,state FROM billing_alerts').bind().all().results.map(r=>[r.event,r.channel,r.state]),
+    [['Overdue payment','Email','Simulated']])
+  assert.equal(mock.mock.calls.length,0)
+})
+
+test('reactivation notices wait for contact hours and cannot be requested retroactively',async t=>{
+  const x=await alertsFixture(t)
+  await x.opt({whatsapp:false})
+  await x.travel('2027-02-08T01:30Z')
+  await x.tick()
+  await x.capture(await x.start())
+  await x.tick()
+  assert.equal((await x.access()).state,'Restored')
+  assert.deepEqual(await x.events(),[])
+  x.advance(60000)
+  await x.opt()
+  x.advance(2*3600000)
+  await x.tick()
+  assert.deepEqual(await x.events(),['Reactivation · Email · Simulated'])
 })

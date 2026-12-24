@@ -447,7 +447,10 @@ function salesDesk(snapshot, request, current) {
         ${s.bill.access?`<p>Hosting · ${esc(s.state)}${s.bill.access==='Scheduled'&&s.bill.payment!=='Paid'?' · Suspension scheduled for '+day(s.bill.suspendOn):''}
           ${s.bill.suspendedAt?' · Suspended '+localTime(s.bill.suspendedAt):''}${s.bill.accessNote?' · '+esc(s.bill.accessNote):''}</p>
           ${s.bill.access==='Scheduled'&&s.bill.payment!=='Paid'?act('exempt','Waive suspension for this invoice',s.kind,s.bill.id):''}`:''}
-        ${s.bill.alerts.map(a=>`<p>${esc(a.channel)} · ${esc(a.state)} · ${day(a.updated)}</p>`).join('')}`:''}
+        ${s.bill.alerts.map(a=>`<p>${esc(a.event||'Renewal')} · ${esc(a.channel)} · ${esc(a.state)} · ${localTime(a.updated)}</p>`).join('')}`:''}
+        ${s.billing?`<p>Billing updates enabled · ${[s.email&&'Email',s.whatsapp&&'WhatsApp'].filter(Boolean).join(' and ')}</p>`:''}
+        ${s.recent?.length?`<details><summary>Previous invoice messages</summary>
+          ${s.recent.map(a=>`<p>${esc(a.event)} · ${esc(a.channel)} · ${esc(a.state)}<br>${esc(a.bill)} · ${localTime(a.updated)}</p>`).join('')}</details>`:''}
         <label class="salesCheck"><input id="rcPhone${s.kind}" type="checkbox" ${s.phoneHint?'checked':''}>I verified the client controls +91 ${esc(r.order.phone)} for WhatsApp. The client must opt in separately.</label>
         ${act('service','Confirm '+s.kind+' details',s.kind)}`).join('')}
       ${client.requests.map(req=>`<h3>${esc(req.action)} · ${esc(req.state)}</h3>

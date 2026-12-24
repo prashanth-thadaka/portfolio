@@ -220,14 +220,16 @@
       ${pay?`<form id="renewPay"><label class="salesCheck"><input type="checkbox" required>${preview?'Simulate a one-time PayU payment':'Approve a one-time payment'} of ${cash(b.total)}</label>
         <button class="btn primary">${ico('Wallet')} ${preview?'Try PayU checkout':o.channel==='sandbox'?'PayU sandbox':'Pay with PayU'}</button></form>`:''}
       ${b.payment==='Pending'?`<div class="actions">${preview?button('Paid','Simulate success','Check','btn primary')+button('Failed','Simulate failure','X'):button('billVerify','Check payment','RefreshCw')}</div>`:''}
-      ${b.alerts.map(a=>`<p>${esc(a.channel)} · ${esc(a.state)} · ${day(a.updated)}</p>`).join('')}</div>`
+      ${b.alerts.map(a=>`<p>${esc(a.event||'Renewal')} · ${esc(a.channel)} · ${esc(a.state)} · ${day(a.updated)}</p>`).join('')}</div>`
   }
   function channelOptions(s){
     if(!s.renewal)return ''
-    return `<p>Send me one reminder per selected channel each renewal cycle. Turn off at any time. ${account.channel==='live'?'':'Preview only. No messages will be sent.'}</p>
+    return `<p>Send one renewal reminder per selected channel. Choose Off to stop all messages for this service. ${account.channel==='live'?'':'Preview only. No messages will be sent.'}</p>
       <label class="salesCheck"><input type="checkbox" name="email" ${s.email?'checked':''}>Email my account address</label>
       <label class="salesCheck"><input type="checkbox" name="whatsapp" ${s.whatsapp?'checked':''} ${s.phoneHint?'':'disabled'}>
-      WhatsApp ${s.phoneHint?'· ending in '+esc(s.phoneHint):'· contact support to verify your mobile number'}</label>`
+      WhatsApp ${s.phoneHint?'· ending in '+esc(s.phoneHint):'· contact support to verify your mobile number'}</label>
+      <label class="salesCheck"><input type="checkbox" name="billing" ${s.billing?'checked':''}>
+        Also send ${s.kind==='hosting'?'overdue payment reminders, suspension warnings and reactivation confirmations':'overdue payment reminders'} on the selected channels.</label>`
   }
   async function renew(o,s,outcome){
     const b=s.bill,restoring=b.access==='Suspended'
@@ -269,6 +271,8 @@
       ${[0,1,7,14,30,60].map(n=>`<option value="${n}" ${n===s.notice?'selected':''}>${n?n+' day'+(n===1?'':'s')+' before':'Off'}</option>`).join('')}
       </select></label></div>${channelOptions(s)}<div class="actions"><button class="btn outline">${ico('Bell')} Save reminder</button>
       ${s.renewal?button('calendar','Add to calendar','CalendarPlus'):''}</div></form>
+      ${s.recent?.length?`<details class="salesDetail"><summary>Previous invoice messages</summary>
+        ${s.recent.map(a=>`<p>${esc(a.event)} · ${esc(a.channel)} · ${esc(a.state)}<br>${esc(a.bill)} · ${day(a.updated)}</p>`).join('')}</details>`:''}
       ${requests.length?`<div class="salesHistory"><h3>Request history</h3><ol>${requests.map(r=>
         `<li><b>${esc(r.action)} · ${esc(r.state)}</b><small>${esc(r.id)} · ${day(r.created)}</small>
         <p>${esc(r.details)}</p>${r.response?`<p>Veehoster · ${esc(r.response)}</p>`:''}</li>`).join('')}</ol></div>`:''}
@@ -326,9 +330,11 @@
       if(form.id==='renewPay')return run(()=>renew(o,s))
       const data=Object.fromEntries(new FormData(form)), reminder=form.id==='remind'
       run(async()=>{
+        if(reminder&&Number(data.days)&&data.billing&&!data.email&&!data.whatsapp)
+          throw Error('Choose email or verified WhatsApp for billing updates.')
         if(!reminder && !data.action.startsWith('Renew') && data.details.trim().length<3)throw Error('Add a short description of your request.')
         await api(reminder?'client-reminder':'client-request',{id:o.id,kind:s.kind,...(reminder?{days:Number(data.days),email:!!Number(data.days)&&!!data.email,
-            whatsapp:!!Number(data.days)&&!!data.whatsapp,consent:!!(data.email||data.whatsapp)}:
+            whatsapp:!!Number(data.days)&&!!data.whatsapp,billing:!!Number(data.days)&&!!data.billing,consent:!!(data.email||data.whatsapp)}:
           {action:data.action,details:data.details.trim(),consent:true})})
         await refresh('',o.id,view,reminder?'Reminder saved.':demo?'Sample request saved.':'Request sent for review.')
       })

@@ -6,12 +6,12 @@ Open the sample account on a preview build or visit `/client-dashboard/?demo=1`.
 
 1. Review a pending order and compare the payment timeline with a completed order.
 2. Open Invoices, choose a paid order and download the itemised HTML invoice. Use the browser print dialog for a PDF. Sample invoices carry a preview label.
-3. Open Renewals, select the nearest domain, save a seven-day reminder and add the event to a calendar. Re-export after changing a date or alert. Calendar imports are snapshots.
+3. Review [additional billing updates](Billing-Alerts.md) for hosting and domain invoices. Open Renewals, select the nearest domain, save a seven-day reminder and add the event to a calendar. Re-export after changing a date or alert. Calendar imports are snapshots.
 4. Open Hosting, choose Change plan, enter a short note and save the sample request. Reopen the service to see its status.
 
 ## Operate the private portal
 
-- Apply migrations in order through `drizzle/0010_hosting_access.sql` before updating the Worker. The local SQLite adapter applies missing migrations at startup. Keep the database, API and login on the same HTTPS origin. The static export is only a preview.
+- Apply migrations in order through `drizzle/0011_billing_alerts.sql` before updating the Worker. The local SQLite adapter applies missing migrations at startup. Keep the database, API and login on the same HTTPS origin. The static export is only a preview.
 - Use the v33 checkout environment. Preview, sandbox and live account access are separate. Use fictional .test addresses for preview orders. If configured, `CLIENT_CPANEL_ORIGIN` accepts a trusted HTTPS hostname and optional port 2083 without a path. This links to the provider's own sign-in for active hosting. Otherwise the cPanel guide remains available.
 - Open the owner CRM, Orders, then an order and **Client access & services**. Verify control of the checkout email independently. The code grants access to every order under that email in this environment. Only issue codes for verified, individually controlled addresses. Deliver each code privately to the verified address. Never paste it into CRM notes. No automatic delivery occurs.
 - Clients choose **Sign in → Client sign in → Activate account or reset password**, enter the code and choose a 12–128 character password. Codes expire in 30 minutes, are single-use and are replaced on reissue. Resetting invalidates previous sessions. Revoke client access to invalidate credentials and sessions immediately. Client sessions expire after eight hours and use a dedicated HTTP-only cookie. A guest checkout ticket grants read-only access to its own order. An order reference and email alone cannot open this dashboard.

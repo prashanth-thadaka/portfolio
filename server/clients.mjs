@@ -39,7 +39,7 @@ async function clientAuth(op,request,q,now,data,channel){
 }
 
 function clientServices(row,cart,records) {
-  const services=[]
+  const services=[],bills=JSON.parse(row.bills)
   for(const kind of ['hosting','domain']){
     const domain=kind==='domain'
     const index=cart.items.findIndex(i=>domain?i.key==='domains':cartCatalog.plans[i.key]?.service==='host')
@@ -52,11 +52,14 @@ function clientServices(row,cart,records) {
     const renewal=eligible && stored?.renewal || ''
     let state=row.payment!=='Paid'?'Payment '+row.payment.toLowerCase():
       domain && !registered?row.domain_state||'Registration requested':renewal?'Active':domain?'Registered':'Setup pending'
-    const bill=eligible&&JSON.parse(row.bills).find(b=>b.kind===kind&&b.due===renewal&&b.hostname===stored?.hostname)
+    const bill=eligible&&bills.find(b=>b.kind===kind&&b.due===renewal&&b.hostname===stored?.hostname)
     if(!domain&&bill?.access&&['Suspending','Suspended','Restoring','Review'].includes(bill.access))
       state=bill.access==='Review'?'Under review':bill.access
     if(typeof bill?.alerts==='string')bill.alerts=JSON.parse(bill.alerts)
-    services.push({kind,label,term,state,renewal,eligible,bill,email:!!stored?.email,whatsapp:!!stored?.whatsapp,
+    const recent=bills.filter(b=>b.kind===kind&&b.hostname===stored?.hostname&&b.id!==bill?.id)
+      .flatMap(b=>(typeof b.alerts==='string'?JSON.parse(b.alerts):b.alerts).map(a=>({...a,bill:b.id})))
+      .sort((a,b)=>b.updated-a.updated).slice(0,8)
+    services.push({recent,billing:!!stored?.billing,kind,label,term,state,renewal,eligible,bill,email:!!stored?.email,whatsapp:!!stored?.whatsapp,
       phoneHint:stored?.hint||'',notice:stored?.notice??30,revision:stored?.revision||0,
       hostname:domain?label:stored?.hostname||'',actions:serviceActions[kind]})
   }
@@ -74,11 +77,11 @@ const clientSelect=`SELECT o.id,o.cart,o.total,o.channel,o.payment,o.fulfillment
         'access',ha.state,'suspendOn',ha.suspend_on,'accessNote',ha.note,'suspendedAt',ha.suspended,
         'total',b.total,'issued',b.issued,'due',b.due,'payment',COALESCE(p.payment,'Due'),
         'attempt',COALESCE((SELECT MAX(attempt) FROM payment_attempts WHERE lead=b.id),0),
-        'alerts',(SELECT json_group_array(json_object('channel',a.channel,'state',a.state,'updated',a.updated))
-          FROM renewal_alerts a WHERE a.bill=b.id)))
+        'alerts',(SELECT json_group_array(json_object('event',a.event,'channel',a.channel,'state',a.state,'updated',a.updated))
+          FROM invoice_alerts a WHERE a.bill=b.id)))
       FROM renewal_bills b LEFT JOIN shop_orders p ON p.id=b.id LEFT JOIN hosting_access ha ON ha.bill=b.id WHERE b.lead=o.id) bills,
     (SELECT json_group_array(json_object('kind',s.kind,'hostname',s.hostname,'renewal',s.renewal,'notice',s.notice,'revision',s.revision,
-      'email',s.email_at,'whatsapp',s.whatsapp_at,'hint',substr(s.verified_phone,-4)))
+      'billing',s.billing_at,'email',s.email_at,'whatsapp',s.whatsapp_at,'hint',substr(s.verified_phone,-4)))
       FROM client_services s WHERE s.lead=o.id) AS services,
     (SELECT json_group_array(json_object('id',r.id,'kind',r.kind,'action',r.action,'details',r.details,'created',r.created,
       'state',r.state,'response',r.response,'closed',r.closed)) FROM client_requests r WHERE r.lead=o.id) AS requests
@@ -129,6 +132,8 @@ async function clientApi(op,request,env,q,now,data){
     order.requests=[]
     for(const s of order.services){
       delete s.bill
+      delete s.billing
+      delete s.recent
       delete s.phoneHint
       delete s.email
       delete s.whatsapp
@@ -153,6 +158,7 @@ async function clientApi(op,request,env,q,now,data){
   if(!service || order.payment!=='Paid')return fail('Choose a paid service.',409)
   if(op==='client-renew')return payRenewal(request,env,q,now,data,order,service)
   if(op==='client-reminder'){
+    if(!service.renewal&&data.billing===true)return fail('Confirm the service before enabling billing updates.')
     if(service.renewal)return renewalPreferences(q,now,data,order,service)
     if(![0,1,7,14,30,60].includes(data.days))return fail('Choose a reminder period.')
     await q(`INSERT INTO client_services(lead,kind,notice) VALUES(?,?,?)
@@ -183,7 +189,7 @@ async function ownerClient(op,data,before,q,now,env,hosted){
       await env.DB.batch([
         q(`UPDATE client_accounts SET revision=revision+1,password_hash=NULL,salt=NULL,code_hash=NULL,code_expiry=NULL
           WHERE email=? AND channel=?`,email,order.channel),
-        q(`UPDATE client_services SET whatsapp_at=NULL,email_at=NULL,verified_phone=NULL,revision=revision+1
+        q(`UPDATE client_services SET whatsapp_at=NULL,email_at=NULL,billing_at=NULL,verified_phone=NULL,revision=revision+1
           WHERE lead IN (SELECT o.id FROM shop_orders o JOIN inquiries i ON i.id=o.id WHERE i.email=? AND o.channel=?)`,email,order.channel)
       ])
       return reply({revoked:true})
@@ -219,6 +225,8 @@ async function ownerClient(op,data,before,q,now,env,hosted){
       ON CONFLICT(lead,kind) DO UPDATE SET
         whatsapp_at=CASE WHEN excluded.verified_phone=verified_phone AND hostname=excluded.hostname THEN whatsapp_at END,
         email_at=CASE WHEN hostname=excluded.hostname THEN email_at END,
+        billing_at=CASE WHEN hostname=excluded.hostname AND (email_at IS NOT NULL OR
+          (whatsapp_at IS NOT NULL AND verified_phone=excluded.verified_phone)) THEN billing_at END,
         verified_phone=excluded.verified_phone,hostname=excluded.hostname,renewal=excluded.renewal,revision=revision+1
       WHERE revision=? AND NOT EXISTS(SELECT 1 FROM hosting_access a JOIN renewal_bills b ON b.id=a.bill
         WHERE b.lead=client_services.lead AND b.kind=client_services.kind AND b.due=client_services.renewal

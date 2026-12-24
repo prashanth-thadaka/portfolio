@@ -38,3 +38,7 @@ RC_LIVE_AUTO_REGISTER = "false"
 HOSTING_ACCESS = "off"
 HOSTING_GRACE_DAYS = "7"
 HOSTING_RESTORE_ONLY = "false"
+
+# Additional consent-based invoice notices. See docs/Billing-Alerts.md.
+BILLING_ALERTS_ENABLED = "false"
+WA_BILLING_APPROVED = "false"

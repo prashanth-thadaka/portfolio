@@ -52,6 +52,7 @@ fs.writeFileSync(
     source('fulfillment') + '\n' +
     source('registration') + '\n' +
     source('payments') + '\n' +
+    source('billing') + '\n' +
     source('renewals') + '\n' +
     source('clients') + '\n' +
     source('orders') + '\n' +

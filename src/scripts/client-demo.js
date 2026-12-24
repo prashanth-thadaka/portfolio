@@ -1,7 +1,7 @@
 // Isolated browser fixture. Never mix sample customers with the site's API or payment sessions.
 if(new URLSearchParams(location.search).get('demo')==='1' || location.protocol==='file:'){
   demo=true
-  const fixtureKey='vee.dashboard.demo.v38'
+  const fixtureKey='vee.dashboard.demo.v39'
   const example=(ref,ago,total,payment,fulfillment,lines,services)=>{
     const created=Date.now()-ago*86400000, id='O-'+ref
     const paid=payment==='Paid'
@@ -72,15 +72,24 @@ if(new URLSearchParams(location.search).get('demo')==='1' || location.protocol==
       order.services.push({kind:'hosting',label:'Shared hosting · Scale',hostname:order.setup.host,
         term:'monthly',state:'Active',notice:30,renewal,phoneHint:'0142',actions:['Renew hosting','Change plan','Hosting support']})
     }
+    function notify(event){
+      if(!service.billing)return
+      for(const channel of ['Email','WhatsApp']){
+        if(service[channel.toLowerCase()]&&!service.bill.alerts.some(a=>a.channel===channel&&a.event===event))
+          service.bill.alerts.push({event,channel,state:'Simulated',updated:Date.now()})
+      }
+    }
     if(op==='client-reminder'){
-      Object.assign(service,{notice:data.days,email:data.email,whatsapp:data.whatsapp})
+      Object.assign(service,{notice:data.days,email:data.email,whatsapp:data.whatsapp,billing:data.billing})
       const bill=service.bill
       if(bill&&bill.payment==='Due'&&data.days&&bill.due<=dateKey(Date.now()+oneDayDemo(data.days))){
         for(const channel of ['Email','WhatsApp'])if(data[channel.toLowerCase()]&&!bill.alerts.some(a=>a.channel===channel))
-          bill.alerts.push({channel,state:'Simulated',updated:Date.now()})
+          bill.alerts.push({event:'Renewal',channel,state:'Simulated',updated:Date.now()})
       }
     }
     if(op==='demo-overdue'&&service?.bill?.access==='Scheduled'){
+      notify('Overdue payment')
+      notify('Suspension warning')
       service.renewal=dateKey(Date.now()-oneDayDemo(8))
       service.state='Suspended'
       Object.assign(service.bill,{access:'Suspended',suspendOn:dateKey(Date.now()),due:service.renewal,latePayment:true})
@@ -110,6 +119,8 @@ if(new URLSearchParams(location.search).get('demo')==='1' || location.protocol==
           note:restoring?'Simulated PayU capture and WHM reactivation. Existing subscription extended.':
             service.kind==='hosting'?'Simulated PayU capture and WHM account check. Existing subscription extended.':
             'Simulated PayU capture and ResellerClub expiry confirmation.'}
+        if(restoring)notify('Reactivation')
+        service.recent=bill.alerts.map(a=>({...a,bill:bill.id})).reverse().slice(0,8)
         delete service.bill
       }
       return save({payment:bill.payment})

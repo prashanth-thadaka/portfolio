@@ -796,7 +796,7 @@ async function orderDeskJourney(){
 async function clientJourney(){
   for(const width of [320,375,768,1080,1440]){
     frame.width=width
-    sessionStorage.removeItem('vee.dashboard.demo.v38')
+    sessionStorage.removeItem('vee.dashboard.demo.v39')
     await new Promise(resolve=>{frame.onload=resolve;frame.src='client-dashboard/?demo=1&renewals=1'})
     const d=frame.contentDocument, get=s=>d.querySelector(s)
     const until=async fn=>{
@@ -818,8 +818,16 @@ async function clientJourney(){
         if(get('#demoRegistration')||!get('[data-do=invoice]'))throw Error('Registration incomplete')
         get('#salesClose').click()
         get('[data-example=extend]').click()
+        if(get('#remind [name=billing]').checked)throw Error('Unexpected billing consent')
+        for(const name of ['email','whatsapp','billing'])get('#remind [name='+name+']').checked=true
+        get('#remind').requestSubmit()
+        await until(()=>get('dialog [role=status]')?.textContent==='Reminder saved.')
+        if(!get('#remind [name=billing]').checked)throw Error('Billing consent lost')
         get('[data-do=demoOverdue]').click()
         await until(()=>get('#salesForm')?.textContent.includes('Hosting is suspended'))
+        for(const event of ['Overdue payment','Suspension warning'])for(const medium of ['Email','WhatsApp']){
+          if(!get('#salesForm').textContent.includes(event+' · '+medium+' · Simulated'))throw Error('Missing billing event '+event)
+        }
         get('#renewPay input').checked=true
         get('#renewPay').requestSubmit()
         await until(()=>get('[data-do=Failed]'))
@@ -831,6 +839,11 @@ async function clientJourney(){
         get('[data-do=Paid]').click()
         await until(()=>get('#salesForm')?.textContent.includes('Existing subscription extended'))
         if(get('#renewPay')||!get('#salesForm').textContent.includes('WHM reactivation'))throw Error('Reactivation failed')
+        get('#salesClose').click()
+        get('[data-example=extend]').click()
+        for(const medium of ['Email','WhatsApp']){
+          if(!get('#salesForm').textContent.includes('Reactivation · '+medium+' · Simulated'))throw Error('Missing reactivation')
+        }
         get('#salesClose').click()
         get('[data-example=setup]').click()
         get('[data-do=demoHost]').click()

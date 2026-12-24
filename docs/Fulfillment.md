@@ -10,7 +10,7 @@ To test the actual queue locally, build with `npm run build` then run `SERVICE_A
 
 ## Scope and prerequisites
 
-1. Back up D1. Apply all migrations through `drizzle/0010_hosting_access.sql` before updating the Worker. Use the existing minute schedule in `wrangler.example.toml`. Keep production and testing databases, secrets and endpoints separate.
+1. Back up D1. Apply all migrations through `drizzle/0011_billing_alerts.sql` before updating the Worker. Use the existing minute schedule in `wrangler.example.toml`. Keep production and testing databases, secrets and endpoints separate.
 2. Configure [PayU](PayU.md), the owner, confirmed pricing and [renewal billing](Renewals.md). Set `SERVICE_AUTOMATION` to the exact checkout channel only after testing the matching provider configuration. Supported values are `preview`, `sandbox` and `live`. Unset or `off` leaves new work with the owner. No historical charges are replayed. Changing the mode pauses processing for other channels.
 3. **Sandbox WHM creates real accounts on the configured server.** Use a dedicated disposable test server, separate reseller account and test token. Never point the sandbox configuration at the production WHM. Verify that the Worker network can reach WHM over HTTPS on port 2087 and that the registrar allows the Worker egress address.
 4. Store provider credentials as Worker secrets, never in browser code, logs or committed configuration. Limit provider privileges to the operations required. Verify against a controlled sandbox before allowing paid production orders. The included tests use mocked provider responses.
