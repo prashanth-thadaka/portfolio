@@ -297,6 +297,11 @@ async function run() {
         go(0)
       }
       if (d.querySelector('#domainSearch')) {
+        // The layout sweep repeatedly searches the same name. Keep it offline.
+        const originalFetch = d.defaultView.fetch
+        d.defaultView.fetch = (url,opts)=>url==='/api/partner/domain-check'
+          ? Promise.resolve(Response.json({domain:JSON.parse(opts.body).domain,channel:'preview',status:'unknown'}))
+          : originalFetch.call(d.defaultView,url,opts)
         const field = d.querySelector('#domain')
         field.value = 'blue oak'
         d.querySelector('#domainSearch button[type=submit]').click()
@@ -595,6 +600,50 @@ async function cartJourneys(){
       }
       const assert=(ok,label)=>{if(!ok)throw Error(width+' '+label)}
       const fits=()=>assert(get('#panel').scrollWidth<=get('#panel').clientWidth+1,'dialog width')
+      if(review.has('registration')){
+        const intake=await (await fetch('/api/partner/intake',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).json()
+        assert(intake.mode==='test' && intake.registrar==='preview','requires the local simulation')
+        const until=async predicate=>{
+          for(let i=0;i<100;i++){
+            if(predicate())return
+            await new Promise(done=>setTimeout(done,50))
+          }
+          throw Error(width+' lookup timed out '+get('#nameHelp').textContent+' '+get('#cartAvailability').textContent)
+        }
+        await open('domains/')
+        change('#domain','taken.in','input')
+        hit('#domainSearch [type=submit]')
+        await until(()=>get('#nameHelp').textContent.includes('Taken'))
+        assert(get('#addDomain').hidden,'taken should not be sold')
+        change('#domain','blue-oak.co.in','input')
+        hit('#domainSearch [type=submit]')
+        await until(()=>!get('#addDomain').hidden)
+        assert(get('#nameHelp').textContent.includes('Simulated'),'wrong mode')
+        assert(frame.contentDocument.documentElement.scrollWidth<=width,'domain results overflow')
+        hit('#addDomain')
+        hit('[data-years="3"]')
+        fits()
+        assert(get('#cartBill').textContent.includes('1,897'),'registration total')
+        hit('#close')
+        await open('pricing/')
+        hit('.tier.chosen [data-cart-plan]')
+        fits()
+        assert(get('#basketItems').children.length===2 && get('#cartBill').textContent.includes('1,897'),'combined cart')
+        change('#shortlistName','second.in','input')
+        assert(get('#registrationTerm').hidden && !get('#cartBill').textContent.includes('1,897'),'stale price')
+        hit('#checkCartDomain')
+        await until(()=>!get('#attachDomain').hidden)
+        hit('#attachDomain')
+        hit('[data-years="2"]')
+        fits()
+        assert(get('#cartBill').textContent.includes('1,398'),'new name rechecked')
+        hit('#requestList')
+        assert(get('#orderReview').textContent.includes('second.in'),'guest review')
+        hit('#close')
+        sessionStorage.removeItem(key)
+        log.innerText+=width+' registration journey passed\n'
+        continue
+      }
       await open('website-planner/')
       hit('[data-wp-view]:not([hidden]) [data-wp-step="1"]')
       for(const s of ['#wpHost','#wpDomain']){
@@ -654,4 +703,4 @@ const review = new URLSearchParams(location.search)
 if (paths.includes(review.get('page'))) {
   frame.width = Math.max(320, Math.min(1920, Number(review.get('w')) || 390))
   frame.src = review.get('page')
-} else (review.has("cart") ? cartJourneys() : review.has("hub") ? kitJourneys() : review.has("industry") ? industryJourneys() : run()).catch((e) => (log.innerText += e.message + e.stack))
+} else (review.has("cart") || review.has("registration") ? cartJourneys() : review.has("hub") ? kitJourneys() : review.has("industry") ? industryJourneys() : run()).catch((e) => (log.innerText += e.message + e.stack))

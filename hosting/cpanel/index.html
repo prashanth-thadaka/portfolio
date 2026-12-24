@@ -522,12 +522,25 @@
       </details>
       <div id="basketDomain" hidden><div class="fields"><label>Domain choice<select name="Domain choice"><option>I already own a domain</option><option>I need a new domain</option><option>Help me decide</option></select></label>
         <label><span id="domainCaption">Existing domain</span><input type="text" id="shortlistName" inputmode="url" autocapitalize="off" spellcheck="false" maxlength="253" aria-describedby="domainFeedback"><span id="domainFeedback" class="invalid" role="alert"></span></label>
-      </div><small>Optional. Availability and registration fees need confirmation.</small></div>
+      </div><small>Optional. Availability and registration fees need confirmation.</small>
+        <div id="domainLookup" hidden>
+          <button type="button" class="link" id="checkCartDomain"><svg aria-hidden="true" class="ico"><use href="#i-Search"/></svg> Check availability</button>
+          <p role="status" id="cartAvailability"></p>
+          <button type="button" class="link" id="attachDomain" hidden><svg aria-hidden="true" class="ico"><use href="#i-ShoppingBag"/></svg> Add domain to cart</button>
+        </div>
+        <div id="registrationTerm" hidden>
+          <small>Registration term · Paid up front after approval</small>
+          <div class="picks" role="group" aria-label="Registration term">
+            <button type="button" data-years="1">1 year</button><button type="button" data-years="2">2 years</button><button type="button" data-years="3">3 years</button>
+          </div>
+          <small id="domainRates"></small>
+        </div>
+      </div>
       <details id="cartContext" hidden><summary>Project requirements</summary><p class="requestBrief"></p></details>
       <details id="cartPromo" hidden><summary><svg aria-hidden="true" class="ico"><use href="#i-Tag"/></svg> Promotion code</summary>
         <div class="fields"><label>Preview code<input id="promoInput" maxlength="24" placeholder="PREVIEW10" autocomplete="off"></label>
         <button class="link" id="applyPromo" type="button">Apply code</button></div>
-        <small>Try PREVIEW10 for 10% off the first example invoice. No live discount.</small>
+        <small>Try PREVIEW10 for 10% off the first example package invoice. Domain fees excluded. No live discount.</small>
         <p class="invalid" id="promoError" role="alert"></p></details>
       <div id="cartBill" class="cartPanel" hidden aria-live="polite"></div>
       <small id="cartTerms"></small>

@@ -52,7 +52,10 @@ if(domain){
      if(!buttons[i])$('.suffixTip a span').textContent='Return to search'
    }
  }
+ let checkVersion=0
  function reset(){
+   checkVersion++
+   $('#addDomain').hidden=true
    results.hidden=error.hidden=true
    status.replaceChildren()
    domain.removeAttribute('aria-invalid')
@@ -65,12 +68,12 @@ if(domain){
    own=state
    reset()
    $('#domainTitle').textContent=own?'Use your domain':'Find your domain'
-   $('#domainLead').textContent=own?'Connect, transfer or renew.':'Compare ideas. We confirm availability on request.'
+   $('#domainLead').textContent=own?'Connect, transfer or renew.':'Check availability and compare names.'
    $('#ownDomain span').textContent=own?'Find a new name':'I already own a domain'
    domain.placeholder=own?'Your domain, e.g. example.in':'Business name or domain'
    $('.searchbox .btn span').textContent=own?'See options':'Search domains'
    $('.domainOpts .extensions').hidden=own
-   hint.textContent=own?'Enter the domain only. Keep login details private.':'Availability confirmed by enquiry'
+   hint.textContent=own?'Enter the domain only. Keep login details private.':'How checks work'
    showMore(!own&&options.slice(5).some(b=>b.dataset.ending===choice))
  }
  click('#ownDomain',()=>{switchMode(!own);domain.focus()})
@@ -89,10 +92,21 @@ if(domain){
  click('.suffixTip a',()=>domain.focus({preventScroll:true}))
  let preferred
  function displayPreferred(name){
+   const changed=name!==preferred
    preferred=name
    $('#primaryName').textContent=preferred
    $('.nameType').textContent=own?'Existing domain':selected.size?'Your first choice':'Searched name'
    $('#lookup').href='https://lookup.icann.org/en/lookup?name='+encodeURIComponent(preferred)
+   if(!changed && !own && selected.size && $('#nameHelp').textContent)return
+   const revision=++checkVersion
+   const hint=$('#nameHelp'), add=$('#addDomain')
+   add.hidden=true
+   if(own || !selected.size){
+     hint.textContent=own?'Review registration records or choose what needs to change.':'Select a name to check availability.'
+     if(!own)preferred=''
+     return
+   }
+   showAvailability(name,hint,add,()=>revision===checkVersion)
  }
  function updateSelected(focusIndex){
    displayPreferred(own?match.name:selected.has(preferred)?preferred:[...selected][0]||match.name)
@@ -178,7 +192,7 @@ if(domain){
    selected.add(name)
    group=0
    press($('[data-ideas="0"]'))
-   $('#nameHelp').textContent=own?'Review registration records or choose what needs to change.':'Availability and price still need confirmation. ICANN lookup opens a public registration search.'
+   preferred=''
    $('#newName').hidden=own
    $('#ownedName').hidden=!own
    $('#copyNames').hidden=own

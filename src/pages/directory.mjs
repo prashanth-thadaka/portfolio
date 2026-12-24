@@ -272,6 +272,10 @@ const policies = {
       'Review your draft first. Direct submission saves your name, email, message and selected package summary for owner follow-up. It does not authorise automated messages. Keep your reference to check progress with the same email or request deletion. You can instead share a draft through email or WhatsApp, which then handle that message.',
     ],
     [
+      'Domain checks',
+      'When connected, a search sends the preferred domain to ResellerClub to check availability. Simulated results stay within this website. A direct registration request saves the name, term, quoted rates and status with your enquiry. We verify registrant details and approval separately before placing a real order. Never send passwords or identity documents in a draft.',
+    ],
+    [
       'Website Toolkit',
       'Page files stay on your device. Sending a direct request stores your name, email, selected results and timing for owner follow-up. Use the request reference to ask for deletion. During private review, use fictional details only.',
     ],

@@ -541,3 +541,148 @@ test('status lookups are rate limited even when references are missing',async()=
   for(let i=0;i<8;i++)await visitor.call('request-status',{},404)
   await visitor.call('request-status',{},429)
 })
+
+const domainRequest=(registration,mode='test')=>{
+  const cart={...exampleCart,items:[{key:'domains'},...exampleCart.items],registration}
+  return {...guest,mode,email:mode==='live'?'alex@example.com':guest.email,cart,summary:cartEstimate(cartCatalog,cart)?.summary}
+}
+const previewDomain={domain:'blue-oak.co.in',channel:'preview',price:499,renewal:699,years:3}
+const approval={confirm:previewDomain.domain,channel:'preview',years:3,approved:true,revision:0}
+test('preview domain states, authority, independent term, repeat submission and tracking',async t=>{
+  const {env,profile}=harness(), owner=profile('owner'), visitor=profile('visitor')
+  env.OWNER_PARTNER_ID=(await owner.join()).id
+  const network=t.mock.method(globalThis,'fetch',()=>{throw Error('unexpected external call')})
+  for (const [domain,status] of [['taken.in','taken'],['example.com','taken'],['premium.shop','manual'],
+      ['unknown.net','unknown'],['brand.io','manual'],['blue-oak.co.in','available']]){
+    const check=await visitor.call('domain-check',{domain})
+    assert.equal(check.status,status)
+    assert.equal(check.channel,'preview')
+    if(status!=='available')assert.equal(check.price,undefined)
+  }
+  for (const domain of ['http://a.in','x@a.in','a..in','xn--studio.in','sub.domain.com'])
+    await visitor.call('domain-check',{domain},400)
+  const order=domainRequest(previewDomain)
+  const totals=cartEstimate(cartCatalog,{...order.cart,term:'monthly',code:'PREVIEW10'},true)
+  assert.equal(totals.first,2428.2+1897)
+  assert.equal(totals.year,32106.2+1897)
+  assert.equal(cartEstimate(cartCatalog,{...exampleCart,registration:previewDomain}),null)
+  for (const change of [{years:4},{years:0},{years:'2'},{domain:'bad name.in'}])
+    await visitor.call('enquire',domainRequest({...previewDomain,...change}),400)
+  for (const change of [{price:1},{renewal:1},{domain:'taken.co.in'},{channel:'live'}])
+    await visitor.call('enquire',domainRequest({...previewDomain,...change}),409)
+  const {id}=await visitor.call('enquire',order)
+  assert.equal((await visitor.call('enquire',order)).id,id)
+  const rows=(await owner.call('crm')).rows
+  assert.equal(rows.length,1)
+  assert.equal(rows[0].registration.state,'Requested')
+  const action={id,...approval}
+  await visitor.call('crm-register',action,401)
+  await visitor.join()
+  await visitor.call('crm-register',action,403)
+  await owner.call('crm-register',{...action,approved:false},400)
+  await owner.call('crm-register',{...action,confirm:'other.in'},400)
+  assert.equal((await owner.call('crm-register',action)).state,'Simulated')
+  await owner.call('crm-register',action,409)
+  const lookup=await visitor.call('request-status',{id,email:guest.email})
+  assert.match(lookup.status,/Simulated/)
+  await owner.call('crm-delete',{id,revision:0,confirm:id})
+  assert.equal(network.mock.callCount(),0)
+})
+
+test('ResellerClub sandbox encodes IDs, nameservers and term once, with no secret in replies',async t=>{
+  const {env,profile}=harness(), owner=profile('owner'), visitor=profile('visitor')
+  env.OWNER_PARTNER_ID=(await owner.join()).id
+  env.RC_MODE='sandbox'
+  await visitor.call('domain-check',{domain:'blue-oak.co.in'},503)
+  Object.assign(env,{RC_TEST_USER_ID:'111',RC_TEST_API_KEY:'test+&key',RC_TEST_NAMESERVERS:'ns1.example.org,ns2.example.org'})
+  const calls=[]
+  t.mock.method(globalThis,'fetch',async (url,options)=>{
+    calls.push({url,options})
+    return Response.json(options.method==='GET'?{[previewDomain.domain]:{status:'available'}}:
+      {entityid:456,description:previewDomain.domain,actionstatus:'Success'})
+  })
+  const check=await visitor.call('domain-check',{domain:previewDomain.domain})
+  assert.equal(check.channel,'sandbox')
+  assert.equal(JSON.stringify(check).includes('key'),false)
+  const {id}=await visitor.call('enquire',domainRequest({...previewDomain,channel:'sandbox'}))
+  const action={id,...approval,channel:'sandbox',customer:'100',contact:'200'}
+  await owner.call('crm-register',action,503)
+  env.RC_TEST_REGISTER='true'
+  await owner.call('crm-register',{...action,customer:'abc'},400)
+  const result=await owner.call('crm-register',action)
+  assert.deepEqual(result,{state:'Registered',order:'456'})
+  await owner.call('crm-register',action,409)
+  await owner.call('crm-delete',{id,revision:0,confirm:id},409)
+  assert.equal(calls.length,4)
+  const lookup=new URL(calls[0].url)
+  assert.equal(lookup.origin,'https://test.httpapi.com')
+  assert.equal(lookup.searchParams.get('domain-name'),'blue-oak')
+  assert.equal(lookup.searchParams.get('tlds'),'co.in')
+  assert.equal(calls[3].url,'https://test.httpapi.com/api/domains/register.json')
+  const post=new URLSearchParams(calls[3].options.body)
+  assert.deepEqual(post.getAll('ns'),['ns1.example.org','ns2.example.org'])
+  for(const [name,value] of Object.entries({'domain-name':previewDomain.domain,years:'3','auth-userid':'111',
+    'api-key':env.RC_TEST_API_KEY,'auto-renew':'false','customer-id':'100','reg-contact-id':'200',
+    'admin-contact-id':'200','tech-contact-id':'200','billing-contact-id':'200','invoice-option':'NoInvoice'}))
+    assert.equal(post.get(name),value)
+})
+
+test('mock live checks block stale quotes, unsupported registry fees and duplicate orders after a timeout',async t=>{
+  const {env,profile}=harness(), owner=profile('owner'), visitor=profile('visitor')
+  const domain='blue-oak.in'
+  Object.assign(env,{OWNER_PARTNER_ID:(await owner.join()).id,HUB_LIVE:'true',RC_MODE:'live',
+    RC_LIVE_USER_ID:'111',RC_LIVE_API_KEY:'fictional',RC_LIVE_NAMESERVERS:'ns1.example.org,ns2.example.org',
+    RC_LIVE_REGISTER:'true'})
+  let answer={status:'available'}
+  const calls=[]
+  let details={entityid:987,domainname:domain,customerid:123,currentstatus:'InActive',domsecret:'private'}
+  t.mock.method(globalThis,'fetch',async(url,options)=>{
+    calls.push({url,options})
+    if(url.includes('/details.json'))return Response.json(details)
+    if(options.method==='POST')throw Error('ambiguous response')
+    return Response.json({[domain]:answer})
+  })
+  const lookup=()=>visitor.call('domain-check',{domain})
+  assert.equal((await lookup()).status,'manual')
+  env.RC_PRICES_INR='{"in":[650,850]}'
+  for(const extra of [{'tm-claims-key':'abc'},{costHash:{create:9999}}]){
+    answer={status:'available',...extra}
+    assert.equal((await lookup()).status,'manual')
+  }
+  answer={status:'available'}
+  const item={...await lookup(),years:2}
+  assert.equal(item.price,650)
+  assert.equal(new URL(calls[0].url).origin,'https://domaincheck.httpapi.com')
+  const order=domainRequest(item,'live')
+  const {id}=await visitor.call('enquire',order)
+  const other=await visitor.call('enquire',{...order,message:'Another request'})
+  const action={id,...approval,confirm:domain,years:2,channel:'live',customer:'123',contact:'456'}
+  env.RC_PRICES_INR='{"in":[660,850]}'
+  await owner.call('crm-register',action,409)
+  env.RC_PRICES_INR='{"in":[650,850]}'
+  answer={status:'regthroughothers'}
+  await owner.call('crm-register',action,409)
+  answer={status:'available'}
+  assert.equal((await owner.call('crm-register',action)).state,'Review')
+  await owner.call('crm-register',{...action,id:other.id},409)
+  await owner.call('crm-register',action,409)
+  const verify={id,revision:0,order:'987'}
+  await visitor.call('crm-verify-domain',verify,401)
+  await owner.call('crm-verify-domain',verify,409)
+  details.currentstatus='Active'
+  details.customerid=888
+  await owner.call('crm-verify-domain',verify,409)
+  details.customerid=123
+  assert.deepEqual(await owner.call('crm-verify-domain',verify),{state:'Registered',order:'987'})
+  const query=new URL(calls.at(-1).url)
+  assert.equal(query.searchParams.get('order-id'),'987')
+  assert.deepEqual(query.searchParams.getAll('options'),['OrderDetails','StatusDetails'])
+  assert.equal(JSON.stringify(await owner.call('crm')).includes('private'),false)
+  const posts=calls.filter(c=>c.options.method==='POST')
+  assert.equal(posts.length,1)
+  assert.equal(posts[0].url,'https://httpapi.com/api/domains/register.json')
+})
+test('domain lookup has its own rate limit',async()=>{
+  const visitor=harness().profile('visitor')
+  for(let i=0;i<41;i++)await visitor.call('domain-check',{domain:'taken.in'},i===40?429:200)
+})

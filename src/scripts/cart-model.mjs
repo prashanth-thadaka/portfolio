@@ -2,10 +2,19 @@
 export function cartINR(n) {
   return '₹'+n.toLocaleString('en-IN',{minimumFractionDigits:Number.isInteger(n)?0:2,maximumFractionDigits:2})
 }
+export function validDomainRate(rate) {
+  return Number.isSafeInteger(rate) && rate>0 && rate<=100000
+}
 export function cartEstimate(catalog, cart, allowPreview = false) {
   if (!cart || !Array.isArray(cart.items) || !cart.items.length || cart.items.length > 10 ||
       !['monthly','annual'].includes(cart.term) ||
       (cart.code !== '' && !(allowPreview && catalog.examplePricing && cart.code === 'PREVIEW10'))) return null
+  const r=cart.registration
+  if (r!==undefined && (!r || !['preview','sandbox','live'].includes(r.channel) ||
+      typeof r.domain!=='string' || !/^[a-z0-9][a-z0-9-]{0,62}\.(?:co\.)?[a-z]{2,12}$/.test(r.domain) ||
+      !validDomainRate(r.price) || !validDomainRate(r.renewal) || ![1,2,3].includes(r.years) ||
+      !cart.items.some(item=>item?.key==='domains'))) return null
+  const domainTotal=r?r.price+r.renewal*(r.years-1):0
   const seen = new Set(), lines = []
   let subtotal = 0, monthly = 0
   for (const item of cart.items) {
@@ -22,24 +31,31 @@ export function cartEstimate(catalog, cart, allowPreview = false) {
       lines.push({service,label:plan.label+(service==='host'?' hosting':'')+' · '+plan.names[tier], price:plan[cart.term][tier]})
     } else {
       if (tier !== undefined) return null
-      lines.push({service,label:catalog.extras[key],price:null})
+      if (r && service==='domains')
+        lines.push({service,label:r.domain+' · '+r.years+(r.years===1?' year':' years')+
+          (r.channel==='live'?'':' · '+r.channel),price:domainTotal})
+      else lines.push({service,label:catalog.extras[key],price:null})
     }
   }
   if (!subtotal && cart.code) return null
   const discount = cart.code ? Math.round(subtotal*10)/100 : 0
-  const first = subtotal-discount
+  const first = subtotal-discount+domainTotal
   const saving = cart.term==='annual' ? monthly*12-subtotal : 0
-  const year = (cart.term==='annual' ? subtotal : subtotal*12)-discount
+  const year = (cart.term==='annual' ? subtotal : subtotal*12)-discount+domainTotal
   const format = cartINR
   const summary = [
     ...lines.map(l=>l.label+' · '+(l.price===null?'Confirm price':format(l.price))),
+    ...(r ? [
+      'Registration request · '+format(r.price)+' first year · '+format(r.renewal)+' per additional year and renewal',
+      'No reservation or auto-renewal. Owner confirmation required.',
+    ] : []),
     ...(subtotal ? [
       (catalog.examplePricing?'Example prices · ':'')+cart.term+' billing',
       ...(discount ? [cart.code+' · −'+format(discount)+' on first invoice'] : []),
       'First invoice · '+format(first)+' · First year · '+format(year),
-      'Next invoice at current rates · '+format(subtotal)+' / '+(cart.term==='annual'?'year':'month'),
+      (r?'Next package invoice · ':'Next invoice at current rates · ')+format(subtotal)+' / '+(cart.term==='annual'?'year':'month'),
     ] : []),
     'Confirm separate fees, taxes and renewal rates before ordering.',
   ].join('\n')
-  return {lines,subtotal,discount,first,saving,year,summary}
+  return {lines,domainTotal,subtotal,discount,first,saving,year,summary}
 }

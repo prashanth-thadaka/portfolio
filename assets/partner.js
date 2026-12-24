@@ -772,12 +772,35 @@ function salesDesk(snapshot, request, current) {
       if (current===version) render()
     }
   }
+  function registrationPanel(r) {
+    const d=r.registration
+    if (!d) return ''
+    const preview=d.channel==='preview'
+    const total=cash((d.price+d.renewal*(d.years-1))*100)
+    return `<details><summary>Domain registration · ${esc(d.channel)} · ${esc(d.state)}</summary>
+      <p>${esc(d.domain)} · ${d.years} yr · ${total} · Renewal ${cash(d.renewal*100)}/yr</p>
+      ${d.order?`<p>ResellerClub order ${esc(d.order)}</p>`:''}
+      ${['Processing','Pending','Review'].includes(d.state) && !preview?`
+        <p>Check the existing order in ResellerClub. Repeat purchases are blocked.</p>
+        ${d.order?'':'<label>Existing order ID<input id="rcOrder" inputmode="numeric" autocomplete="off" maxlength="16"></label>'}
+        <button type="button" class="btn outline" id="verifyDomain">Verify existing order</button>
+        <p role="alert" id="rcNotice"></p>`:''}
+      ${d.state==='Requested' && r.stage!=='Lost'?`
+        ${preview?'<p>Simulation only. No domain will be purchased.</p>':`<p>Verify the customer and one authorised contact for all four roles in ResellerClub. Check nameservers, registry eligibility and costs there first.</p>
+        <div class="fields"><label>Customer ID<input id="rcCustomer" inputmode="numeric" autocomplete="off" maxlength="16"></label>
+        <label>Contact ID<input id="rcContact" inputmode="numeric" autocomplete="off" maxlength="16"></label></div>`}
+        <label class="salesCheck"><input type="checkbox" id="rcApproved">${preview?'Confirm simulation':'I verified the registrant, consent, DNS and payment for this term.'}</label>
+        <button type="button" class="btn outline" id="registerDomain">${preview?'Simulate registration':d.channel==='sandbox'?'Register in sandbox':'Register live domain'}</button>
+        <p role="alert" id="rcNotice"></p>`:''}
+      </details>`
+  }
   function editFields(r) {
     return `<div class="salesDetail"><div class="salesLine">${pill(r)} <small>${source(r)} · ${r.id}</small></div>
       <p>${esc(r.service)} · <a class="link" href="mailto:${encodeURIComponent(r.email)}">${esc(r.email)}</a></p>
       ${r.source==='Manual'?'<button type="button" id="salesEdit" class="link">Edit contact &amp; brief</button>':''}
       <div><button class="link" type="button" id="openMessages">${ico('MessageCircle')} Messages &amp; schedules</button></div>
       ${messages.entries.some(m=>m.lead===r.id&&pendingMessage(m))?'<small class="late">Saving lead changes will cancel the pending follow-up for review.</small>':''}
+      ${registrationPanel(r)}
       <details><summary>Project brief · ${esc(r.original)}</summary><p class="requestBrief">${esc(r.brief)}</p></details>
       ${r.source==='Referral'?'<small>CRM updates are private. Manage partner quotes and payments in Referral review.</small>':''}</div>
       <div class="fields">
@@ -832,7 +855,29 @@ function salesDesk(snapshot, request, current) {
     if (r) {
       historyFor(r)
       let dirty=false
-      form.oninput=form.onchange=()=>{dirty=true}
+      form.oninput=form.onchange=e=>{if(!e.target.id.startsWith('rc'))dirty=true}
+      const verify=$('#verifyDomain'), register=verify || $('#registerDomain')
+      if (register) register.onclick=async()=>{
+        const d=r.registration, notice=$('#rcNotice')
+        const order=d.order || $('#rcOrder')?.value.trim()
+        if (dirty) { notice.textContent='Save your lead changes and reopen before registration.';return }
+        if (!verify && !$('#rcApproved').checked) { notice.textContent='Review the details and confirm first.';return }
+        const warning=d.channel==='live'?'This will spend reseller funds.':'Test only.'
+        if (!verify && !confirm(warning+' Register '+d.domain+' for '+d.years+' year(s) using '+d.channel+' mode?')) return
+        register.disabled=true
+        notice.textContent=verify?'Verifying the existing order…':'Checking availability and submitting once…'
+        try {
+          const answer=verify?await request('crm-verify-domain',{id:r.id,revision:r.revision,order}):
+            await request('crm-register',{id:r.id,revision:r.revision,confirm:d.domain,channel:d.channel,
+            years:d.years,approved:true,customer:$('#rcCustomer')?.value.trim(),contact:$('#rcContact')?.value.trim()})
+          if (current!==version || !form.isConnected)return
+          modal.close()
+          await reload('Registration · '+answer.state,r.id)
+        } catch (err) {
+          notice.textContent=err.message+' Refresh the CRM to check the latest status.'
+          register.disabled=false
+        }
+      }
       $('#openMessages').onclick=()=>{
         if (!dirty || confirm('Discard unsaved lead changes and open messages?')) conversation(r)
       }
@@ -875,7 +920,7 @@ function salesDesk(snapshot, request, current) {
         if (form.isConnected) modal.close()
         await reload(op==='crm-delete'?'Lead deleted.':r?'Lead updated.':contact?'Contact updated.':'Lead added.',r?null:answer.id)
       } catch (err) {
-        form.querySelector('[role=alert]').textContent=err.message
+        form.querySelector('.portalError').textContent=err.message
         if ([401,403].includes(err.status) && current===version) render()
       } finally { saving=false;submit.disabled=false }
     }

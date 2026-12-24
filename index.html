@@ -65,7 +65,7 @@
  <section class="domain wrap" id="domains" aria-labelledby="domainTitle">
  <div class="domainRow">
   <div class="domainBrand"><svg aria-hidden="true" class="ico"><use href="#i-Globe"/></svg><div>
-   <h2 id="domainTitle">Find your domain</h2><p id="domainLead">Compare ideas. We confirm availability on request.</p>
+   <h2 id="domainTitle">Find your domain</h2><p id="domainLead">Check availability and compare names.</p>
    <button type="button" class="link switchDomain" id="ownDomain"><svg aria-hidden="true" class="ico"><use href="#i-Link"/></svg><span>I already own a domain</span></button>
   </div></div>
   <form id="domainSearch" role="search" aria-label="Domain search" novalidate>
@@ -76,14 +76,14 @@
    <p role="alert" id="nameError" hidden></p>
    <div class="domainOpts">
     <div class="extensions" role="group" aria-label="Domain endings"><button type="button" aria-pressed="true" data-ending=".com">.com</button><button type="button" aria-pressed="false" data-ending=".in">.in</button><button type="button" aria-pressed="false" data-ending=".co.in">.co.in</button><button type="button" aria-pressed="false" data-ending=".org">.org</button><button type="button" aria-pressed="false" data-ending=".net">.net</button><button id="extraEndings" type="button" aria-expanded="false" aria-controls="allEndings">More <svg aria-hidden="true" class="ico"><use href="#i-ChevronDown"/></svg></button></div>
-    <button type="button" id="domainHint" data-tip="Search creates name ideas. We check availability and pricing with the registrar when you enquire.">Availability confirmed by enquiry</button>
+    <button type="button" id="domainHint" data-tip="Search checks your preferred name with the registrar when connected. Preview results are simulated. A search never reserves a domain.">How checks work</button>
    </div>
    <div id="allEndings" class="extensions" role="group" aria-label="More endings" hidden><button type="button" aria-pressed="false" data-ending=".shop">.shop</button><button type="button" aria-pressed="false" data-ending=".store">.store</button><button type="button" aria-pressed="false" data-ending=".tech">.tech</button><button type="button" aria-pressed="false" data-ending=".online">.online</button><button type="button" aria-pressed="false" data-ending=".design">.design</button></div>
   </form>
  </div>
  <div id="results" hidden>
   <div class="nameHead">
-    <div><span class="nameType">Your domain</span><h3 tabindex="-1" id="primaryName"></h3><p id="nameHelp"></p></div>
+    <div><span class="nameType">Your domain</span><h3 tabindex="-1" id="primaryName"></h3><p id="nameHelp" role="status"></p><button type="button" id="addDomain" class="link" hidden><svg aria-hidden="true" class="ico"><use href="#i-ShoppingBag"/></svg> Add domain to cart</button></div>
     <div class="nameActions"><button class="btn outline" id="copyName"><svg aria-hidden="true" class="ico"><use href="#i-Copy"/></svg> Copy name</button>
     <a id="lookup" class="btn outline" target="_blank" rel="noreferrer noopener" href="https://lookup.icann.org/en" aria-label="Look up registration records on ICANN in a new tab"><svg aria-hidden="true" class="ico"><use href="#i-BookOpen"/></svg> ICANN lookup</a></div>
   </div>
@@ -374,12 +374,25 @@
       </details>
       <div id="basketDomain" hidden><div class="fields"><label>Domain choice<select name="Domain choice"><option>I already own a domain</option><option>I need a new domain</option><option>Help me decide</option></select></label>
         <label><span id="domainCaption">Existing domain</span><input type="text" id="shortlistName" inputmode="url" autocapitalize="off" spellcheck="false" maxlength="253" aria-describedby="domainFeedback"><span id="domainFeedback" class="invalid" role="alert"></span></label>
-      </div><small>Optional. Availability and registration fees need confirmation.</small></div>
+      </div><small>Optional. Availability and registration fees need confirmation.</small>
+        <div id="domainLookup" hidden>
+          <button type="button" class="link" id="checkCartDomain"><svg aria-hidden="true" class="ico"><use href="#i-Search"/></svg> Check availability</button>
+          <p role="status" id="cartAvailability"></p>
+          <button type="button" class="link" id="attachDomain" hidden><svg aria-hidden="true" class="ico"><use href="#i-ShoppingBag"/></svg> Add domain to cart</button>
+        </div>
+        <div id="registrationTerm" hidden>
+          <small>Registration term · Paid up front after approval</small>
+          <div class="picks" role="group" aria-label="Registration term">
+            <button type="button" data-years="1">1 year</button><button type="button" data-years="2">2 years</button><button type="button" data-years="3">3 years</button>
+          </div>
+          <small id="domainRates"></small>
+        </div>
+      </div>
       <details id="cartContext" hidden><summary>Project requirements</summary><p class="requestBrief"></p></details>
       <details id="cartPromo" hidden><summary><svg aria-hidden="true" class="ico"><use href="#i-Tag"/></svg> Promotion code</summary>
         <div class="fields"><label>Preview code<input id="promoInput" maxlength="24" placeholder="PREVIEW10" autocomplete="off"></label>
         <button class="link" id="applyPromo" type="button">Apply code</button></div>
-        <small>Try PREVIEW10 for 10% off the first example invoice. No live discount.</small>
+        <small>Try PREVIEW10 for 10% off the first example package invoice. Domain fees excluded. No live discount.</small>
         <p class="invalid" id="promoError" role="alert"></p></details>
       <div id="cartBill" class="cartPanel" hidden aria-live="polite"></div>
       <small id="cartTerms"></small>

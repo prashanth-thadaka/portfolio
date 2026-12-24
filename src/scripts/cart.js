@@ -6,7 +6,7 @@ const formatINR=cartINR
 const emptyCart=()=>({items:[],term:'annual',code:'',domain:'',choice:2,planner:'',toolkit:'',guide:''})
 const itemService=item=>data.cart.plans[item.key]?.service || item.key
 const costOf=order=>cartEstimate(data.cart,order,data.preview)
-const cartSelection=()=>({items:cart.items,term:cart.term,code:cart.code})
+const cartSelection=()=>({items:cart.items,term:cart.term,code:cart.code,...(cart.registration?{registration:{...cart.registration}}:{})})
 let cart=emptyCart(), activeCart=null, memoryOnly=false, hasBackup=false, resumed=false
 function readCart(){
   try {
@@ -29,6 +29,8 @@ function readCart(){
     if(!resumed){
       cart.plannerHost=value.plannerHost===true
       cart.code=value.code
+      if(value.registration && value.registration.domain===value.domain && value.choice===1)
+        cart.registration=value.registration
       if([0,1,2].includes(value.choice))cart.choice=value.choice
       for(const field of ['domain','planner','toolkit','guide','guideService','toolkitService']){
         if(typeof value[field]==='string')cart[field]=value[field].slice(0,900)
@@ -38,6 +40,8 @@ function readCart(){
   }catch{memoryOnly=true}
 }
 function saveCart(){
+  if(cart.choice!==1 || cart.registration?.domain!==cart.domain || !cart.items.some(i=>i.key==='domains'))
+    delete cart.registration
   try{
     if(cart.items.length)sessionStorage.setItem(cartKey,JSON.stringify(cart))
     else sessionStorage.removeItem(cartKey)
@@ -111,6 +115,7 @@ function renderCart(){
     remove.append($('#removeIcon').content.cloneNode(true))
     remove.onclick=()=>{
       cart.items.splice(index,1)
+      if(line.service==='domains')delete cart.registration
       if(line.service==='web'){cart.planner='';cart.plannerHost=false}
       if(line.service===cart.toolkitService)cart.toolkit=''
       if(line.service===cart.guideService)cart.guide=''
@@ -136,15 +141,16 @@ function renderCart(){
   $('#cartContext').hidden=!notes
   $('#cartContext p').textContent=notes
   const bill=$('#cartBill')
-  bill.hidden=!priced
+  bill.hidden=!priced && !cart.registration
   bill.replaceChildren()
+  if(cart.registration)bill.append(row('Registration · '+cart.registration.years+' yr',formatINR(estimate.domainTotal)))
   if(priced){
     bill.append(row('Package subtotal',formatINR(estimate.subtotal)))
     if(estimate.discount)bill.append(row('First invoice discount','−'+formatINR(estimate.discount)))
     bill.append(row('First '+(cart.term==='monthly'?'month':'year')+' · Example',formatINR(estimate.first)))
     if(cart.term==='monthly')bill.append(row('Estimated first year',formatINR(estimate.year)))
     if(estimate.saving)bill.append(row('Annual saving vs monthly',formatINR(estimate.saving)))
-    bill.append(row('Next '+(cart.term==='monthly'?'month':'year')+' at current rates',formatINR(estimate.subtotal)))
+    bill.append(row((cart.registration?'Next package ':'Next ')+(cart.term==='monthly'?'month':'year')+' at current rates',formatINR(estimate.subtotal)))
   }
   if($('#cartPromo')){
     $('#cartPromo').hidden=!priced
@@ -152,7 +158,8 @@ function renderCart(){
     $('#promoError').textContent=''
     $('#applyPromo').textContent=cart.code?'Remove code':'Apply code'
   }
-  $('#cartTerms').textContent=filled?'Domain fees, setup, taxes and unpriced services are separate. We’ll confirm renewal rates. No purchase or payment here.':''
+  $('#cartTerms').textContent=cart.registration?
+    'The full registration term is included up front. Taxes, setup and unpriced services are separate. No reservation, payment or automatic renewal.':filled?'Domain fees, setup, taxes and unpriced services are separate. We’ll confirm renewal rates. No purchase or payment here.':''
   $('#cartNext').hidden=$('#requestList').hidden=$('#cartKeep').hidden=!filled
   $('#cartForget').hidden=!hasBackup
   $('#cartAdd').open=!filled
@@ -162,7 +169,71 @@ function showList(){
   renderCart()
   view(basket,'Your cart')
 }
+async function showAvailability(name,hint,button,current){
+  hint.textContent='Checking availability…'
+  button.hidden=true
+  try{
+    const result=await requestAPI('domain-check',{domain:name})
+    if(!current() || result.domain!==name)return
+    const {channel,status,price,renewal}=result
+    const prefix=channel==='live'?'':channel==='sandbox'?'Sandbox · Test only · ':'Simulated · '
+    const messages={
+      taken:'Taken. Try a different ending or name.',
+      manual:'A registrar review is needed. Ask us to confirm pricing and eligibility.',
+      unknown:'Availability unconfirmed. Try again or ask us to check.'
+    }
+    if(status!=='available'){
+      hint.textContent=prefix+(messages[status]||messages.unknown)
+      return
+    }
+    hint.textContent=prefix+'Available · '+formatINR(price)+' first year · '+formatINR(renewal)+' per year to renew. Subject to confirmation.'
+    button.hidden=false
+    button.onclick=()=>{
+      if(!current())return
+      const years=cart.registration?.domain===name?cart.registration.years:1
+      addProject([{key:'domains'}],null,{domain:name,choice:1,registration:{domain:name,channel,price,renewal,years}})
+    }
+  }catch(error){
+    if(current())hint.textContent=error.message.startsWith('Search limit')?error.message:'Availability check unavailable. You can still request a manual check.'
+  }
+}
+let cartCheck=0
+click('#checkCartDomain',()=>{
+  const item=parseDomain(cart.domain,'.com')
+  if(!item.valid){
+    $('#domainFeedback').textContent=item.error
+    domainField.setAttribute('aria-invalid','true')
+    return domainField.focus()
+  }
+  if(cart.registration){
+    delete cart.registration
+    saveCart()
+    renderCart()
+    $('#basketInfo').textContent='Add the checked name again to confirm its price and term.'
+  }
+  const revision=++cartCheck
+  showAvailability(item.name,$('#cartAvailability'),$('#attachDomain'),()=>cartCheck===revision)
+})
+click('[data-years]',button=>{
+  if(!cart.registration)return
+  cart.registration.years=Number(button.dataset.years)
+  saveCart()
+  renderCart()
+  button.focus()
+})
 function reflectDomain(){
+  cartCheck++
+  $('#checkCartDomain').lastChild.textContent=cart.registration?' Recheck and reset term':' Check availability'
+  $('#domainLookup').hidden=cart.choice!==1
+  $('#cartAvailability').textContent=''
+  $('#attachDomain').hidden=true
+  const r=cart.registration
+  $('#registrationTerm').hidden=!r
+  if(r){
+    all('[data-years]').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.years)===r.years))
+    $('#domainRates').textContent=(r.channel==='live'?'':r.channel==='sandbox'?'Sandbox only · ':'Simulated · ')+
+      formatINR(r.price)+' first year · '+formatINR(r.renewal)+' per additional year and renewal.'
+  }
   domainField.closest('label').hidden=cart.choice===2
   $('#domainCaption').textContent=cart.choice===0?'Existing domain':'Preferred name'
   domainField.removeAttribute('aria-invalid')
@@ -171,13 +242,19 @@ function reflectDomain(){
 domainChoice.addEventListener('change',()=>{
   cart.choice=domainChoice.selectedIndex
   if(cart.choice===2)cart.domain=domainField.value=''
-  reflectDomain()
   saveCart()
+  renderCart()
 })
 domainField.oninput=()=>{
   cart.domain=domainField.value.trim()
-  reflectDomain()
+  const attached=!!cart.registration
   saveCart()
+  if(attached && !cart.registration){
+    const pos=domainField.selectionStart
+    renderCart()
+    domainField.setSelectionRange(pos,pos)
+    $('#basketInfo').textContent='Name changed. Check availability to add the new registration.'
+  }else reflectDomain()
 }
 click('[data-cart]',showList)
 click('#basketView a',close)
@@ -243,7 +320,7 @@ click('#requestList',()=>{
   form.elements.details.maxLength=1750
   activeCart={cart:cartSelection(),summary:result.summary}
   activeCart.cart.items=cart.items.map(item=>({...item}))
-  $('#orderReview strong').textContent=result.lines.map(l=>l.label).join(' + ')+(result.subtotal?' · '+formatINR(result.first)+' first invoice':' · Confirm price')
+  $('#orderReview strong').textContent=result.lines.map(l=>l.label).join(' + ')+(result.first?' · '+formatINR(result.first)+' first invoice':' · Confirm price')
   $('#orderReview').hidden=false
   title.textContent='Guest enquiry'
 })

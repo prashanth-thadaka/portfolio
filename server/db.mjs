@@ -10,6 +10,8 @@ export function database(file = ':memory:') {
     db.exec(fs.readFileSync('drizzle/0002_crm.sql', 'utf8'))
   if (!db.prepare("SELECT name FROM sqlite_master WHERE name='crm_messages'").get())
     db.exec(fs.readFileSync('drizzle/0003_communications.sql', 'utf8'))
+  if (!db.prepare("SELECT name FROM sqlite_master WHERE name='domain_registrations'").get())
+    db.exec(fs.readFileSync('drizzle/0004_domains.sql', 'utf8'))
   return {
     prepare(sql) {
       const statement = db.prepare(sql)

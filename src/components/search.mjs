@@ -8,7 +8,7 @@ export function domainSearch(){
  return `<section class="domain wrap" id="domains" aria-labelledby="domainTitle">
  <div class="domainRow">
   <div class="domainBrand">[i:Globe]<div>
-   <h2 id="domainTitle">Find your domain</h2><p id="domainLead">Compare ideas. We confirm availability on request.</p>
+   <h2 id="domainTitle">Find your domain</h2><p id="domainLead">Check availability and compare names.</p>
    <button type="button" class="link switchDomain" id="ownDomain">[i:Link]<span>I already own a domain</span></button>
   </div></div>
   <form id="domainSearch" role="search" aria-label="Domain search" novalidate>
@@ -19,14 +19,14 @@ export function domainSearch(){
    <p role="alert" id="nameError" hidden></p>
    <div class="domainOpts">
     <div class="extensions" role="group" aria-label="Domain endings">${extensions.map(ending).join('')}<button id="extraEndings" type="button" aria-expanded="false" aria-controls="allEndings">More [i:ChevronDown]</button></div>
-    <button type="button" id="domainHint" data-tip="Search creates name ideas. We check availability and pricing with the registrar when you enquire.">Availability confirmed by enquiry</button>
+    <button type="button" id="domainHint" data-tip="Search checks your preferred name with the registrar when connected. Preview results are simulated. A search never reserves a domain.">How checks work</button>
    </div>
    <div id="allEndings" class="extensions" role="group" aria-label="More endings" hidden>${extras.map(ext=>ending(ext,-1)).join('')}</div>
   </form>
  </div>
  <div id="results" hidden>
   <div class="nameHead">
-    <div><span class="nameType">Your domain</span><h3 tabindex="-1" id="primaryName"></h3><p id="nameHelp"></p></div>
+    <div><span class="nameType">Your domain</span><h3 tabindex="-1" id="primaryName"></h3><p id="nameHelp" role="status"></p><button type="button" id="addDomain" class="link" hidden>[i:ShoppingBag] Add domain to cart</button></div>
     <div class="nameActions"><button class="btn outline" id="copyName">[i:Copy] Copy name</button>
     <a id="lookup" class="btn outline" target="_blank" rel="noreferrer noopener" href="https://lookup.icann.org/en" aria-label="Look up registration records on ICANN in a new tab">[i:BookOpen] ICANN lookup</a></div>
   </div>

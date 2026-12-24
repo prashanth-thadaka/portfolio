@@ -17,22 +17,33 @@ async function captureInquiry(request, env, q, now, data, website=false) {
   if (!/^[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(addr))
     return fail('Enter a valid email address.')
   if (!(await intakeLimit(request,q,now,'hub'))) return fail('Too many requests. Try again in ten minutes.',429)
-  const row = await q(
+  const registration=website && data.source==='Cart' && data.cart.registration
+  if (registration && !await currentDomain(registrar(env,mode),registration))
+    return fail('This domain or price could not be confirmed. Return to the cart and check the name again.',409)
+  const saveLead=q(
     `INSERT INTO inquiries(id,name,email,service,priority,brief,consent_at,mode)
-     VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(email,brief,mode) DO UPDATE SET id=inquiries.id RETURNING id`,
+     VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(email,brief,mode) DO NOTHING`,
     (website?plan.prefix:'R-')+key(6).toUpperCase(), name, addr, plan.service, plan.urgency, plan.brief, now, mode,
-  ).first()
+  )
+  const match=[addr,plan.brief,mode]
+  const selectLead='SELECT id FROM inquiries WHERE email=? AND brief=? AND mode=?'
+  if (registration) {
+    const {domain,years,price,renewal,channel}=registration
+    await env.DB.batch([saveLead,q(`INSERT INTO domain_registrations(lead,domain,years,price,renewal,channel,updated)
+      VALUES((${selectLead}),?,?,?,?,?,?) ON CONFLICT(lead) DO NOTHING`,...match,domain,years,price,renewal,channel,now)])
+  } else await saveLead.run()
+  const row=await q(selectLead,...match).first()
   return reply({ id: row.id })
 }
 
-async function intakeLimit(request,q,now,action) {
+async function intakeLimit(request,q,now,action,limit=8) {
   const bucket = await digest([action,request.headers.get('cf-connecting-ip') || 'local',Math.floor(now/600000)].join('|'))
   await q('DELETE FROM attempts WHERE expires<=?',now).run()
   const rate = await q(
     'INSERT INTO attempts VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET counter=counter+1 RETURNING counter',
     bucket, now+600000,
   ).first()
-  return rate.counter <= 8
+  return rate.counter <= limit
 }
 
 // Source codes use the original 14-character reference format. All web leads
@@ -64,10 +75,11 @@ async function requestStatus(request,env,q,now,data) {
   const missing = () => fail('No matching request. Check your reference and email.',404)
   const id = text(data.id,14).toUpperCase(), addr = text(data.email,140,5).toLowerCase()
   if (mode==='disabled' || !/^[RCPTWE]-[0-9A-F]{12}$/.test(id) || !addr) return missing()
-  const row = await q(`SELECT COALESCE((SELECT stage FROM crm_sales WHERE lead=i.id ORDER BY revision DESC LIMIT 1),i.status) stage
+  const row = await q(`SELECT COALESCE((SELECT stage FROM crm_sales WHERE lead=i.id ORDER BY revision DESC LIMIT 1),i.status) stage,
+    (SELECT channel || ' · Domain · ' || state FROM domain_registrations WHERE lead=i.id) registration
     FROM inquiries i WHERE i.id=? AND i.email=? AND i.mode=?`,id,addr,mode).first()
   if (!row) return missing()
   const status = {New:'Received',Contacted:'In contact',Qualified:'Under review',Proposal:'Proposal prepared',
     Quoted:'Proposal prepared',Won:'Completed',Lost:'Closed',Closed:'Closed'}[row.stage]
-  return reply({status:status || 'Under review'})
+  return reply({status:(status || 'Under review')+(row.registration?' · '+row.registration:'')})
 }

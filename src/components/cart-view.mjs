@@ -19,12 +19,25 @@ export function cartView({field,href,solo,review}) {
       </details>
       <div id="basketDomain" hidden><div class="fields">${field('Domain choice','I already own a domain|I need a new domain|Help me decide')}
         <label><span id="domainCaption">Existing domain</span><input type="text" id="shortlistName" inputmode="url" autocapitalize="off" spellcheck="false" maxlength="253" aria-describedby="domainFeedback"><span id="domainFeedback" class="invalid" role="alert"></span></label>
-      </div><small>Optional. Availability and registration fees need confirmation.</small></div>
+      </div><small>Optional. Availability and registration fees need confirmation.</small>
+        <div id="domainLookup" hidden>
+          <button type="button" class="link" id="checkCartDomain">[i:Search] Check availability</button>
+          <p role="status" id="cartAvailability"></p>
+          <button type="button" class="link" id="attachDomain" hidden>[i:ShoppingBag] Add domain to cart</button>
+        </div>
+        <div id="registrationTerm" hidden>
+          <small>Registration term · Paid up front after approval</small>
+          <div class="picks" role="group" aria-label="Registration term">
+            ${[1,2,3].map(n=>`<button type="button" data-years="${n}">${n} ${n===1?'year':'years'}</button>`).join('')}
+          </div>
+          <small id="domainRates"></small>
+        </div>
+      </div>
       <details id="cartContext" hidden><summary>Project requirements</summary><p class="requestBrief"></p></details>
       ${review ? `<details id="cartPromo" hidden><summary>[i:Tag] Promotion code</summary>
         <div class="fields"><label>Preview code<input id="promoInput" maxlength="24" placeholder="PREVIEW10" autocomplete="off"></label>
         <button class="link" id="applyPromo" type="button">Apply code</button></div>
-        <small>Try PREVIEW10 for 10% off the first example invoice. No live discount.</small>
+        <small>Try PREVIEW10 for 10% off the first example package invoice. Domain fees excluded. No live discount.</small>
         <p class="invalid" id="promoError" role="alert"></p></details>` : ''}
       <div id="cartBill" class="cartPanel" hidden aria-live="polite"></div>
       <small id="cartTerms"></small>

@@ -22,14 +22,16 @@ const salesBase = `
   UNION ALL
   SELECT id,name,email,service,brief,priority,consent_at,'Manual','Added','',0,profile_version,edited FROM crm_manual`
 async function salesRows(q, id) {
-  const {results} = await q(`SELECT b.*,s.stage,s.revision,s.priority AS updatedPriority,s.value,
+  const {results} = await q(`SELECT b.*,d.domain,d.years,d.channel,d.price,d.renewal,d.state,d.order_id,s.stage,s.revision,s.priority AS updatedPriority,s.value,
       s.task,s.due,s.closed,s.reason,s.created AS updated
     FROM (${salesBase}) b LEFT JOIN crm_sales s ON b.id=s.lead
       AND s.revision=(SELECT MAX(revision) FROM crm_sales WHERE lead=b.id)
+    LEFT JOIN domain_registrations d ON d.lead=b.id
     ${id?'WHERE b.id=?':''} ORDER BY b.created DESC`,...(id?[id]:[])).all()
-  return results.map(({updatedPriority,amount,...row})=>{
+  return results.map(({updatedPriority,amount,domain,years,channel,price,renewal,state,order_id,...row})=>{
     const initial = {Closed:'Lost',Contacted:'Contacted',Quoted:'Proposal',Approved:'Proposal',Paid:'Proposal'}
-    return {...row, revision:row.revision || 0, priority:updatedPriority || row.priority,
+    return {...row, ...(domain?{registration:{domain,years,channel,price,renewal,state,order:order_id}}:{}),
+      revision:row.revision || 0, priority:updatedPriority || row.priority,
       stage:row.stage || initial[row.original] || 'New', value:row.value ?? amount,
       task:row.task || '', due:row.due || '', reason:row.reason || (row.original==='Closed' && !row.revision?'Previously closed':'')}
   })
@@ -68,10 +70,15 @@ async function salesApi(op, data, q, now, env, hosted) {
     return reply({results})
   }
   if (before.revision!==data.revision) return fail('This lead changed. Refresh the CRM and review the latest entry.',409)
+  if (op==='crm-verify-domain') return verifyDomain(env,q,now,before,data,hosted)
+  if (op==='crm-register') return registerDomain(env,q,now,before,data,hosted)
   if (op==='crm-delete') {
+    if (before.registration && !['Requested','Simulated'].includes(before.registration.state))
+      return fail('Keep the registration record for reconciliation.',409)
     if (before.source==='Referral' || data.confirm!==id || before.profileVersion!==(data.profileVersion??0)) return fail('Confirm a manual or website record.')
     const table=before.source==='Manual'?'crm_manual':'inquiries'
-    const removed=await q(`DELETE FROM ${table} WHERE id=? ${before.source==='Manual'?'AND profile_version=?':''} AND
+    const removed=await q(`DELETE FROM ${table} WHERE id=?
+      AND NOT EXISTS(SELECT 1 FROM domain_registrations WHERE lead=${table}.id AND state NOT IN ('Requested','Simulated')) ${before.source==='Manual'?'AND profile_version=?':''} AND
       (SELECT COALESCE(MAX(revision),0) FROM crm_sales WHERE lead=?)=?`,id,...(before.source==='Manual'?[before.profileVersion]:[]),id,before.revision).run()
     return removed.meta.changes ? reply({ok:true}) : fail('Refresh before deleting.',409)
   }

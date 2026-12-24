@@ -2,6 +2,9 @@ import { createServer } from 'node:http'
 import { database } from './db.mjs'
 import app from '../dist/server/index.js'
 const env = { DB: database('test.sqlite'), HUB_LIVE: process.env.HUB_LIVE, OWNER_PARTNER_ID: process.env.OWNER_PARTNER_ID }
+for (const name of ['RC_TEST_USER_ID','RC_TEST_API_KEY','RC_TEST_NAMESERVERS','RC_TEST_REGISTER'])
+  env[name]=process.env[name]
+if (process.env.RC_MODE==='sandbox') env.RC_MODE='sandbox'
 const port = process.argv.indexOf('--port')
 createServer(async (req, res) => {
   try {

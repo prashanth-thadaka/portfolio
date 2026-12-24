@@ -6,6 +6,7 @@ async function requestAPI(op,body){
   const response=await fetch('/api/partner/'+op,{
     method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)
   })
+  if(response.status===429 && op==='domain-check')throw Error('Search limit reached. Try again in ten minutes.')
   const result=await response.json().catch(()=>null)
   if(!response.ok || !result)throw Error(result?.error || 'Could not confirm this request. Please try again.')
   return result

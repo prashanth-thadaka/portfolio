@@ -67,7 +67,8 @@ export async function handle(request, env) {
   const db = env.DB,
     q = (sql, ...args) => db.prepare(sql).bind(...args),
     now = Date.now()
-  if (op === 'intake') return reply({mode:await intakeMode(env,q)})
+  if (op === 'domain-check') return checkDomain(request,env,q,now,data)
+  if (op === 'intake') return reply({mode:await intakeMode(env,q),registrar:env.RC_MODE||'preview'})
   if (op === 'request-status') return requestStatus(request,env,q,now,data)
   if (op === 'enquire') return captureInquiry(request,env,q,now,data,true)
   if (op === 'inquiry') return captureInquiry(request,env,q,now,data)
