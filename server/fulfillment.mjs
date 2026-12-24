@@ -12,12 +12,15 @@ const serviceScope=`((kind='hosting' AND id=source AND NOT EXISTS(SELECT 1 FROM 
     AND s.hostname=b.hostname AND s.hostname=service_jobs.host)))`
 async function finishService(env,q,j,date,complete){
   const now=Date.now(),note=j.channel==='preview'?'Simulated successfully. No provider changes.':
-    j.kind==='domain'?'ResellerClub confirmed the new expiry.':j.id!==j.source?'Hosting renewed on the existing cPanel account.':'WHM confirmed the active cPanel account.'
+    j.restore?'WHM confirmed reactivation and hosting renewal.':j.kind==='domain'?'ResellerClub confirmed the new expiry.':j.id!==j.source?'Hosting renewed on the existing cPanel account.':'WHM confirmed the active cPanel account.'
   // Use a unique receipt so a stale worker cannot repeat local completion.
   const claim=key(12)
   const results=await env.DB.batch([
     q(`UPDATE service_jobs SET state='Completed',completed_date=?,note=?,updated=?,next_check=0,receipt=?
        WHERE id=? AND state='Verifying' AND ${serviceGuard} AND ${serviceScope}`,date,note,now,claim,j.id),
+    q(`UPDATE hosting_access SET state=CASE WHEN state='Restoring' THEN 'Restored' ELSE 'Renewed' END,
+      restored=CASE WHEN state='Restoring' THEN ? END,updated=?,note=?
+      WHERE bill=? AND EXISTS(SELECT 1 FROM service_jobs WHERE id=? AND receipt=?)`,now,now,note,j.id,j.id,claim),
     q(`INSERT INTO client_services(lead,kind,hostname,renewal,revision)
       SELECT source,kind,host,completed_date,1 FROM service_jobs WHERE id=? AND receipt=?
       ON CONFLICT(lead,kind) DO UPDATE SET hostname=excluded.hostname,renewal=excluded.renewal,revision=revision+1`,j.id,claim),
@@ -47,9 +50,14 @@ async function runServiceJob(env,q,j,now){
     if(!item||!['monthly','annual'].includes(original.term))return review('Check the hosting plan.')
     term=original.term==='monthly'?1:12
     if(extension){
+      j.restore=['Suspended','Restoring'].includes(j.access)
+      if(j.access==='Suspending')return retry('Waiting for hosting status.',60000)
+      if(j.access==='Review')return review('Contact support to confirm the hosting status.')
+      if(j.restore&&!accessEnabled(env,j.channel))return retry('Hosting reactivation is paused.')
+      const late=j.due<renewalDay(now)&&!j.submitted
       if(!j.due||cart.due!==j.due||cart.renewalOf!==j.source||cart.kind!=='hosting'||
           j.term!==(term===1?'1 month':'1 year')||j.invoice_total!==j.total||j.email!==j.original_email||
-          !j.submitted&&j.due<renewalDay(now))
+          late&&!j.restore&&(!['Scheduled','Exempt'].includes(j.access)||nextTerm(j.due,term)<=renewalDay(now)))
         return review('Check the hosting invoice, owner and current subscription date.')
       if(!preview&&(j.setup_state!=='Completed'||j.original_host!==j.host||!j.account||
           j.original_channel!==j.channel))
@@ -112,15 +120,20 @@ async function runServiceJob(env,q,j,now){
     return review('Provider settings changed. Check the original account.')
   let date
   if(hosting){
-    if(!preview){
-      const result=await whmCall(whm,'accountsummary',{user:extension?j.account:j.username})
-      const a=result?.data?.acct?.[0]
-      if(Number(result?.metadata?.result)!==1 || !a)return retry('Waiting for WHM account confirmation.')
-      if(a.user!==(extension?j.account:j.username)||a.domain!==j.host||a.plan!==whm.plan||a.owner!==whm.owner||
-          String(a.suspended)!=='0'||String(a.email??a.contactemail).toLowerCase()!==j.email)
-        return review('WHM account details need owner review.')
+    if(j.restore){
+      const status=await restoreHosting(q,j,whm,now)
+      if(status==='Review'||status==='Wait'&&j.attempts>=12){
+        await q(`UPDATE hosting_access SET state='Review',updated=?,note='Check hosting restrictions with support.'
+          WHERE bill=? AND state IN ('Restoring','Suspended')`,now,j.id).run()
+        return review('Verify the WHM suspension and payment before taking any action.')
+      }
+      if(status==='Wait')return retry('Waiting for WHM reactivation confirmation.')
+    }else if(!preview){
+      const status=await whmAccount(whm,extension?j.account:j.username,j.host,j.email)
+      if(status==='Unknown')return retry('Waiting for WHM account confirmation.')
+      if(status!=='Active')return review('WHM account details need owner review.')
     }
-    date=nextTerm(extension?j.due:renewalDay(j.submitted),term)
+    date=nextTerm(j.restore?renewalDay(now):extension?j.due:renewalDay(j.submitted),term)
   }else if(preview)date=nextTerm(j.due,12)
   else{
     const confirmed=await registrationDetails(rc,j)
@@ -138,9 +151,11 @@ async function processServices(env,now){
   const q=messageQuery(env)
   if(channel!=='preview'&&!payuSettings(env)?.verify)return
   if(channel==='live'&&(env.PAYU_LIVE_ENABLED!=='true'||cartCatalog.examplePricing||await intakeMode(env,q)!=='live'))return
+  await processOverdue(env,q,channel,now)
   await processRegistrations(env,q,channel,now)
   const {results}=await q(`SELECT id FROM service_jobs WHERE channel=? AND next_check<=?
     AND state IN ('Queued','Checking','Verifying') AND ${serviceGuard}
+    AND NOT EXISTS(SELECT 1 FROM hosting_access a WHERE a.bill=service_jobs.id AND a.state='Suspending')
     AND NOT EXISTS(SELECT 1 FROM registration_jobs r WHERE r.id=service_jobs.id
       AND r.state IN ('Queued','Checking','Verifying'))
     ORDER BY next_check,updated LIMIT 3`,channel,now).all()
@@ -150,6 +165,7 @@ async function processServices(env,now){
       AND ${serviceGuard}`,now+120000,now,id,now).run()
     if(!claim.meta.changes)continue
     const job=await q(`SELECT j.*,o.cart,o.total,i.email,b.term,b.due,b.total invoice_total,
+        ha.state access,ha.marker,ha.provider_time,
         p.cart original,owner.email original_email,h.username account,h.provider original_provider,h.package original_plan,
         h.state setup_state,h.host original_host,h.channel original_channel,
         d.order_id,d.customer_hash,d.state registration,d.domain,d.channel domain_channel
@@ -157,6 +173,7 @@ async function processServices(env,now){
       JOIN shop_orders p ON p.id=j.source JOIN inquiries owner ON owner.id=p.id
       LEFT JOIN service_jobs h ON h.id=j.source AND h.kind='hosting' AND h.source=h.id
       LEFT JOIN domain_registrations d ON d.lead=j.source
+      LEFT JOIN hosting_access ha ON ha.bill=j.id
       LEFT JOIN renewal_bills b ON b.id=j.id WHERE j.id=?`,id).first()
     if(job.id!==job.source&&channel==='live'&&env.RENEWALS_ENABLED!=='true'){
       await q("UPDATE service_jobs SET state='Review',note='Renewal processing paused.' WHERE id=?",id).run()

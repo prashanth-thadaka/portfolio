@@ -10,7 +10,7 @@
 
 ## Environments
 
-The hosted preview defaults to simulation. The static files alone cannot run checkout. Use the standalone HTTPS Worker and D1 for PayU. Apply all migrations through [0009_automation.sql](../drizzle/0009_automation.sql) before enabling the Worker. Local SQLite applies migrations automatically.
+The hosted preview defaults to simulation. The static files alone cannot run checkout. Use the standalone HTTPS Worker and D1 for PayU. Apply all migrations through [0010_hosting_access.sql](../drizzle/0010_hosting_access.sql) before enabling the Worker. Local SQLite applies migrations automatically.
 
 | Setting | Preview | PayU sandbox | Live |
 | --- | --- | --- | --- |

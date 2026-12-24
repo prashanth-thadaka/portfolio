@@ -50,9 +50,11 @@ function clientServices(row,cart,records) {
     const registered=['Registered','Simulated'].includes(row.domain_state)
     const eligible=row.payment==='Paid' && (!domain || registered)
     const renewal=eligible && stored?.renewal || ''
-    const state=row.payment!=='Paid'?'Payment '+row.payment.toLowerCase():
+    let state=row.payment!=='Paid'?'Payment '+row.payment.toLowerCase():
       domain && !registered?row.domain_state||'Registration requested':renewal?'Active':domain?'Registered':'Setup pending'
     const bill=eligible&&JSON.parse(row.bills).find(b=>b.kind===kind&&b.due===renewal&&b.hostname===stored?.hostname)
+    if(!domain&&bill?.access&&['Suspending','Suspended','Restoring','Review'].includes(bill.access))
+      state=bill.access==='Review'?'Under review':bill.access
     if(typeof bill?.alerts==='string')bill.alerts=JSON.parse(bill.alerts)
     services.push({kind,label,term,state,renewal,eligible,bill,email:!!stored?.email,whatsapp:!!stored?.whatsapp,
       phoneHint:stored?.hint||'',notice:stored?.notice??30,revision:stored?.revision||0,
@@ -69,11 +71,12 @@ const clientSelect=`SELECT o.id,o.cart,o.total,o.channel,o.payment,o.fulfillment
       'username',CASE WHEN j.state='Completed' THEN j.username END,'renewal',j.completed_date)
       FROM service_jobs j WHERE j.id=o.id) setup,
     (SELECT json_group_array(json_object('id',b.id,'kind',b.kind,'hostname',b.hostname,'term',b.term,
+        'access',ha.state,'suspendOn',ha.suspend_on,'accessNote',ha.note,'suspendedAt',ha.suspended,
         'total',b.total,'issued',b.issued,'due',b.due,'payment',COALESCE(p.payment,'Due'),
         'attempt',COALESCE((SELECT MAX(attempt) FROM payment_attempts WHERE lead=b.id),0),
         'alerts',(SELECT json_group_array(json_object('channel',a.channel,'state',a.state,'updated',a.updated))
           FROM renewal_alerts a WHERE a.bill=b.id)))
-      FROM renewal_bills b LEFT JOIN shop_orders p ON p.id=b.id WHERE b.lead=o.id) bills,
+      FROM renewal_bills b LEFT JOIN shop_orders p ON p.id=b.id LEFT JOIN hosting_access ha ON ha.bill=b.id WHERE b.lead=o.id) bills,
     (SELECT json_group_array(json_object('kind',s.kind,'hostname',s.hostname,'renewal',s.renewal,'notice',s.notice,'revision',s.revision,
       'email',s.email_at,'whatsapp',s.whatsapp_at,'hint',substr(s.verified_phone,-4)))
       FROM client_services s WHERE s.lead=o.id) AS services,
@@ -114,6 +117,13 @@ async function clientApi(op,request,env,q,now,data){
   if(!account && !proof)return fail('Sign in to see your orders.',401)
   if(account && op==='client-dashboard')await issueRenewals(env,q,now,account.email)
   const orders=await clientOrders(q,channel,account,proof)
+  if(account)for(const order of orders)for(const s of order.services){
+    const b=s.bill
+    if(s.kind!=='hosting'||!b?.access)continue
+    b.latePayment=accessEnabled(env,channel)&&['Scheduled','Suspended','Exempt'].includes(b.access)&&
+      (b.access==='Suspended'||nextTerm(b.due,b.term==='1 month'?1:12)>renewalDay(now))
+    if(env.HOSTING_RESTORE_ONLY==='true'||!accessEnabled(env,channel))delete b.suspendOn
+  }
   if(!account && !orders.length)return fail('This checkout session is unavailable.',401)
   if(!account)for(const order of orders){
     order.requests=[]
@@ -186,6 +196,15 @@ async function ownerClient(op,data,before,q,now,env,hosted){
   }
   const service=order.client.services.find(s=>s.kind===data.kind)
   if(!service || order.payment!=='Paid')return fail('Select a paid service.',409)
+  if(op==='crm-client-exempt'){
+    if(data.kind!=='hosting'||!service.bill||data.bill!==service.bill.id||data.confirm!==true)
+      return fail('Select the current hosting invoice.',409)
+    const saved=await q(`UPDATE hosting_access SET state='Exempt',updated=?,note='Owner waived suspension for this invoice.'
+      WHERE bill=? AND state='Scheduled' AND suspend_sent IS NULL AND EXISTS(SELECT 1 FROM renewal_bills b
+        JOIN client_services s ON b.lead=s.lead AND s.kind=b.kind AND s.renewal=b.due AND s.hostname=b.hostname
+        WHERE b.id=hosting_access.bill AND b.lead=? AND b.kind='hosting')`,now,data.bill,id).run()
+    return saved.meta.changes?reply({ok:true}):fail('Refresh the invoice and check the hosting status.',409)
+  }
   if(op==='crm-client-service'){
     const hostname=service.kind==='domain'?service.label:text(data.hostname,253).toLowerCase()
     const renewal=text(data.renewal,10)
@@ -201,7 +220,10 @@ async function ownerClient(op,data,before,q,now,env,hosted){
         whatsapp_at=CASE WHEN excluded.verified_phone=verified_phone AND hostname=excluded.hostname THEN whatsapp_at END,
         email_at=CASE WHEN hostname=excluded.hostname THEN email_at END,
         verified_phone=excluded.verified_phone,hostname=excluded.hostname,renewal=excluded.renewal,revision=revision+1
-      WHERE revision=? AND NOT EXISTS(SELECT 1 FROM service_jobs j WHERE j.source=client_services.lead
+      WHERE revision=? AND NOT EXISTS(SELECT 1 FROM hosting_access a JOIN renewal_bills b ON b.id=a.bill
+        WHERE b.lead=client_services.lead AND b.kind=client_services.kind AND b.due=client_services.renewal
+        AND a.state IN ('Suspending','Suspended','Restoring'))
+      AND NOT EXISTS(SELECT 1 FROM service_jobs j WHERE j.source=client_services.lead
         AND j.kind=client_services.kind AND j.state IN ('Queued','Checking','Verifying'))
         AND NOT EXISTS(SELECT 1 FROM renewal_bills b JOIN shop_orders p ON b.id=p.id
         WHERE b.lead=client_services.lead AND b.kind=client_services.kind AND b.due=client_services.renewal

@@ -92,6 +92,9 @@ async function applyPayment(env,q,o,result) {
   const stamp=Date.now()
   const {state,provider}=result
   await env.DB.batch([
+    // A repeated PayU ID on another attempt must freeze the order without stopping the scheduler.
+    q(`UPDATE payment_attempts SET state='Review',checked=? WHERE txn=? AND state IN ('Pending','Failed')
+      AND EXISTS(SELECT 1 FROM payment_attempts WHERE provider_id=? AND txn<>?)`,stamp,o.txn,provider||null,o.txn),
     q(`UPDATE payment_attempts SET state=?,provider_id=COALESCE(provider_id,?),checked=?
       WHERE txn=? AND (state='Pending' OR (state='Failed' AND ? IN ('Paid','Review')))`,
       state,provider||null,stamp,o.txn,state),

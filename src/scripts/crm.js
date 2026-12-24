@@ -83,6 +83,9 @@ function salesDesk(snapshot, request, current) {
         <div class="fields"><label>Hostname<input id="rcHost${s.kind}" maxlength="253" value="${esc(s.hostname)}" ${s.kind==='domain'?'readonly':''}></label>
         <label>Confirmed renewal date<input id="rcDate${s.kind}" type="date" value="${esc(s.renewal)}"></label></div>
         ${s.bill?`<p>Renewal ${esc(s.bill.id)} · ${cash(s.bill.total)} · ${esc(s.bill.payment)}</p>
+        ${s.bill.access?`<p>Hosting · ${esc(s.state)}${s.bill.access==='Scheduled'&&s.bill.payment!=='Paid'?' · Suspension scheduled for '+day(s.bill.suspendOn):''}
+          ${s.bill.suspendedAt?' · Suspended '+localTime(s.bill.suspendedAt):''}${s.bill.accessNote?' · '+esc(s.bill.accessNote):''}</p>
+          ${s.bill.access==='Scheduled'&&s.bill.payment!=='Paid'?act('exempt','Waive suspension for this invoice',s.kind,s.bill.id):''}`:''}
         ${s.bill.alerts.map(a=>`<p>${esc(a.channel)} · ${esc(a.state)} · ${day(a.updated)}</p>`).join('')}`:''}
         <label class="salesCheck"><input id="rcPhone${s.kind}" type="checkbox" ${s.phoneHint?'checked':''}>I verified the client controls +91 ${esc(r.order.phone)} for WhatsApp. The client must opt in separately.</label>
         ${act('service','Confirm '+s.kind+' details',s.kind)}`).join('')}
@@ -103,6 +106,10 @@ function salesDesk(snapshot, request, current) {
         op='access'
         Object.assign(body,{confirm:r.email,revoke:action==='revoke'})
         $('#rcCode').textContent=''
+      }else if(action==='exempt'){
+        if(!confirm('Waive automatic hosting suspension for '+key+'? The invoice will remain payable.'))return
+        op='exempt'
+        Object.assign(body,{bill:key,confirm:true})
       }else if(action==='service'){
         op='service'
         Object.assign(body,{verifyPhone:$('#rcPhone'+kind).checked,hostname:$('#rcHost'+kind).value,renewal:$('#rcDate'+kind).value,
@@ -126,17 +133,19 @@ function salesDesk(snapshot, request, current) {
   }
   const openRequests=r=>r.order.client?.requests.filter(req=>req.state==='Open').length||0
   function orders(list){
-    const matches=(r,state)=>state==='Setup'?!!(r.order.client?.setup||r.order.client?.registrationJob):state==='Requests'?openRequests(r)>0:!state||r.order.payment===state
+    const access=o=>o.client?.services?.find(s=>s.kind==='hosting'&&
+      ['Review','Suspended','Suspending','Restoring'].includes(s.bill?.access))?.state
+    const matches=(r,state)=>state==='Access'?!!access(r.order):state==='Setup'?!!(r.order.client?.setup||r.order.client?.registrationJob):state==='Requests'?openRequests(r)>0:!state||r.order.payment===state
     const group=list.filter(r=>r.order)
     const shown=group.filter(r=>matches(r,stage))
     const captured=group.filter(r=>r.order.channel==='live' && r.order.payment==='Paid')
     return `<div class="salesLine"><h2>Orders</h2><b>Live payments · ${cash(captured.reduce((sum,r)=>sum+r.order.total,0))}</b></div>
       <p>Open an order to review payment attempts and manage fulfilment. Live totals exclude simulations and sandbox orders.</p>
-      <div class="salesStages">${['','Pending','Paid','Failed','Review','Requests','Setup'].map(state=>
+      <div class="salesStages">${['','Pending','Paid','Failed','Review','Requests','Setup','Access'].map(state=>
         `<button data-stage="${state}" aria-pressed="${stage===state}">${state||'All orders'} · ${group.filter(r=>matches(r,state)).length}</button>`).join('')}</div>
       <section class="salesBox">${shown.map(({id,name,order:o})=>`<button class="salesRow" data-lead="${id}">
         <span class="salesAvatar">${ico('Wallet')}</span>
-        <span><b>${esc(name)} · ${id}</b><small>${esc(o.channel)} · ${esc(o.fulfillment)}${o.client?.setup||o.client?.registrationJob?' · Setup '+esc((o.client.setup||o.client.registrationJob).state):''}${openRequests({order:o})?' · Open request':''}</small></span>
+        <span><b>${esc(name)} · ${id}</b><small>${esc(o.channel)} · ${esc(o.fulfillment)}${access(o)?' · Hosting '+esc(access(o)):''}${o.client?.setup||o.client?.registrationJob?' · Setup '+esc((o.client.setup||o.client.registrationJob).state):''}${openRequests({order:o})?' · Open request':''}</small></span>
         <span class="salesBadge tone${o.payment==='Paid'?4:o.payment==='Pending'?1:5}">${esc(o.payment)}</span>
         <b>${cash(o.total)}</b>${ico('ChevronRight')}</button>`).join('')||blank('No matching orders.')}</section>`
   }

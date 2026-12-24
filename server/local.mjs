@@ -11,6 +11,10 @@ if(process.env.PAYU_MODE==='sandbox'){
 // Optional local simulation. Never schedule real provider writes on the development server.
 if(process.env.SERVICE_AUTOMATION==='preview' && !env.PAYU_MODE && env.HUB_LIVE!=='true'){
   env.SERVICE_AUTOMATION='preview'
+  if(process.env.HOSTING_ACCESS==='preview'){
+    env.HOSTING_ACCESS='preview'
+    env.HOSTING_GRACE_DAYS=process.env.HOSTING_GRACE_DAYS
+  }
   setInterval(()=>app.scheduled({},env).catch(()=>console.error('Preview schedule failed')),60000).unref()
 }
 const port = process.argv.indexOf('--port')

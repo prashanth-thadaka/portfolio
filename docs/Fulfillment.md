@@ -10,7 +10,7 @@ To test the actual queue locally, build with `npm run build` then run `SERVICE_A
 
 ## Scope and prerequisites
 
-1. Back up D1. Apply all migrations through `drizzle/0009_automation.sql` before updating the Worker. Use the existing minute schedule in `wrangler.example.toml`. Keep production and testing databases, secrets and endpoints separate.
+1. Back up D1. Apply all migrations through `drizzle/0010_hosting_access.sql` before updating the Worker. Use the existing minute schedule in `wrangler.example.toml`. Keep production and testing databases, secrets and endpoints separate.
 2. Configure [PayU](PayU.md), the owner, confirmed pricing and [renewal billing](Renewals.md). Set `SERVICE_AUTOMATION` to the exact checkout channel only after testing the matching provider configuration. Supported values are `preview`, `sandbox` and `live`. Unset or `off` leaves new work with the owner. No historical charges are replayed. Changing the mode pauses processing for other channels.
 3. **Sandbox WHM creates real accounts on the configured server.** Use a dedicated disposable test server, separate reseller account and test token. Never point the sandbox configuration at the production WHM. Verify that the Worker network can reach WHM over HTTPS on port 2087 and that the registrar allows the Worker egress address.
 4. Store provider credentials as Worker secrets, never in browser code, logs or committed configuration. Limit provider privileges to the operations required. Verify against a controlled sandbox before allowing paid production orders. The included tests use mocked provider responses.
@@ -56,16 +56,16 @@ The worker checks the original order, customer binding, domain, active status an
 
 Keep `SERVICE_AUTOMATION` on the same channel as the original automated WHM setup. Live renewal payments require `RENEWALS_ENABLED=true`. Customers explicitly pay each invoice. No recurring card mandate is created.
 
-After capture, the worker checks the original paid order, plan, invoice amount, billing cycle, hostname and paid-through date. A read-only WHM account summary must match the original provider, username, owner, domain, email and active package. Veehoster maintains the subscription date. The worker extends that date by one calendar month or year from the invoice due date, clamping to month end. It preserves the cPanel account and reminder preferences. It never creates another account or removes a suspension. Legacy accounts without a verified setup record, expired invoices, suspended accounts and changed mappings require owner review.
+After capture, the worker checks the original paid order, plan, invoice amount, billing cycle, hostname and paid-through date. A read-only WHM account summary must match the original provider, username, owner, domain, email and active package. Veehoster maintains the subscription date. The worker extends that date by one calendar month or year from the invoice due date, clamping to month end. It preserves the cPanel account and reminder preferences. It never creates another account. For [eligible overdue hosting](Hosting-Access.md), the worker can restore a verified Veehoster billing suspension and start a fresh term. Legacy accounts without a verified setup record, unrelated suspensions and changed mappings require owner review.
 
 ## Monitoring and recovery
 
-Use **CRM → Orders → Setup** to inspect the current state. Webhooks and PayU browser returns only reconcile payment. The scheduled worker handles provider requests after a verified capture. A preview payment can only simulate actions.
+Use **CRM → Orders → Setup** to inspect the current state. Webhooks and PayU browser returns only reconcile payment. The scheduled worker handles provider requests after a verified capture. A preview payment can only simulate actions. Use **Orders → Access** for [hosting suspension and reactivation](Hosting-Access.md).
 
 - **Queued** waits for the next check, domain proof, registration or configuration. Taking over an order with **Start work** or **Put on hold** moves queued work to manual handling.
 - **Checking** validates the prerequisites. **Verifying** means a write may already have happened. Credentials, response bodies and API errors are never copied into client-facing notes.
 - The worker records its submission before calling the provider. After an interrupted write it performs read-only checks. No automatic resubmission occurs, even if the original request might never have reached the provider. Unresolved confirmations go to **Review** after 12 scheduled checks. Verify the provider account or registry and payment before performing any manual action. Never clear submission markers to force a retry.
-- **Completed** records the service date, updates the client portal and completes the corresponding order when all its items are covered. A subsequent payment dispute requires owner reconciliation. There is no automatic suspension, deletion, cancellation or refund.
+- **Completed** records the service date, updates the client portal and completes the corresponding order when all its items are covered. A subsequent payment dispute requires owner reconciliation. Disputes do not trigger automatic suspension, deletion, cancellation or refund.
 
 To pause, set `SERVICE_AUTOMATION=off`. Check in-flight operations directly with providers before changing credentials or restoring a backup. Reconcile pending jobs before re-enabling.
 

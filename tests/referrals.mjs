@@ -1455,3 +1455,244 @@ test('revoking access or pausing the registrar prevents automatic registration',
   const order=(await f.visitor.call('client-dashboard',{ticket:input.ticket})).orders[0]
   assert.equal(order.registrationJob.state,'Review')
 })
+
+async function overdueFixture(t,flags={}){
+  let now=Date.parse('2027-01-21T05:00Z'),challenge
+  t.mock.method(Date,'now',()=>now)
+  const body={...checkoutInput('sandbox'),hostingDomain:'blue-oak.co.in'}
+  const calls=[],account={},hold={},mode={visible:true},due='2027-01-31'
+  const external=async(url,options)=>{
+    const p=Object.fromEntries(new URLSearchParams(options.body))
+    if(url.startsWith('https://dns.google/'))return Response.json({Status:0,Answer:[
+      {name:'_veehoster.blue-oak.co.in.',type:16,data:'"'+challenge+'"'}]})
+    const op=new URL(url).pathname.split('/').pop()
+    calls.push({op,p,url,options})
+    const success=data=>Response.json({metadata:{result:1},data})
+    if(op==='createacct'){
+      Object.assign(account,{user:p.username,domain:p.domain,owner:'reseller',plan:p.plan,suspended:0,email:p.contactemail})
+      return success({})
+    }
+    if(op==='accountsummary'){
+      if(mode.beforeRead){const f=mode.beforeRead;delete mode.beforeRead;await f()}
+      return success({acct:mode.visible?[account]:[]})
+    }
+    if(op==='suspendacct'){
+      if(mode.refuse)return Response.json({metadata:{result:0}})
+      Object.assign(hold,{reason:p.reason,owner:account.owner,user:p.user,unixtime:Math.floor(now/1000),is_locked:0})
+      account.suspended=1
+      if(mode.onSuspend)await mode.onSuspend()
+      if(mode.timeout){mode.visible=false;throw Error('acknowledgement lost')}
+      return success({})
+    }
+    if(op==='listsuspended')return mode.noList?Response.json({metadata:{result:0}}):success({account:account.suspended?[hold]:[]})
+    if(op==='unsuspendacct'){
+      account.suspended=0
+      if(mode.timeout){mode.visible=false;throw Error('acknowledgement lost')}
+      return success({})
+    }
+    throw Error('Unexpected API call')
+  }
+  const f=await gatewayFixture(t,{body,env:{...whmEnv,HOSTING_ACCESS:'sandbox',...flags},external})
+  await f.callback(f.fields)
+  const login=()=>activateShopper(f)
+  await login()
+  const original=async()=>(await f.visitor.call('client-dashboard')).orders.find(o=>o.id===f.order.id)
+  const service=async()=>(await original()).services[0]
+  challenge=(await original()).setup.challenge
+  const tick=()=>worker.scheduled({},f.env)
+  await tick()
+  assert.equal((await original()).setup.state,'Completed')
+  const change={id:f.order.id,revision:0,kind:'hosting',hostname:body.hostingDomain,renewal:due,serviceRevision:1}
+  await f.owner.call('crm-client-service',change)
+  const b=(await service()).bill
+  const pay={id:f.order.id,kind:'hosting',bill:b.id,total:b.total,confirm:true,attempt:0}
+  const start=(attempt=0,status=200)=>f.visitor.call('client-renew',{...pay,attempt},status)
+  const capture=async(invoice,status='success',id='7712',amt=invoice.gateway.fields.amount)=>{
+    f.set({status,unmappedstatus:status==='success'?'captured':'failed',amt,transaction_amount:amt,mihpayid:id})
+    await f.callback(invoice.gateway.fields,{mihpayid:id})
+  }
+  const count=op=>calls.filter(c=>c.op===op).length
+  const travel=async(date='2027-02-07T18:30Z')=>{
+    now=Date.parse(date)
+    await f.owner.call('login',{...f.owner.details,admin:true})
+    await login()
+  }
+  const access=()=>f.env.DB.prepare('SELECT * FROM hosting_access WHERE bill=?').bind(b.id).first()
+  return {f,b,account,hold,mode,calls,count,change,pay,service,tick,start,capture,travel,access,advance:ms=>{now+=ms}}
+}
+
+test('overdue access uses IST grace, checks WHM, restores once after capture and starts a fresh term',async t=>{
+  const x=await overdueFixture(t)
+  assert.equal(x.b.suspendOn,'2027-02-08')
+  await x.travel('2027-02-07T18:29:59Z')
+  await x.tick()
+  assert.equal(x.count('suspendacct'),0)
+  x.advance(1000)
+  await Promise.all([x.tick(),x.tick()])
+  await x.tick()
+  assert.equal(x.count('suspendacct'),1)
+  const call=x.calls.find(c=>c.op==='suspendacct')
+  assert.equal(call.options.method,'POST')
+  assert.equal(call.options.redirect,'error')
+  assert.equal(call.url,'https://panel.example.test:2087/json-api/suspendacct?api.version=1')
+  assert.equal(call.p.user,x.account.user)
+  assert.equal(call.p.reason,x.hold.reason)
+  assert.equal((await x.service()).state,'Suspended')
+  assert.ok(!JSON.stringify(await x.service()).includes(x.hold.reason))
+  await x.f.owner.call('crm-client-service',{...x.change,serviceRevision:2,renewal:'2028-01-31'},409)
+  const failed=await x.start()
+  await x.capture(failed,'failure')
+  await x.tick()
+  assert.equal(x.count('unsuspendacct'),0)
+  const payment=await x.start(1)
+  await x.capture(payment,'success','7713')
+  assert.equal(x.count('unsuspendacct'),0)
+  await Promise.all([x.tick(),x.tick()])
+  await x.capture(payment,'success','7713')
+  await x.tick()
+  assert.equal(x.count('unsuspendacct'),1)
+  assert.deepEqual(x.calls.find(c=>c.op==='unsuspendacct').p,{user:x.account.user})
+  assert.equal(x.count('createacct'),1)
+  assert.equal((await x.access()).state,'Restored')
+  assert.equal((await x.service()).renewal,'2028-02-08')
+  assert.equal((await x.service()).state,'Active')
+})
+
+test('an overdue payment during grace freezes suspension and preserves the original billing cycle',async t=>{
+  const x=await overdueFixture(t)
+  await x.travel('2027-02-07T18:28Z')
+  const invoice=await x.start()
+  x.f.set({status:'pending',unmappedstatus:'pending',mihpayid:'7712'})
+  x.advance(120000)
+  await x.tick()
+  assert.equal(x.count('suspendacct'),0)
+  await x.capture(invoice)
+  await x.tick()
+  assert.equal((await x.service()).renewal,'2028-01-31')
+  assert.equal((await x.access()).state,'Renewed')
+  assert.equal(x.count('unsuspendacct'),0)
+})
+
+test('an ambiguous payment remains under review and cannot release a suspended account',async t=>{
+  const x=await overdueFixture(t)
+  await x.travel()
+  await x.tick()
+  const payment=await x.start()
+  await x.capture(payment,'success','7712','1.00')
+  await x.tick()
+  assert.equal((await x.service()).bill.payment,'Review')
+  assert.equal(x.count('unsuspendacct'),0)
+  assert.equal(x.account.suspended,1)
+})
+
+for(const condition of ['locked','different reason','replaced','owner changed'])test('no reactivation after '+condition,async t=>{
+  const x=await overdueFixture(t)
+  await x.travel()
+  await x.tick()
+  await x.capture(await x.start())
+  if(condition==='locked')x.hold.is_locked=1
+  if(condition==='different reason')x.hold.reason='Security hold'
+  if(condition==='replaced')x.hold.unixtime++
+  if(condition==='owner changed')x.account.owner='other'
+  await x.tick()
+  assert.equal(x.count('unsuspendacct'),0)
+  assert.equal((await x.access()).state,'Review')
+  assert.equal((await x.service()).renewal,x.b.due)
+})
+
+test('unknown WHM outcomes are checked read-only, including across duplicate scheduler calls',async t=>{
+  const x=await overdueFixture(t)
+  await x.travel()
+  x.mode.timeout=true
+  await x.tick()
+  assert.equal((await x.access()).state,'Suspending')
+  await x.start(0,409)
+  x.mode.visible=true
+  x.advance(310000)
+  await Promise.all([x.tick(),x.tick()])
+  assert.equal((await x.access()).state,'Suspended')
+  await x.capture(await x.start())
+  await x.tick()
+  assert.equal((await x.access()).state,'Restoring')
+  assert.equal((await x.service()).renewal,x.b.due)
+  x.advance(310000)
+  x.mode.visible=true
+  await Promise.all([x.tick(),x.tick()])
+  assert.equal((await x.access()).state,'Restored')
+  assert.equal(x.count('suspendacct'),1)
+  assert.equal(x.count('unsuspendacct'),1)
+})
+
+test('checkout racing the suspension preflight wins before the provider write',async t=>{
+  const x=await overdueFixture(t)
+  await x.travel()
+  let payment
+  x.mode.beforeRead=async()=>{payment=await x.start()}
+  await x.tick()
+  assert.equal(x.count('suspendacct'),0)
+  await x.capture(payment)
+  await x.tick()
+  assert.equal((await x.service()).state,'Active')
+  assert.equal((await x.access()).state,'Renewed')
+})
+
+test('an owner can exempt a single bill and a client cannot waive suspension',async t=>{
+  const x=await overdueFixture(t)
+  const data={...x.pay,revision:0}
+  await x.f.visitor.call('crm-client-exempt',data,401)
+  await x.f.owner.call('crm-client-exempt',data)
+  await x.travel()
+  await x.tick()
+  assert.equal((await x.access()).state,'Exempt')
+  assert.equal(x.count('suspendacct'),0)
+})
+
+for(const scenario of ['disabled at issue','invalid grace','restore only','existing hold','wrong plan','missing WHM access','revoked access'])
+  test('no suspension for '+scenario,async t=>{
+    const x=await overdueFixture(t,scenario==='disabled at issue'?{HOSTING_ACCESS:'off'}:
+      scenario==='invalid grace'?{HOSTING_GRACE_DAYS:'-1'}:{})
+    await x.travel()
+    x.f.env.HOSTING_ACCESS='sandbox'
+    if(scenario==='missing WHM access')x.mode.noList=true
+    if(scenario==='existing hold')x.account.suspended=1
+    if(scenario==='wrong plan')x.account.plan='other'
+    if(scenario==='restore only')x.f.env.HOSTING_RESTORE_ONLY='true'
+    if(scenario==='revoked access')await x.f.owner.call('crm-client-access',{id:x.f.order.id,revision:0,confirm:x.f.body.email,revoke:true})
+    await x.tick()
+    assert.equal(x.count('suspendacct'),0)
+    assert.equal(x.count('unsuspendacct'),0)
+  })
+
+test('a reused PayU reference cannot restore hosting or break scheduled processing',async t=>{
+  const x=await overdueFixture(t)
+  await x.travel()
+  await x.tick()
+  await x.capture(await x.start(),'success','7001')
+  await x.tick()
+  assert.equal((await x.service()).bill.payment,'Review')
+  assert.equal(x.count('unsuspendacct'),0)
+})
+test('a late capture during suspension is reconciled after WHM confirmation',async t=>{
+  const x=await overdueFixture(t,{HOSTING_GRACE_DAYS:'0'})
+  assert.equal(x.b.suspendOn,'2027-02-01')
+  await x.travel('2027-01-31T18:29Z')
+  const payment=await x.start()
+  await x.capture(payment,'failure')
+  x.mode.onSuspend=()=>x.capture(payment)
+  x.advance(60000)
+  await x.tick()
+  await x.tick()
+  assert.equal(x.count('suspendacct'),1)
+  assert.equal(x.count('unsuspendacct'),1)
+  assert.equal((await x.access()).state,'Restored')
+})
+test('restore-only mode permits payment recovery for an existing suspension',async t=>{
+  const x=await overdueFixture(t)
+  await x.travel()
+  await x.tick()
+  x.f.env.HOSTING_RESTORE_ONLY='true'
+  await x.capture(await x.start())
+  await x.tick()
+  assert.equal((await x.access()).state,'Restored')
+  assert.equal(x.count('unsuspendacct'),1)
+})

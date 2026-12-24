@@ -1,7 +1,7 @@
 // Isolated browser fixture. Never mix sample customers with the site's API or payment sessions.
 if(new URLSearchParams(location.search).get('demo')==='1' || location.protocol==='file:'){
   demo=true
-  const fixtureKey='vee.dashboard.demo.v37'
+  const fixtureKey='vee.dashboard.demo.v38'
   const example=(ref,ago,total,payment,fulfillment,lines,services)=>{
     const created=Date.now()-ago*86400000, id='O-'+ref
     const paid=payment==='Paid'
@@ -30,6 +30,7 @@ if(new URLSearchParams(location.search).get('demo')==='1' || location.protocol==
     if(s.renewal>dateKey(Date.now()+60*86400000))continue
     s.bill={id:'R-'+o.id.slice(2),issued:Date.now()-oneDayDemo(s.kind==='domain'?24:10),due:s.renewal,
       hostname:s.hostname,term:'1 year',total:s.kind==='domain'?79900:399000,payment:'Due',attempt:0,alerts:[]}
+    if(s.kind==='hosting')Object.assign(s.bill,{access:'Scheduled',suspendOn:dateKey(Date.parse(s.renewal)+oneDayDemo(8))})
   }
   function oneDayDemo(n){return n*86400000}
   const fixture={channel:'preview',limited:false,orders:records}
@@ -79,6 +80,11 @@ if(new URLSearchParams(location.search).get('demo')==='1' || location.protocol==
           bill.alerts.push({channel,state:'Simulated',updated:Date.now()})
       }
     }
+    if(op==='demo-overdue'&&service?.bill?.access==='Scheduled'){
+      service.renewal=dateKey(Date.now()-oneDayDemo(8))
+      service.state='Suspended'
+      Object.assign(service.bill,{access:'Suspended',suspendOn:dateKey(Date.now()),due:service.renewal,latePayment:true})
+    }
     if(op==='client-renew'){
       const bill=service.bill
       let purchase=fixture.orders.find(o=>o.id===bill.id)
@@ -92,14 +98,17 @@ if(new URLSearchParams(location.search).get('demo')==='1' || location.protocol==
       purchase.fulfillment=bill.payment==='Paid'?'Ready':'Awaiting payment'
       if(bill.payment==='Paid'){
         purchase.invoice={number:bill.id,issued:Date.now()}
-        const next=new Date(bill.due)
+        const restoring=bill.access==='Suspended'
+        const next=new Date(restoring?dateKey(Date.now()):bill.due)
+        service.state='Active'
         const month=next.getUTCMonth()
         next.setUTCFullYear(next.getUTCFullYear()+1)
         if(next.getUTCMonth()!==month)next.setUTCDate(0)
         service.renewal=dateKey(next.getTime())
         purchase.fulfillment='Completed'
         purchase.setup={kind:service.kind,extension:true,state:'Completed',host:service.hostname,renewal:service.renewal,
-          note:service.kind==='hosting'?'Simulated PayU capture and WHM account check. Existing subscription extended.':
+          note:restoring?'Simulated PayU capture and WHM reactivation. Existing subscription extended.':
+            service.kind==='hosting'?'Simulated PayU capture and WHM account check. Existing subscription extended.':
             'Simulated PayU capture and ResellerClub expiry confirmation.'}
         delete service.bill
       }

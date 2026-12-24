@@ -33,3 +33,8 @@ RC_LIVE_RENEW = "false"
 # Automatic registration also requires the matching REGISTER flag and verified contacts.
 RC_TEST_AUTO_REGISTER = "false"
 RC_LIVE_AUTO_REGISTER = "false"
+
+# Overdue hosting only. See docs/Hosting-Access.md before enabling provider writes.
+HOSTING_ACCESS = "off"
+HOSTING_GRACE_DAYS = "7"
+HOSTING_RESTORE_ONLY = "false"

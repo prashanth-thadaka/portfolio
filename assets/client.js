@@ -14,7 +14,7 @@
   // Isolated browser fixture. Never mix sample customers with the site's API or payment sessions.
 if(new URLSearchParams(location.search).get('demo')==='1' || location.protocol==='file:'){
   demo=true
-  const fixtureKey='vee.dashboard.demo.v37'
+  const fixtureKey='vee.dashboard.demo.v38'
   const example=(ref,ago,total,payment,fulfillment,lines,services)=>{
     const created=Date.now()-ago*86400000, id='O-'+ref
     const paid=payment==='Paid'
@@ -43,6 +43,7 @@ if(new URLSearchParams(location.search).get('demo')==='1' || location.protocol==
     if(s.renewal>dateKey(Date.now()+60*86400000))continue
     s.bill={id:'R-'+o.id.slice(2),issued:Date.now()-oneDayDemo(s.kind==='domain'?24:10),due:s.renewal,
       hostname:s.hostname,term:'1 year',total:s.kind==='domain'?79900:399000,payment:'Due',attempt:0,alerts:[]}
+    if(s.kind==='hosting')Object.assign(s.bill,{access:'Scheduled',suspendOn:dateKey(Date.parse(s.renewal)+oneDayDemo(8))})
   }
   function oneDayDemo(n){return n*86400000}
   const fixture={channel:'preview',limited:false,orders:records}
@@ -92,6 +93,11 @@ if(new URLSearchParams(location.search).get('demo')==='1' || location.protocol==
           bill.alerts.push({channel,state:'Simulated',updated:Date.now()})
       }
     }
+    if(op==='demo-overdue'&&service?.bill?.access==='Scheduled'){
+      service.renewal=dateKey(Date.now()-oneDayDemo(8))
+      service.state='Suspended'
+      Object.assign(service.bill,{access:'Suspended',suspendOn:dateKey(Date.now()),due:service.renewal,latePayment:true})
+    }
     if(op==='client-renew'){
       const bill=service.bill
       let purchase=fixture.orders.find(o=>o.id===bill.id)
@@ -105,14 +111,17 @@ if(new URLSearchParams(location.search).get('demo')==='1' || location.protocol==
       purchase.fulfillment=bill.payment==='Paid'?'Ready':'Awaiting payment'
       if(bill.payment==='Paid'){
         purchase.invoice={number:bill.id,issued:Date.now()}
-        const next=new Date(bill.due)
+        const restoring=bill.access==='Suspended'
+        const next=new Date(restoring?dateKey(Date.now()):bill.due)
+        service.state='Active'
         const month=next.getUTCMonth()
         next.setUTCFullYear(next.getUTCFullYear()+1)
         if(next.getUTCMonth()!==month)next.setUTCDate(0)
         service.renewal=dateKey(next.getTime())
         purchase.fulfillment='Completed'
         purchase.setup={kind:service.kind,extension:true,state:'Completed',host:service.hostname,renewal:service.renewal,
-          note:service.kind==='hosting'?'Simulated PayU capture and WHM account check. Existing subscription extended.':
+          note:restoring?'Simulated PayU capture and WHM reactivation. Existing subscription extended.':
+            service.kind==='hosting'?'Simulated PayU capture and WHM account check. Existing subscription extended.':
             'Simulated PayU capture and ResellerClub expiry confirmation.'}
         delete service.bill
       }
@@ -191,6 +200,7 @@ if(new URLSearchParams(location.search).get('demo')==='1' || location.protocol==
     const when=days===0?'Due today':days<0?'Past due':days===1?'Tomorrow':days+' days'
     return row(o,s.kind,s.kind==='hosting'?'Server':'Globe',s.hostname||s.label,
       (s.kind==='hosting'?'Hosting':'Domain')+' · '+(tab==='Renewals'&&s.bill?day(s.renewal):s.term),
+      s.kind==='hosting'&&s.bill?.access&&s.state!=='Active'?badge(s.state,s.state==='Restoring'?3:5):
       s.bill&&['Pending','Review','Paid'].includes(s.bill.payment)?badge(s.bill.payment,s.bill.payment==='Paid'?4:3):dated && (soon||days<=0)?badge(when,days<=0?5:3):badge(s.state,s.state==='Active'?4:0),
       s.bill&&tab==='Renewals'?cash(s.bill.total):dated?day(s.renewal):'')
   }
@@ -313,14 +323,23 @@ if(new URLSearchParams(location.search).get('demo')==='1' || location.protocol==
     const b=s.bill
     if(!b)return s.renewal?'<p>Invoices appear up to 60 days before renewal. Contact support if a due invoice is missing.</p>':''
     const expired=b.due<dateKey(Date.now())
-    const pay=['Due','Failed'].includes(b.payment)&&!expired&&b.attempt<4
+    const blocked=['Suspending','Restoring','Review'].includes(b.access)
+    const pay=['Due','Failed'].includes(b.payment)&&(!expired||b.latePayment)&&!blocked&&b.attempt<4
+    const suspended=b.access==='Suspended'
+    const notice=b.access==='Scheduled'&&b.suspendOn&&b.payment!=='Paid'?
+      'Unpaid hosting is scheduled for suspension on '+day(b.suspendOn)+' (IST).':
+      suspended&&b.payment==='Paid'?'Payment confirmed. Reactivation is awaiting verification.':
+      suspended?'Hosting is suspended. After payment, your new term starts when access is restored.':
+      blocked?b.accessNote||'Check the hosting status with support.':''
     const preview=o.channel==='preview'
     return `<div class="salesDetail">${billSummary(o,s)}
+      ${notice?`<p><b>${esc(notice)}</b></p>`:''}
       <p>${b.payment==='Paid'?'Payment confirmed. Your next service date will appear after the extension is verified.':
         b.payment==='Pending'?'Payment pending. Check the status before making another payment.':
         pay?'One-time payment. We verify the service extension separately.':
         'Contact support to review the renewal before paying.'}</p>
       <div class="actions">${button('billDownload','Download invoice','FileDown')}</div>
+      ${demo&&b.access==='Scheduled'&&pay?`<div class="actions">${button('demoOverdue','Simulate overdue suspension','CalendarClock')}</div>`:''}
       ${pay?`<form id="renewPay"><label class="salesCheck"><input type="checkbox" required>${preview?'Simulate a one-time PayU payment':'Approve a one-time payment'} of ${cash(b.total)}</label>
         <button class="btn primary">${ico('Wallet')} ${preview?'Try PayU checkout':o.channel==='sandbox'?'PayU sandbox':'Pay with PayU'}</button></form>`:''}
       ${b.payment==='Pending'?`<div class="actions">${preview?button('Paid','Simulate success','Check','btn primary')+button('Failed','Simulate failure','X'):button('billVerify','Check payment','RefreshCw')}</div>`:''}
@@ -334,7 +353,7 @@ if(new URLSearchParams(location.search).get('demo')==='1' || location.protocol==
       WhatsApp ${s.phoneHint?'· ending in '+esc(s.phoneHint):'· contact support to verify your mobile number'}</label>`
   }
   async function renew(o,s,outcome){
-    const b=s.bill
+    const b=s.bill,restoring=b.access==='Suspended'
     const result=await api('client-renew',{id:o.id,kind:s.kind,bill:b.id,total:b.total,attempt:b.attempt,confirm:true,outcome})
     if(result.gateway){
       const target={sandbox:'https://test.payu.in/_payment',live:'https://secure.payu.in/_payment'}[account.channel]
@@ -352,7 +371,7 @@ if(new URLSearchParams(location.search).get('demo')==='1' || location.protocol==
       document.body.append(form)
       form.submit()
       form.remove()
-    }else await refresh('',o.id,s.kind,demo&&result.payment==='Paid'?'Paid · Payment confirmed. '+(s.kind==='domain'?'Domain renewed for one year.':'Hosting renewed for one year.'):'Preview payment · '+result.payment)
+    }else await refresh('',o.id,s.kind,demo&&result.payment==='Paid'?'Paid · Payment confirmed. '+(s.kind==='domain'?'Domain renewed for one year.':restoring?'Hosting reactivated for one year.':'Hosting renewed for one year.'):'Preview payment · '+result.payment)
   }
   function serviceView(o,s){
     const due=s.renewal&&s.renewal<dateKey(Date.now())
@@ -361,10 +380,10 @@ if(new URLSearchParams(location.search).get('demo')==='1' || location.protocol==
     const setup=s.kind==='hosting'?{setup:o.setup&&{...o.setup,renewal:extension?'':s.renewal}}:
       {registrationJob:o.registrationJob}
     const requests=o.requests.filter(r=>r.kind===s.kind)
-    const actions=s.actions.filter(a=>!(s.bill&&a.startsWith('Renew')&&!due)&&!requests.some(r=>r.action===a&&r.state==='Open'))
+    const actions=s.actions.filter(a=>!(s.bill&&a.startsWith('Renew')&&(!due||s.bill.latePayment))&&!requests.some(r=>r.action===a&&r.state==='Open'))
     const access=s.kind==='hosting'?(account.panel&&s.state==='Active'&&!due?
       `<a class="link" href="${esc(account.panel)}" target="_blank" rel="noopener noreferrer">Open cPanel ${ico('ArrowUpRight')}</a>`:links[2]):''
-    return `<h3>${esc(s.label)}</h3><p>${esc(s.kind==='hosting'&&s.hostname?s.hostname+' · ':'')}${esc(s.term)} · ${esc(due?'Renewal overdue':s.state)}</p>
+    return `<h3>${esc(s.label)}</h3><p>${esc(s.kind==='hosting'&&s.hostname?s.hostname+' · ':'')}${esc(s.term)} · ${esc(due&&s.state==='Active'?'Renewal overdue':s.state)}</p>
       <p>${s.renewal?'Renewal date · '+day(s.renewal):'Renewal date awaiting confirmation'}</p>
       <div class="actions">${button('order','View order','ShoppingBag')}${access}</div>
       ${account.limited?'<p>Sign in to manage this service.</p>':o.payment!=='Paid'?'<p>Service controls become available after payment.</p>':`
@@ -397,7 +416,11 @@ if(new URLSearchParams(location.search).get('demo')==='1' || location.protocol==
     dialog.scrollTop=0
     dialog.querySelectorAll('[data-do]').forEach(b=>b.onclick=()=>{
       const action=b.dataset.do
-      if(action==='demoHost'&&demo)run(async()=>{
+      if(action==='demoOverdue'&&demo)run(async()=>{
+        await api('demo-overdue',{id:o.id,kind:s.kind})
+        await refresh('',o.id,s.kind,'Grace period ended. Sample hosting suspended.')
+      })
+      else if(action==='demoHost'&&demo)run(async()=>{
         await api('demo-host',{id:o.id})
         await refresh('',o.id,'order','Payment confirmed. Your sample cPanel account is ready.')
       })

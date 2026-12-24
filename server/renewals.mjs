@@ -28,10 +28,12 @@ async function issueRenewals(env,q,now,email=''){
     }
     const total=Math.round(amount*100)
     if(!Number.isSafeInteger(total)||total<1)continue
-    await q(`INSERT OR IGNORE INTO renewal_bills(id,lead,kind,due,hostname,term,total,issued)
+    const bill='R-'+key(6).toUpperCase()
+    await env.DB.batch([q(`INSERT INTO renewal_bills(id,lead,kind,due,hostname,term,total,issued)
       SELECT ?,lead,kind,renewal,hostname,?,?,? FROM client_services
-      WHERE lead=? AND kind=? AND revision=? AND renewal=?`,
-      'R-'+key(6).toUpperCase(),term,total,now,s.lead,s.kind,s.revision,s.renewal).run()
+      WHERE lead=? AND kind=? AND revision=? AND renewal=? ON CONFLICT(lead,kind,due) DO NOTHING`,
+      bill,term,total,now,s.lead,s.kind,s.revision,s.renewal),
+      ...accessPolicy(env,q,channel,bill,now)])
   }
 }
 
@@ -43,8 +45,10 @@ async function payRenewal(request,env,q,now,data,order,service){
   if(!config||config.channel!==order.channel||config.channel==='live'&&env.RENEWALS_ENABLED!=='true')
     return fail('Renewal checkout is unavailable. Contact support.',503)
   if(!b || data.bill!==b.id || data.total!==b.total || data.confirm!==true ||
-      b.due<renewalDay(now) || !service.eligible || service.hostname!==b.hostname)
+      (b.due<renewalDay(now)&&!b.latePayment) || !service.eligible || service.hostname!==b.hostname)
     return fail('Refresh the dashboard and review the current invoice.',409)
+  if(b.access&&!['Scheduled','Suspended','Exempt'].includes(b.access))
+    return fail('Refresh the hosting status or contact support before paying.',409)
   if(!await intakeLimit(request,q,now,'renewal-pay',10))return fail('Please try again later.',429)
   const id=b.id, txn=txnId()
   const current=await lastOrder(q,id)
@@ -60,8 +64,8 @@ async function payRenewal(request,env,q,now,data,order,service){
       q(`INSERT OR IGNORE INTO payment_attempts(txn,lead,attempt,created)
         SELECT ?,id,?,? FROM shop_orders WHERE id=? AND payment='Failed'
         AND (SELECT MAX(attempt) FROM payment_attempts WHERE lead=?)=?
-        AND EXISTS(SELECT 1 FROM client_services WHERE lead=? AND kind=? AND renewal=? AND hostname=?)`,
-        txn,current.attempt+1,now,id,id,current.attempt,order.id,service.kind,b.due,b.hostname),
+        AND EXISTS(SELECT 1 FROM client_services WHERE lead=? AND kind=? AND renewal=? AND hostname=?) AND ${canStartRenewal}`,
+        txn,current.attempt+1,now,id,id,current.attempt,order.id,service.kind,b.due,b.hostname,b.id),
       q(`UPDATE shop_orders SET payment='Pending',updated=? WHERE id=? AND payment='Failed'
         AND EXISTS(SELECT 1 FROM payment_attempts WHERE txn=?)`,now,id,txn)
     ])
@@ -74,9 +78,9 @@ async function payRenewal(request,env,q,now,data,order,service){
       await env.DB.batch([
         q(`INSERT INTO inquiries(id,name,email,service,priority,brief,consent_at,mode)
            SELECT ?,i.name,i.email,?,'Normal',?,?,i.mode ${renewalWindow}
-           WHERE o.id=? AND o.payment='Paid' AND s.kind=? AND s.renewal=? AND s.hostname=?`,
+           WHERE o.id=? AND o.payment='Paid' AND s.kind=? AND s.renewal=? AND s.hostname=? AND ${canStartRenewal}`,
           id,service.kind==='hosting'?'host':'domains',id+' · '+line+' · '+order.id+' · Due '+b.due,now,
-          order.id,service.kind,b.due,b.hostname),
+          order.id,service.kind,b.due,b.hostname,b.id),
         q(`INSERT INTO shop_orders(id,ticket_hash,fingerprint,channel,phone,cart,total,updated)
            SELECT ?,?,?,channel,phone,?,?,? FROM shop_orders WHERE id=?`,
           id,await digest(key()),await digest(snapshot),snapshot,b.total,now,order.id),
