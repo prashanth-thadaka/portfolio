@@ -278,7 +278,13 @@
   // Date fields are calendar days in India. Money is stored and summed in paise.
 const salesStages = ['New','Contacted','Qualified','Proposal','Won','Lost']
 const salesPriorities = ['High','Normal','Exploring']
-const salesSources = ['Toolkit','Referral','Manual']
+const salesSources = ['Toolkit','Referral','Manual','Cart','Planner','Pricing','Website','Contact']
+// The additional website channels share the existing inquiries foreign key.
+function salesKeys(row) {
+  if (row.source === 'Manual') return [null,null,row.id]
+  if (row.source === 'Referral') return [null,row.id,null]
+  return [row.id,null,null]
+}
 const salesReasons = ['Budget','Timing','No response','Chose another provider','Not a fit','Other']
 const salesDay = (ms=Date.now()) => new Date(ms+19800000).toISOString().slice(0,10)
 const salesOpen = r => !['Won','Lost'].includes(r.stage)
@@ -406,7 +412,7 @@ function salesDesk(snapshot, request, current) {
           ${stageBars(list)}</section>
       </div>
       <section class="salesBox"><div class="salesLine"><h2>Latest leads</h2>${jump('Pipeline','All leads')}</div>
-        ${list.slice(0,5).map(r=>leadRow(r)).join('')||blank('Add a lead or receive your first enquiry from the Website Toolkit.')}</section>`
+        ${list.slice(0,5).map(r=>leadRow(r)).join('')||blank('Add a lead or receive your first website enquiry.')}</section>`
   }
   function pipeline(list) {
     const options=['All stages',...salesStages]
@@ -689,7 +695,7 @@ function salesDesk(snapshot, request, current) {
       <div class="fields" id="salesFilters">
         <label>Find a lead<input type="search" name="query" placeholder="Name, email or lead ID" value="${esc(filters.query)}"></label>
         ${pick('Source','source',salesSources,filters.source,'All sources')}
-        ${pick('Service','service',services,filters.service,'All services')}
+        ${pick('Service','service',[...new Set([...services,...rows.map(r=>r.service)])],filters.service,'All services')}
         <label>Created<select data-enhance name="days">${[0,7,30,90].map(n=>`<option value="${n}" ${filters.days===n?'selected':''}>${n?'Last '+n+' days':'All time'}</option>`).join('')}</select></label>
         <button id="salesClear" class="link">Clear</button>
       </div>
@@ -772,7 +778,7 @@ function salesDesk(snapshot, request, current) {
       ${r.source==='Manual'?'<button type="button" id="salesEdit" class="link">Edit contact &amp; brief</button>':''}
       <div><button class="link" type="button" id="openMessages">${ico('MessageCircle')} Messages &amp; schedules</button></div>
       ${messages.entries.some(m=>m.lead===r.id&&pendingMessage(m))?'<small class="late">Saving lead changes will cancel the pending follow-up for review.</small>':''}
-      <details><summary>Project brief · ${esc(r.original)}</summary><p>${esc(r.brief)}</p></details>
+      <details><summary>Project brief · ${esc(r.original)}</summary><p class="requestBrief">${esc(r.brief)}</p></details>
       ${r.source==='Referral'?'<small>CRM updates are private. Manage partner quotes and payments in Referral review.</small>':''}</div>
       <div class="fields">
         ${pick('Sales stage','stage',salesStages,r.stage)}

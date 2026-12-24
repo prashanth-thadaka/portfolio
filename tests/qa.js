@@ -575,8 +575,83 @@ async function kitJourneys() {
     log.innerText += w+' hub journey passed\n'
   }
 }
+// Use only on an isolated QA origin. Never create a request or contact a provider.
+async function cartJourneys(){
+  const key='vee.cart.v31',backup='vee.saved.v31'
+  if(localStorage.getItem(backup)||sessionStorage.getItem(key)||sessionStorage.getItem('veehoster.shortlist.v1'))
+    throw Error('Open the cart check in a clean test session.')
+  try {
+    for(const width of [320,375,768,1080,1440]){
+      frame.width=width
+      const open=async path=>{
+        await new Promise(resolve=>{frame.onload=resolve;frame.src=path})
+        await frame.contentDocument.fonts.ready
+      }
+      const get=s=>frame.contentDocument.querySelector(s)
+      const hit=s=>get(s).click()
+      const change=(s,value,type='change')=>{
+        get(s).value=value
+        get(s).dispatchEvent(new frame.contentWindow.Event(type,{bubbles:true}))
+      }
+      const assert=(ok,label)=>{if(!ok)throw Error(width+' '+label)}
+      const fits=()=>assert(get('#panel').scrollWidth<=get('#panel').clientWidth+1,'dialog width')
+      await open('website-planner/')
+      hit('[data-wp-view]:not([hidden]) [data-wp-step="1"]')
+      for(const s of ['#wpHost','#wpDomain']){
+        get(s).selectedIndex=1
+        change(s,get(s).value)
+      }
+      hit('#wpExtra')
+      hit('[data-wp-view]:not([hidden]) [data-wp-step="2"]')
+      hit('#wpCart')
+      fits()
+      assert(get('#cartBill').textContent.includes('25,978'),'planner price')
+      assert(get('#cartContext p').textContent.includes('Admissions portal'),'missing planner extras')
+      change('#shortlistName','sample-school.in','input')
+      hit('[data-cycle="monthly"]')
+      change('#promoInput','NOPE')
+      hit('#applyPromo')
+      assert(get('#promoError').textContent,'bad promotion')
+      change('#promoInput','PREVIEW10')
+      hit('#applyPromo')
+      assert(get('#cartBill').textContent.includes('2,428.20'),'discount')
+      hit('#cartKeep')
+      assert(!/school|Admissions|PREVIEW10/i.test(localStorage.getItem(backup)),'saved private data')
+      await open('pricing/')
+      hit('[data-cart]')
+      assert(get('#shortlistName').value==='sample-school.in','domain handoff')
+      hit('#requestList')
+      assert(get('#compose textarea').value.includes('Admissions portal'),'requirements lost')
+      change('#compose [name=person]','Sample contact','input')
+      change('#compose [name=reply]','qa@example.test','input')
+      hit('#compose [type=submit]')
+      fits()
+      assert(!get('#summary').hidden && get('#requestOrder').textContent.includes('2,428.20'),'review')
+      assert(!get('#requestConsent').checked && get('#sendDirect').disabled,'no automatic consent')
+      assert(!sessionStorage.getItem(key).includes('qa@example.test'),'stored contact')
+      hit('#edit')
+      hit('#editBasket')
+      hit('#close')
+      sessionStorage.removeItem(key)
+      await open('pricing/')
+      hit('[data-cart]')
+      assert(!get('#shortlistName').value&&get('#cartBill').textContent.includes('2,698'),'resume')
+      hit('#cartForget')
+      hit('#close')
+      hit('.tier.chosen [data-cart-plan]')
+      assert(get('#basketItems').children.length===2 && get('#basketItems').textContent.includes('Grow'),'replace')
+      hit('#basketItems .danger')
+      hit('#basketItems .danger')
+      assert(get('#requestList').hidden&&!sessionStorage.getItem(key),'empty')
+      log.innerText+=width+' cart journey passed\n'
+    }
+  } finally {
+    localStorage.removeItem(backup)
+    sessionStorage.removeItem(key)
+  }
+}
 const review = new URLSearchParams(location.search)
 if (paths.includes(review.get('page'))) {
   frame.width = Math.max(320, Math.min(1920, Number(review.get('w')) || 390))
   frame.src = review.get('page')
-} else (review.has("hub") ? kitJourneys() : review.has("industry") ? industryJourneys() : run()).catch((e) => (log.innerText += e.message + e.stack))
+} else (review.has("cart") ? cartJourneys() : review.has("hub") ? kitJourneys() : review.has("industry") ? industryJourneys() : run()).catch((e) => (log.innerText += e.message + e.stack))

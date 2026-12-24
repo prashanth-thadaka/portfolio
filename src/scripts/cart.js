@@ -1,0 +1,260 @@
+// The active tab holds the project. An explicit seven-day save keeps catalogue IDs only.
+const basket=$('#basketView'), domainField=$('#shortlistName'), domainChoice=$('#basketDomain select')
+const cartKey='vee.cart.v31', resumeKey='vee.saved.v31', legacyKey='veehoster.shortlist.v1'
+const labelFor=key=>data.services[key] || key
+const formatINR=cartINR
+const emptyCart=()=>({items:[],term:'annual',code:'',domain:'',choice:2,planner:'',toolkit:'',guide:''})
+const itemService=item=>data.cart.plans[item.key]?.service || item.key
+const costOf=order=>cartEstimate(data.cart,order,data.preview)
+const cartSelection=()=>({items:cart.items,term:cart.term,code:cart.code})
+let cart=emptyCart(), activeCart=null, memoryOnly=false, hasBackup=false, resumed=false
+function readCart(){
+  try {
+    const session=JSON.parse(sessionStorage.getItem(cartKey)||'null')
+    const backup=JSON.parse(localStorage.getItem(resumeKey)||'null')
+    hasBackup=!!(backup && backup.until>Date.now() && costOf(backup))
+    if(backup&&!hasBackup)localStorage.removeItem(resumeKey)
+    const old=JSON.parse(sessionStorage.getItem(legacyKey)||'[]')
+    const ids=Array.isArray(old)?[...new Set(old.filter(k=>typeof k==='string'&&Object.hasOwn(data.services,k)))]:[]
+    const value=session || (ids.length ? {...emptyCart(),items:ids.map(key=>({key}))} : hasBackup ? backup : null)
+    if(!value)return
+    if(!costOf(value)){
+      if(!costOf({...value,code:''}))return
+      value.code=''
+    }
+    cart=emptyCart()
+    cart.items=value.items.map(({key,tier})=>tier===undefined?{key}:{key,tier})
+    cart.term=value.term
+    resumed=value===backup
+    if(!resumed){
+      cart.plannerHost=value.plannerHost===true
+      cart.code=value.code
+      if([0,1,2].includes(value.choice))cart.choice=value.choice
+      for(const field of ['domain','planner','toolkit','guide','guideService','toolkitService']){
+        if(typeof value[field]==='string')cart[field]=value[field].slice(0,900)
+      }
+    }
+    if(ids.length || resumed)saveCart()
+  }catch{memoryOnly=true}
+}
+function saveCart(){
+  try{
+    if(cart.items.length)sessionStorage.setItem(cartKey,JSON.stringify(cart))
+    else sessionStorage.removeItem(cartKey)
+    sessionStorage.removeItem(legacyKey)
+  }catch{memoryOnly=true}
+  syncCart()
+}
+function syncCart(){
+  const badge=$('.basket span')
+  if(!badge)return
+  badge.hidden=!cart.items.length
+  badge.textContent=cart.items.length
+  badge.parentElement.setAttribute('aria-label','Open cart, '+cart.items.length+' selected')
+  all('[data-add]').forEach(b=>{
+    const has=cart.items.some(item=>itemService(item)===b.dataset.add)
+    b.classList.toggle('saved',has)
+    $('span',b).textContent=has?'View in cart':'Add to cart'
+  })
+}
+function putItem(item){
+  const service=itemService(item)
+  const index=cart.items.findIndex(i=>itemService(i)===service)
+  if(service==='host')cart.plannerHost=false
+  if(cart.guideService===service){cart.guide='';cart.guideService=''}
+  if(index<0)cart.items.push(item)
+  else cart.items[index]=item
+  if(!costOf(cart))cart.code=''
+  return index>=0
+}
+function addProject(items,term,project={}){
+  const changed=cart.items.length && term && cart.term!==term
+  let replaced=false
+  for(const item of items)if(putItem(item))replaced=true
+  cart.term=term||cart.term
+  Object.assign(cart,project)
+  resumed=false
+  saveCart()
+  showList()
+  $('#basketInfo').textContent=(replaced?'Updated your selection. ':'Added to your cart. ')+(changed?'All packages now use '+term+' billing.':'')
+}
+function resetProject(){
+  cart=emptyCart()
+  resumed=false
+  saveCart()
+  forgetBackup()
+}
+function forgetBackup(){
+  try{localStorage.removeItem(resumeKey);hasBackup=false}catch{memoryOnly=true}
+  $('#cartForget').hidden=!hasBackup
+}
+function row(label,price){
+  const line=document.createElement('div')
+  const amount=document.createElement('strong')
+  amount.textContent=price
+  line.append(label,amount)
+  return line
+}
+function renderCart(){
+  const estimate=costOf(cart)
+  const filled=!!estimate, priced=!!estimate?.subtotal
+  $('#cartIntro').textContent=filled?'Review your project. No payment is required.':'Start with a plan or add a service. You can ask for advice before choosing a package.'
+  $('#cartBilling').hidden=!priced
+  all('[data-cycle]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cycle===cart.term))
+  const list=$('#basketItems')
+  list.hidden=!filled
+  list.replaceChildren()
+  for(const [index,line] of (estimate?.lines||[]).entries()){
+    const li=document.createElement('li'), remove=document.createElement('button')
+    remove.className='danger'
+    remove.setAttribute('aria-label','Remove '+line.label)
+    remove.append($('#removeIcon').content.cloneNode(true))
+    remove.onclick=()=>{
+      cart.items.splice(index,1)
+      if(line.service==='web'){cart.planner='';cart.plannerHost=false}
+      if(line.service===cart.toolkitService)cart.toolkit=''
+      if(line.service===cart.guideService)cart.guide=''
+      if(!cart.items.some(i=>['web','host','domains'].includes(itemService(i)))){cart.domain='';cart.choice=2}
+      if(!costOf(cart))cart.code=''
+      if(!cart.items.length)resetProject()
+      else saveCart()
+      renderCart()
+      $('#basketInfo').textContent=line.label+' removed.'
+      ;(all('button',list)[index]||$('summary',$('#cartAdd'))).focus()
+    }
+    li.append(row(line.label,line.price===null?'Confirm price':formatINR(line.price)),remove)
+    list.append(li)
+  }
+  const domain=cart.items.some(i=>['web','host','domains'].includes(itemService(i)))
+  $('#basketDomain').hidden=!domain
+  domainChoice.selectedIndex=cart.choice
+  selects.get(domainChoice)?.()
+  domainField.value=cart.domain
+  reflectDomain()
+  $('#cartKeep').textContent=hasBackup?'Update saved cart':'Save for 7 days'
+  const notes=[cart.planner,cart.guide,cart.toolkit].filter(Boolean).join('\n')
+  $('#cartContext').hidden=!notes
+  $('#cartContext p').textContent=notes
+  const bill=$('#cartBill')
+  bill.hidden=!priced
+  bill.replaceChildren()
+  if(priced){
+    bill.append(row('Package subtotal',formatINR(estimate.subtotal)))
+    if(estimate.discount)bill.append(row('First invoice discount','−'+formatINR(estimate.discount)))
+    bill.append(row('First '+(cart.term==='monthly'?'month':'year')+' · Example',formatINR(estimate.first)))
+    if(cart.term==='monthly')bill.append(row('Estimated first year',formatINR(estimate.year)))
+    if(estimate.saving)bill.append(row('Annual saving vs monthly',formatINR(estimate.saving)))
+    bill.append(row('Next '+(cart.term==='monthly'?'month':'year')+' at current rates',formatINR(estimate.subtotal)))
+  }
+  if($('#cartPromo')){
+    $('#cartPromo').hidden=!priced
+    $('#promoInput').value=cart.code
+    $('#promoError').textContent=''
+    $('#applyPromo').textContent=cart.code?'Remove code':'Apply code'
+  }
+  $('#cartTerms').textContent=filled?'Domain fees, setup, taxes and unpriced services are separate. We’ll confirm renewal rates. No purchase or payment here.':''
+  $('#cartNext').hidden=$('#requestList').hidden=$('#cartKeep').hidden=!filled
+  $('#cartForget').hidden=!hasBackup
+  $('#cartAdd').open=!filled
+  $('#basketInfo').textContent=memoryOnly?'Storage unavailable. Keep this page open.':resumed?'Restored saved selections. Add your project details before requesting a review.':'This tab keeps your selections. A seven-day save keeps only services, plans and billing on this device.'
+}
+function showList(){
+  renderCart()
+  view(basket,'Your cart')
+}
+function reflectDomain(){
+  domainField.closest('label').hidden=cart.choice===2
+  $('#domainCaption').textContent=cart.choice===0?'Existing domain':'Preferred name'
+  domainField.removeAttribute('aria-invalid')
+  $('#domainFeedback').textContent=''
+}
+domainChoice.addEventListener('change',()=>{
+  cart.choice=domainChoice.selectedIndex
+  if(cart.choice===2)cart.domain=domainField.value=''
+  reflectDomain()
+  saveCart()
+})
+domainField.oninput=()=>{
+  cart.domain=domainField.value.trim()
+  reflectDomain()
+  saveCart()
+}
+click('[data-cart]',showList)
+click('#basketView a',close)
+click('[data-add]',b=>{
+  const key=b.dataset.add
+  if(!Object.hasOwn(data.services,key))return
+  if(cart.items.some(item=>itemService(item)===key))return showList()
+  addProject([{key}])
+})
+click('#cartApply',()=>{
+  const [key,tier]=optionsList.value.split(':')
+  addProject([tier===undefined?{key}:{key,tier:+tier}])
+})
+click('[data-cycle]',b=>{
+  cart.term=b.dataset.cycle
+  saveCart()
+  renderCart()
+})
+click('#applyPromo',()=>{
+  const code=cart.code?'':$('#promoInput').value.trim().toUpperCase()
+  if((!cart.code&&!code)||!costOf({...cart,code})){
+    $('#promoError').textContent='Unknown code. Try PREVIEW10.'
+    return
+  }
+  cart.code=code
+  saveCart()
+  renderCart()
+})
+click('#cartKeep',()=>{
+  try{
+    const items=cart.items.map(({key,tier})=>({key,tier}))
+    localStorage.setItem(resumeKey,JSON.stringify({items,term:cart.term,code:'',until:Date.now()+604800000}))
+    hasBackup=true
+    $('#cartKeep').textContent='Update saved cart'
+    $('#cartForget').hidden=false
+    $('#basketInfo').textContent='Saved for seven days on this device. Save again after any changes. Domain names, notes and codes are excluded.'
+  }catch{$('#basketInfo').textContent='This browser did not allow a saved cart.'}
+})
+click('#cartForget',()=>{
+  forgetBackup()
+  $('#cartKeep').textContent='Save for 7 days'
+  $('#basketInfo').textContent=hasBackup?'Could not remove saved selections.':'Removed the saved copy. Your open cart is unchanged.'
+})
+click('#requestList',()=>{
+  const result=costOf(cart)
+  if(!result)return
+  let domain=''
+  if(!$('#basketDomain').hidden){
+    domain='Domain · '+domainChoice.value
+    if(cart.choice!==2 && cart.domain){
+      const parsed=parseDomain(cart.domain,cart.choice===1?'.com':'')
+      if(!parsed.valid){
+        domainField.setAttribute('aria-invalid','true')
+        $('#domainFeedback').textContent=parsed.error
+        return domainField.focus()
+      }
+      domain+=' · '+parsed.name
+    }
+  }
+  const brief=[domain,cart.planner,cart.guide,cart.toolkit].filter(Boolean).join('\n')
+  prepare(result.lines[0].service,brief)
+  form.elements.service.closest('.picker').hidden=true
+  form.elements.details.maxLength=1750
+  activeCart={cart:cartSelection(),summary:result.summary}
+  activeCart.cart.items=cart.items.map(item=>({...item}))
+  $('#orderReview strong').textContent=result.lines.map(l=>l.label).join(' + ')+(result.subtotal?' · '+formatINR(result.first)+' first invoice':' · Confirm price')
+  $('#orderReview').hidden=false
+  title.textContent='Guest enquiry'
+})
+click('#editBasket',showList)
+readCart()
+syncCart()
+window.addEventListener('pageshow',e=>{
+  if(e.persisted && !memoryOnly){
+    cart=emptyCart()
+    readCart()
+    syncCart()
+    if(panel.open)close()
+  }
+})

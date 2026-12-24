@@ -68,6 +68,8 @@ export async function handle(request, env) {
     q = (sql, ...args) => db.prepare(sql).bind(...args),
     now = Date.now()
   if (op === 'intake') return reply({mode:await intakeMode(env,q)})
+  if (op === 'request-status') return requestStatus(request,env,q,now,data)
+  if (op === 'enquire') return captureInquiry(request,env,q,now,data,true)
   if (op === 'inquiry') return captureInquiry(request,env,q,now,data)
   const token = await digest(
     request.headers.get('cookie')?.match(/(?:^|;\s*)vhPartner=([a-f0-9]{64})\b/)?.[1] || '',

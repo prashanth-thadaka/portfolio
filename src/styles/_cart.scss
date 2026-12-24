@@ -1,0 +1,54 @@
+// Use the existing dialog, control, typography and colour tokens.
+#basketView, #directReview, #requestTrack, #requestReceipt, #orderReview {
+  overflow-wrap: anywhere;
+}
+#basketView {
+  #cartBilling {margin-top:var(--s4);display:inline-flex}
+  #basketItems li > div, #cartBill > div {
+    display:flex; flex:1; flex-wrap:wrap; justify-content:space-between;
+    gap:var(--s1) var(--s3); align-items:baseline;
+    strong {font-variant-numeric:tabular-nums}
+  }
+  .danger {flex:none}
+  #cartSetup {display:grid;gap:var(--s4)}
+  details {
+    padding:var(--s3) var(--s4);border:1px solid var(--border);border-radius:var(--control);
+    summary {color:var(--blue-text);font-weight:600;cursor:pointer}
+    .fields {margin:var(--s3) 0;align-items:end}
+  }
+  small {display:block;color:var(--muted)}
+  .cartLinks {border-top:1px solid var(--border);margin-top:var(--s4);padding:var(--s3) 0}
+  #cartBill {display:grid;gap:var(--s2)}
+  #basketDomain small {margin-top:var(--s2)}
+  #basketInfo {margin-top:var(--s3)}
+}
+.cartPanel {
+  padding:var(--s4);background:var(--pale);border-radius:var(--control);color:var(--navy);
+  overflow-wrap:anywhere;
+}
+.requestBrief {white-space:pre-line;overflow-wrap:anywhere}
+#orderReview {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--s2)}
+#directReview,#requestOrder {margin-block:var(--s4)}
+#directReview {border-block:1px solid var(--border);padding-block:var(--s4)}
+.requestPermission {display:flex;gap:var(--s3);align-items:baseline;margin-block:var(--s3);cursor:pointer}
+.requestPermission input {flex:none;width:1em;height:1em;accent-color:var(--blue)}
+#requestNotice:not(:empty),#trackResult:not(:empty),#receiptNote {margin-top:var(--s3)}
+#requestNotice {color:var(--error)}
+#lookupForm .fields {margin-block:var(--s4)}
+.tier .cartPlan {display:flex;margin:var(--s2) auto 0;min-height:44px}
+#websitePlanner .wpFoot {flex-wrap:wrap}
+@media (max-width: 540px) {
+  #basketView #basketItems li > div {flex-direction:column}
+  #basketView .cartLinks {align-items:flex-start;flex-direction:column}
+  #basketView .link,#directReview .btn {min-height:44px}
+}
+#cartNext {
+  position:sticky;bottom:0;z-index:2;background:white;
+  padding-block:var(--s3);
+  .btn {width:100%}
+}
+#basketView details summary {display:flex;gap:var(--s2);align-items:center;list-style:none}
+#basketView details summary::after {content:'';width:8px;height:8px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin-left:auto;flex:none}
+#basketView details[open] summary::after {transform:rotate(225deg)}
+#basketView #cartBill > div:nth-last-child(3) {color:var(--blue-text)}
+#panel:has(#basketView:not([hidden])) {scroll-padding-bottom:84px}

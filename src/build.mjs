@@ -1,3 +1,4 @@
+import { cartCatalog } from './components/cart.mjs'
 import { hub } from './pages/hub.mjs'
 import { industryPages } from './pages/industry-sites.mjs'
 import { sectorsByPage } from './components/industry-content.mjs'
@@ -77,7 +78,7 @@ fs.cpSync('src/licenses',output+'/licenses',{recursive:true})
 for(const k of keys)write(target(k)+(web&&k!=='lost'?'index.html':''),sources[k])
 write('assets/site.css',css)
 const servicesMap=Object.fromEntries([...groups.Hosting,...groups.Services,'domains'].map(k=>[k,routes[k][1]]))
-const config={mail:brand.mail,wa:brand.whatsapp,services:servicesMap,advisor:solo?undefined:advisor}
+const config={cart:cartCatalog,preview:review,mail:brand.mail,wa:brand.whatsapp,services:servicesMap,advisor:solo?undefined:advisor}
 const app=read('src/scripts/app.js').replace('/*READERS*/',()=>read('src/scripts/readers.js')) .replace('/*STUDIO*/',()=>read('src/scripts/studio.js')).replace('/*DATA*/',JSON.stringify(config))
   .replace('/*NAVIGATION*/',()=>read('src/scripts/navigation.js'))
   .replace('/*DOMAIN_NAME*/',()=>read('src/scripts/domain-name.mjs').replace('export function','function'))
@@ -86,7 +87,7 @@ const app=read('src/scripts/app.js').replace('/*READERS*/',()=>read('src/scripts
   .replace('/*PICKERS*/',()=>read('src/scripts/dropdowns.js'))
   .replace('/*EXPERIENCES*/',()=>read('src/scripts/experiences.js'))
   .replace('/*PRICING*/',()=>read('src/scripts/pricing.js'))
-  .replace('/*JOURNEYS*/',()=>read('src/scripts/journeys.js'))
+  .replace('/*JOURNEYS*/',()=>read('src/scripts/cart-model.mjs').replace(/^export /gm,'')+'\n'+read('src/scripts/journeys.js')+'\n'+read('src/scripts/cart.js')+'\n'+read('src/scripts/enquiry.js'))
   .replace('/*HUB*/',()=>solo?'':read('src/scripts/hub-model.mjs').replace(/^export /gm,'')+'\n'+read('src/scripts/hub.js'))
   .replace('/*INDUSTRY_SITES*/',()=>solo?'':read('src/scripts/industry-sites.js'))
   .replace('/*WEBSITE_PLANNER*/',()=>solo?'':read('src/scripts/planner-model.mjs').replace('export function','function')+'\n'+read('src/scripts/website-planner.js'))

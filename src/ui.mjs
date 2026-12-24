@@ -1,3 +1,4 @@
+import {cartView,requestViews,directView} from './components/cart-view.mjs'
 import {navigation} from './components/navigation.mjs'
 import {heroArt} from './components/hero-art.mjs'
 import {drawing} from './components/outlines.mjs'
@@ -59,7 +60,7 @@ export function intro(k,title,p,img,buttons='',theme='',caption='',over=''){
  ${buttons?'<div class="actions">'+buttons+'</div>':''}
  ${service&&!solo?shortlist(k):''}</div>${img?canvas(img,caption):''}</div></div></section>`
 }
-export const shortlist=(key,label='Save to shortlist')=>`<button type="button" class="link saveItem" data-add="${key}">[i:Bookmark]<span>${label}</span></button>`
+export const shortlist=(key,label='Add to cart')=>`<button type="button" class="link saveItem" data-add="${key}">[i:Bookmark]<span>${label}</span></button>`
 export const featuresGrid=(items,cls='')=>`<div class="featureList ${cls}">${items.map(([i,h,p,url,label])=>`<article><div class="tile">${icon(i)}</div><h3>${h}</h3><p>${p}</p>${url?href(url,label||'Learn more','link'):''}</article>`).join('')}</div>`
 export const checks=list=>`<ul class="benefits">${list.map(t=>`<li>[i:CircleCheck]<span>${t}</span></li>`).join('')}</ul>`
 export const steps=(heading,arr,k='How it works')=>section(k,heading,`<ol class="steps">${arr.map(([t,d],i)=>`<li>${icon(['ScanSearch','PenTool','Blocks','Rocket','ClipboardCheck','Banknote'][i])}<h3>${t}</h3><p>${d}</p></li>`).join('')}</ol>`,'process')
@@ -100,8 +101,10 @@ export function quoteForm(id,service,roles){
  <label>Email or phone<input name="reply" maxlength="100" required aria-describedby="${id}reply"><span class="invalid" id="${id}reply"></span></label>
  <label class="full">Business or organisation (optional)<input name="organisation" autocomplete="organization" maxlength="90"></label>
  <label class="full">${roles?'Your introduction':'<span data-detail-label>Project details</span>'}<textarea rows="3" maxlength="1100" name="details" ${roles?'aria-describedby="roleTip"':''}></textarea>${roles?`<small id="roleTip" data-prompts="${e(roles.map(p=>p.prompt).join('|'))}">${roles[0].prompt}</small>`:''}</label></div>
+
+ ${review&&!roles?'<small>Private preview · For a test enquiry, use fictional details and an email such as alex@example.test.</small>':''}
  <small>Fields marked * are required. Leave out passwords, payment details and private records.</small><div class="actions"><button class="btn primary" type="submit">[i:ClipboardCheck] ${roles?'Review introduction':'Review enquiry'}</button></div>
- <small>Choose email or WhatsApp after reviewing your message.</small></form>`
+ <small>${roles?'Choose email or WhatsApp after reviewing your message.':'Use an email address for direct submission or share a draft through your own app.'}</small></form>`
 }
 
 function footer(k,logo){
@@ -145,8 +148,8 @@ function projectGuide(guide){
 }
 function dialogs(target,guide){
  return `<dialog id="panel" aria-labelledby="panelTitle"><div class="dialogHead"><h2 id="panelTitle" tabindex="-1">Your enquiry</h2><button id="close" aria-label="Close dialog">[i:X]</button></div>
- <div id="panelBody">${projectGuide(guide)}<div id="compose">${quoteForm('modal',target)}<button class="link" id="returnGuide" hidden>[i:ArrowLeft] Back to recommendation</button></div>
- <div id="summary" hidden><p id="statusNote"></p><label class="formLabel">Your message<textarea class="draft" maxlength="1600"></textarea></label>
+ <div id="panelBody">${projectGuide(guide)}<div id="compose"><div class="cartPanel" id="orderReview" hidden><strong></strong><button type="button" class="link" id="editBasket">[i:PenLine] Edit cart</button></div>${quoteForm('modal',target)}<button class="link" id="returnGuide" hidden>[i:ArrowLeft] Back to recommendation</button></div>
+ <div id="summary" hidden><p id="statusNote"></p><label class="formLabel">Your message<textarea class="draft" maxlength="2200"></textarea></label>${directView}
  <div class="actions"><a class="btn primary" id="mail">[i:Mail] Email</a><a target="_blank" rel="noopener noreferrer" class="btn outline" id="chat">[i:MessageCircle] WhatsApp</a>
  <button class="btn outline" id="copy">[i:Copy] Copy</button></div>
  <div class="actions"><button class="link" id="edit">[i:PenLine] Edit details</button><button class="link" id="save">[i:Download] Save draft</button></div>
@@ -155,10 +158,7 @@ function dialogs(target,guide){
  <p>Look for our reply by email or WhatsApp. We’ll discuss how you’d like to work and agree on any terms before you share client information.</p>
  <p>If you need to follow up, reply in the same conversation or contact ${brand.mail}.</p><button class="btn primary" id="done">[i:Check] Done</button></div>
  <div id="zoom" hidden><div></div><div class="actions"><button class="btn outline" id="prev">[i:ChevronLeft] Previous</button><button class="btn outline" id="next">Next [i:ChevronRight]</button></div></div>
- <div id="basketView" hidden><p>Save the services you’re considering and discuss them in one enquiry.</p><ul id="basketItems"></ul>
- <div id="basketDomain" hidden><div class="fields">${field('Domain for hosting','I already own a domain|I need a new domain|I need help deciding')}<label class="full"><span id="domainCaption">Existing domain (optional)</span><input type="text" id="shortlistName" inputmode="url" autocapitalize="off" spellcheck="false" maxlength="253" aria-describedby="domainFeedback"><span id="domainFeedback" class="invalid" role="alert"></span></label></div></div>
- <div class="actions margin"><button class="btn primary" id="requestList">[i:FileText] Request a quote</button>
- ${solo?'':btn('home#services','Browse services','outline')+'<button class="link" data-advisor>[i:Compass] Help me choose a service</button>'}</div><p class="note" id="basketInfo" role="status"></p></div></div></dialog>
+ ${cartView({field,href,solo,review})}${requestViews}</div></dialog>
  <template id="removeIcon">[i:Trash2]</template><div id="toast" role="status"></div>`
 }
 export function shell(k,body,guide){

@@ -181,6 +181,12 @@ if (pricingRoot) {
       if (rect.top < 90 || rect.bottom > innerHeight - 40)
         event.currentTarget.scrollIntoView({ block: 'center' })
     })
+    $('[data-cart-plan]',card).onclick = () => {
+      select(i,true)
+      const key=$('[data-category][aria-pressed=true]')?.dataset.key || 'design'
+      const domain=carry && service().service==='host' ? {domain:carry.name,choice:carry.owned?0:1} : {}
+      addProject([{key,tier:i}],annual()?'annual':'monthly',domain)
+    }
     $('[data-plan-enquiry]', card).addEventListener('click', () => {
       select(i, true)
       const group = service()
@@ -196,7 +202,7 @@ if (pricingRoot) {
         (examplePricing ? 'Example budget · ' : 'Budget · ') +
         invoice(i) +
         '.\nPlease confirm the features, setup cost, taxes and renewal price.'
-      prepare(group.service, note, group.names[i] + ' · ' + type)
+      prepare(group.service, note, group.names[i] + ' · ' + type,'Pricing')
       if (carry && group.service === 'host') {
         chooseValue($('#planDomain select'), carry.owned ? 1 : 2)
         form.elements.requestedDomain.value = carry.name

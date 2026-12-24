@@ -1,4 +1,18 @@
-# Veehoster Studio v27
+# Veehoster Studio v31
+
+## Cart and guest enquiries
+
+This private preview uses the original v27 design and type system restored in v30. It accepts enquiries and does not place orders, register domains, charge cards, provision hosting or schedule outbound messages.
+
+1. Start with a service, project guide, pricing card, industry Website Planner or Toolkit assessment. Choose **Add to cart**. The bag in the header reopens the cart on another page. Choosing a different hosting or design tier replaces that selection. The billing switch applies to the whole project.
+2. Review the package subtotal, first invoice, annual cost or saving and next invoice at current rates. Unpriced work, domain fees, taxes and setup need separate confirmation. The private preview's optional PREVIEW10 code applies only to the first example invoice. Live intake rejects it. Full invoice prices come from src/pricing.mjs and the Worker recomputes the cart before saving.
+3. Pick an existing domain, request a new name, or ask for help. **Continue as guest** opens the existing enquiry flow. Use fictional details such as Alex and alex@example.test. Review the message and package summary. Opt in to direct submission and choose **Save test enquiry**. Phone-only requests, account support, partnerships and careers retain the external draft flow. External app links open drafts. Do not send test data through them.
+4. Save the confirmation and reference. **Track an enquiry** in the cart or Contact page needs the matching email and reference. Only the public milestone is returned. The owner can review the source, scope and history in **Lead management** and update the stage. Estimated spend does not count as a sale. Message scheduling still requires separate channel permission.
+5. No new database migration is required on a v27 installation. The existing owner, preview and HUB_LIVE settings apply. Direct enquiries need the Worker and database. The static export supports local cart calculations, downloads and editable drafts. Identical submissions are deduplicated. Status checks and intake have separate request limits.
+
+Cart selections, project notes and domain choices stay in the current tab. An explicit seven-day save stores only service IDs, tiers, billing and expiry on this device. A fresh tab restores that snapshot. Update it after edits or remove it with **Forget saved cart**. Emptying or submitting the cart clears the saved copy. Contact fields, notes, domains and promotion codes are excluded from the seven-day copy.
+
+Run npm run build followed by npm test and python tests/static.py. In a QA build on an isolated test origin, /qa.html?cart exercises the planner, cross-page handoff, pricing, saving, resuming, removing and guest review at five widths without submitting a lead. Never deploy the QA build.
 
 ## CRM communications
 
@@ -57,7 +71,7 @@ The customer-facing name is **Website Toolkit**. Find it under Resources or visi
 - The seven-point guided review uses visitor answers. The HTML option reads one local file up to 1 MB in an inert template. No page source is uploaded, executed or inserted into the page. It checks title, H1, labelled actions, mobile viewport, image alt attributes, H2 and description. It does not fetch sites or measure speed, ranking or full accessibility.
 - The migration checklist accounts for platform, access, size, email, backups and expiry. It does not change DNS or hosting.
 - The name generator suggests six options based on brand, optional location or speciality and audience. Visitors can shortlist three. Confirm availability and pricing with a registrar.
-- The action plan stays in page memory. Review enquiry offers an editable draft. Only a consented direct submission sends the visitor’s name, email and structured choices, including an optional current domain. Standalone static hosting supports the draft and download.
+- The action plan stays on this page until added to the cart or shared. Review enquiry offers an editable draft. Only a consented direct submission sends the visitor’s name, email and structured choices, including an optional current domain. Standalone static hosting supports the draft and download.
 
 ### Direct requests
 
@@ -81,13 +95,13 @@ To edit the options and page copy, use `src/components/industry-content.mjs`. Th
 
 Open `/website-planner/` or choose Website Planner from the Websites menu. Thirteen sector profiles and a general option recommend a goal, starting pages and launch advice. The package step accepts up to six additional page names, uses the catalogue's design plans and optional Launch hosting, and separates custom work from example INR totals. Changing industry replaces page suggestions and the industry-specific extra.
 
-The summary supports text download, browser printing and an editable enquiry. Project choices stay in page memory. No account, database change or third-party service is required. Payment integration, domain prices and additional services require separate confirmation.
+The summary supports text download, browser printing and an editable enquiry. Project choices stay on this page until added to the cart or shared. No account, database change or third-party service is required. Payment integration, domain prices and additional services require separate confirmation.
 
 Edit the industry content in `src/components/website-planner.mjs`, the interface in `src/pages/website-planner.mjs` and `src/scripts/website-planner.js`, and the estimate logic in `src/scripts/planner-model.mjs`. Run `npm test` for package and billing checks. The responsive checks also exercise page selection, custom page limits, hosting, billing, editing and the enquiry handoff.
 
 ## Project guide and mobile navigation
 
-“Plan my project” asks three questions and recommends a service or a plan. The guide uses the same example annual bills as the pricing page. It links to the matching category and tier, prepares an editable enquiry and offers a downloadable brief. Visitors choose when to send their message. Only service IDs are saved in the shortlist. The guide keeps answers in page memory.
+“Plan my project” asks three questions and recommends a service or a plan. The guide uses the same example annual bills as the pricing page. It links to the matching category and tier, prepares an editable enquiry and offers a downloadable brief. Visitors choose when to send their message. Adding a recommendation to the cart carries the chosen package and guide labels into this tab.
 
 The footer groups collapse on phones. Desktop menus keep the context card on the right with a light blur behind the menu.
 

@@ -269,7 +269,7 @@ const policies = {
   privacy: [
     [
       'Enquiries',
-      'The contact tool prepares a draft in your browser. You choose whether to send it through email or WhatsApp. Those services then handle the message you send.',
+      'Review your draft first. Direct submission saves your name, email, message and selected package summary for owner follow-up. It does not authorise automated messages. Keep your reference to check progress with the same email or request deletion. You can instead share a draft through email or WhatsApp, which then handle that message.',
     ],
     [
       'Website Toolkit',
@@ -291,7 +291,7 @@ const policies = {
     ],
     [
       'Local preferences',
-      'This browser remembers your shortlist and checklist progress. Use the remove and reset controls to clear individual selections. Clearing site data also removes local progress.',
+      'This tab keeps your cart, domain choice and project notes. An optional seven-day copy saves only services, plan levels and billing on this device. Use Forget saved cart to remove that copy. Clearing site data removes local progress and checklists.',
     ],
     [
       'Domain selection',

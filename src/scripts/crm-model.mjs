@@ -1,7 +1,13 @@
 // Date fields are calendar days in India. Money is stored and summed in paise.
 export const salesStages = ['New','Contacted','Qualified','Proposal','Won','Lost']
 export const salesPriorities = ['High','Normal','Exploring']
-export const salesSources = ['Toolkit','Referral','Manual']
+export const salesSources = ['Toolkit','Referral','Manual','Cart','Planner','Pricing','Website','Contact']
+// The additional website channels share the existing inquiries foreign key.
+export function salesKeys(row) {
+  if (row.source === 'Manual') return [null,null,row.id]
+  if (row.source === 'Referral') return [null,row.id,null]
+  return [row.id,null,null]
+}
 export const salesReasons = ['Budget','Timing','No response','Chose another provider','Not a fit','Other']
 export const salesDay = (ms=Date.now()) => new Date(ms+19800000).toISOString().slice(0,10)
 export const salesOpen = r => !['Won','Lost'].includes(r.stage)

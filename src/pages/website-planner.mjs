@@ -102,9 +102,10 @@ function reviewStep() {
     <div class="wpFoot">
       <div class="wpFiles"><button type="button" class="link" id="wpDownload">[i:Download] Download brief</button>
       <button type="button" class="link" id="wpPrint">[i:Printer] Print or save PDF</button></div>
+      <button type="button" class="btn outline" id="wpCart">[i:ShoppingBag] Add to cart</button>
       <button type="button" class="btn primary" id="wpEnquire">[i:MessageCircle] Prepare enquiry</button>
     </div>
-    <p class="wpNote">Review your message before sending it by email or WhatsApp. Your choices stay on this page.</p>
+    <p class="wpNote">Add your package and requirements to the cart for this tab, or review an enquiry now.</p>
   </div>`
 }
 

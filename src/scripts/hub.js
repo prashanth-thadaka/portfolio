@@ -30,7 +30,7 @@ if ($('#toolkit')) {
     const invalid = !address.hidden && site.value.trim() && !choices.site
     $('#kitSiteError').textContent = invalid ? 'Enter just the domain, such as example.in, or leave it blank.' : ''
     site.setAttribute('aria-invalid',String(!!invalid))
-    $('#kitContact').disabled = $('#kitSave').disabled = !!invalid
+    $('#kitCart').disabled = $('#kitContact').disabled = $('#kitSave').disabled = !!invalid
     plan = hubPlan(choices)
     $('#status-audit').textContent = plan?.score ? plan.score+' passed' : 'Not checked'
     $('#status-migration').textContent = plan?.readiness || 'Not checked'
@@ -188,6 +188,13 @@ if ($('#toolkit')) {
     suggestions.hidden = false
     suggestions.focus()
   }
+  click('#kitCart',()=>{
+    if(!plan)return
+    const domain=choices.site ? {domain:choices.site,choice:0} :
+      choices.domains.length===1?{domain:choices.domains[0],choice:1}:{}
+    const items=cart.items.some(item=>itemService(item)===plan.service)?[]:[{key:plan.service}]
+    addProject(items,null,{toolkitService:plan.service,toolkit:plan.brief,...domain})
+  })
   click('#kitSave',()=>downloadLocal(plan.report,'Veehoster-action-plan.txt','text/plain'))
   click('#kitDraft',()=>prepare(plan.service,plan.brief))
   async function hubApi(op, payload = {}) {

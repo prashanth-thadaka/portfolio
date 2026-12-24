@@ -8,8 +8,11 @@ async function hostedSalesOwner(request) {
 // Read through to each original lead, including v25 records. No copies of contacts.
 const salesBase = `
   SELECT i.id,i.name,i.email,
-    CASE i.service WHEN 'host' THEN 'Hosting' WHEN 'web' THEN 'Website design' ELSE 'Domain services' END service,
-    i.brief,i.priority,i.consent_at created,'Toolkit' source,i.status original,'' referrer,0 amount,0 profileVersion,NULL edited
+    CASE i.service WHEN 'host' THEN 'Hosting' WHEN 'web' THEN 'Website design'
+      WHEN 'domains' THEN 'Domain services' ELSE i.service END service,
+    i.brief,i.priority,i.consent_at created,
+    CASE substr(i.id,1,2) WHEN 'C-' THEN 'Cart' WHEN 'P-' THEN 'Planner'
+      WHEN 'W-' THEN 'Website' WHEN 'T-' THEN 'Pricing' WHEN 'E-' THEN 'Contact' ELSE 'Toolkit' END source,i.status original,'' referrer,0 amount,0 profileVersion,NULL edited
   FROM inquiries i
   UNION ALL
   SELECT l.id,l.client,l.email,l.service,l.brief,'Normal',l.submitted,'Referral',
@@ -66,7 +69,7 @@ async function salesApi(op, data, q, now, env, hosted) {
   }
   if (before.revision!==data.revision) return fail('This lead changed. Refresh the CRM and review the latest entry.',409)
   if (op==='crm-delete') {
-    if (before.source==='Referral' || data.confirm!==id || before.profileVersion!==(data.profileVersion??0)) return fail('Confirm a manual or toolkit record.')
+    if (before.source==='Referral' || data.confirm!==id || before.profileVersion!==(data.profileVersion??0)) return fail('Confirm a manual or website record.')
     const table=before.source==='Manual'?'crm_manual':'inquiries'
     const removed=await q(`DELETE FROM ${table} WHERE id=? ${before.source==='Manual'?'AND profile_version=?':''} AND
       (SELECT COALESCE(MAX(revision),0) FROM crm_sales WHERE lead=?)=?`,id,...(before.source==='Manual'?[before.profileVersion]:[]),id,before.revision).run()
@@ -98,7 +101,7 @@ async function salesApi(op, data, q, now, env, hosted) {
   const result=await q(`INSERT INTO crm_sales
     (lead,revision,inquiry,referral,manual,stage,value,priority,due,task,action,note,reason,closed,created)
     VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(lead,revision) DO NOTHING`,
-    id,before.revision+1,...salesSources.map(source=>before.source===source?id:null),stage,value,priority,
+    id,before.revision+1,...salesKeys(before),stage,value,priority,
     due,task.trim(),action.join(' · ') || 'Note added',note.trim(),reason,closed,now).run()
   if (result.meta.changes) await cancelChanged(q,id,now)
   return result.meta.changes ? reply({id}) : fail('Lead changed. Refresh before saving.',409)

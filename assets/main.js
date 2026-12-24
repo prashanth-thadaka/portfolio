@@ -1,6 +1,6 @@
 (()=>{
 'use strict'
-const data={"mail":"info@veehoster.com","wa":"919640469666","services":{"host":"Web Hosting","vps":"VPS & Cloud","email":"Email & Security","web":"Web Design","software":"Software Development","growth":"Digital Marketing","branding":"Branding & Creative","ai":"AI & Automation","domains":"Domains"},"advisor":{"paths":[{"title":"Build a website","icon":"PanelsTopLeft","need":"What should people do on your site?","choices":[["Enquire about one offer","web","A single page can explain the offer, show proof and lead visitors to one enquiry form."],["Explore services and book","web","Use up to six pages for services, examples and a booking or enquiry form."],["Browse products","web","Show up to 40 products with filters and product enquiries. Live checkout is scoped separately."]],"detail":"What do you already have?","details":[["Starting from scratch","Shortlist a domain and budget for registration and hosting separately."],["I own a domain","Keep your registration and confirm who can change DNS records before launch. Hosting is separate."],["I have a live website","Map old addresses to new pages and test forms and email before switching the site."]]},{"title":"Host or move a website","icon":"Server","need":"What are you hosting?","choices":[["New websites","host","Start with the capacity you need today. Check storage and mailbox limits before ordering."],["Moving from another host","host","Check the included transfer limit. Keep your old hosting active until the new site and email pass testing."],["WordPress hosting","host","Compare update coverage and storage. Confirm plugin compatibility before moving a live site."]],"detail":"How many sites need hosting?","details":[["One website","Check the size of your files, database and email together."],["2–3 websites","Check the combined storage across your sites and allow space for growth."],["4–10 websites","If clients need separate control panels, compare agency hosting too."],["More than 10","List the busiest sites and their storage needs to check capacity and account separation."]]},{"title":"Set up a domain or email","icon":"Globe","need":"What would you like to set up?","choices":[["A new domain name","domains","Compare a few short names. We’ll confirm availability, first-year cost and renewal fees with the registrar."],["A domain transfer","domains","Check the expiry date, transfer eligibility and who controls DNS before moving the registration.","transfer"],["Business email","email","Count people who need inboxes and shared addresses that only need forwarding."]],"detail":"What needs to keep working?","details":[["Nothing is live yet","Pick a recovery address outside the new domain before setup."],["An existing website","Record where the site points and test it after the DNS change."],["Existing mailboxes","Preserve mail routing records and test sending and receiving before retiring old mailboxes."]]},{"title":"Reach more customers","icon":"ChartNoAxesCombined","need":"Where do you need help?","choices":[["Local search","growth","Start with your service area, business listing and a page that makes it easy to call or book."],["Paid campaigns","growth","Test one audience and one offer on a dedicated page. Agree on ad spend separately from management fees."],["Brand identity","branding","Start with your logo and a small set of colours and type styles for the places customers see first."]],"detail":"How will you judge progress?","details":[["More calls","Give mobile visitors a visible call button and track qualified calls."],["More appointments","Use a short booking form and measure confirmed appointments."],["More orders","Follow customers from product view to completed order and check where they leave."]]},{"title":"Improve a business process","icon":"Workflow","need":"What slows your team down?","choices":[["Tracking work in spreadsheets","software","Start with one shared record, clear editing permissions and a list of pending tasks."],["Repeating manual tasks","ai","Choose a frequent, predictable task. Keep an approval step for exceptions and measure time saved."],["Running a resource-heavy app","vps","Collect peak memory, CPU and storage use before sizing the server and planning backups."]],"detail":"What will the first release involve?","details":[["One team","Choose one owner to test the first workflow with sample records."],["Several departments","Map handoffs and access rights with a representative from each team."],["Customers or partners","Define what each external user can see and test account access before rollout."]]}],"plans":{"design":[{"name":"Web Design · Launch","cost":"Example annual bill · ₹11,988","scope":"1 landing page · Responsive layout"},{"name":"Web Design · Business","cost":"Example annual bill · ₹23,988","scope":"Up to 6 pages · Responsive design"},{"name":"Web Design · Commerce","cost":"Example annual bill · ₹41,988","scope":"Up to 12 pages · Storefront design"}],"shared":[{"name":"Shared · Launch","cost":"Example annual bill · ₹1,990","scope":"1 website · 5 GB"},{"name":"Shared · Grow","cost":"Example annual bill · ₹3,990","scope":"3 websites · 15 GB"},{"name":"Shared · Scale","cost":"Example annual bill · ₹7,990","scope":"10 websites · 40 GB"}],"wordpress":[{"name":"WordPress · Launch","cost":"Example annual bill · ₹1,908","scope":"1 WordPress site · 15 GB SSD"},{"name":"WordPress · Grow","cost":"Example annual bill · ₹3,348","scope":"3 WordPress sites · 40 GB SSD"},{"name":"WordPress · Scale","cost":"Example annual bill · ₹6,228","scope":"10 WordPress sites · 100 GB SSD"}]}}}
+const data={"cart":{"examplePricing":true,"plans":{"shared":{"label":"Shared","service":"host","names":["Launch","Grow","Scale"],"monthly":[199,399,799],"annual":[1990,3990,7990]},"wordpress":{"label":"WordPress","service":"host","names":["Launch","Grow","Scale"],"monthly":[199,349,649],"annual":[1908,3348,6228]},"business":{"label":"Business","service":"host","names":["Launch","Grow","Scale"],"monthly":[399,699,1199],"annual":[3828,6708,11508]},"reseller":{"label":"Agency","service":"host","names":["Launch","Grow","Scale"],"monthly":[699,1299,2199],"annual":[6708,12468,21108]},"design":{"label":"Web Design","service":"web","names":["Launch","Business","Commerce"],"monthly":[1249,2499,4299],"annual":[11988,23988,41988]}},"extras":{"host":"Web Hosting","vps":"VPS & Cloud","email":"Email & Security","web":"Web Design","software":"Software Development","growth":"Digital Marketing","branding":"Branding & Creative","ai":"AI & Automation","domains":"Domains"},"topics":{"general":"General enquiry","domains":"Domain registration or transfer","host":"Web hosting","vps":"VPS & cloud","email":"Email & security","web":"Website development","software":"Software development","growth":"Digital marketing","branding":"Branding & creative","ai":"AI & automation","edu":"EduWebs · Education","impact":"ImpactWebs · Nonprofits","portfolio":"Project walkthrough","registration":"New hosting account"}},"preview":true,"mail":"info@veehoster.com","wa":"919640469666","services":{"host":"Web Hosting","vps":"VPS & Cloud","email":"Email & Security","web":"Web Design","software":"Software Development","growth":"Digital Marketing","branding":"Branding & Creative","ai":"AI & Automation","domains":"Domains"},"advisor":{"paths":[{"title":"Build a website","icon":"PanelsTopLeft","need":"What should people do on your site?","choices":[["Enquire about one offer","web","A single page can explain the offer, show proof and lead visitors to one enquiry form."],["Explore services and book","web","Use up to six pages for services, examples and a booking or enquiry form."],["Browse products","web","Show up to 40 products with filters and product enquiries. Live checkout is scoped separately."]],"detail":"What do you already have?","details":[["Starting from scratch","Shortlist a domain and budget for registration and hosting separately."],["I own a domain","Keep your registration and confirm who can change DNS records before launch. Hosting is separate."],["I have a live website","Map old addresses to new pages and test forms and email before switching the site."]]},{"title":"Host or move a website","icon":"Server","need":"What are you hosting?","choices":[["New websites","host","Start with the capacity you need today. Check storage and mailbox limits before ordering."],["Moving from another host","host","Check the included transfer limit. Keep your old hosting active until the new site and email pass testing."],["WordPress hosting","host","Compare update coverage and storage. Confirm plugin compatibility before moving a live site."]],"detail":"How many sites need hosting?","details":[["One website","Check the size of your files, database and email together."],["2–3 websites","Check the combined storage across your sites and allow space for growth."],["4–10 websites","If clients need separate control panels, compare agency hosting too."],["More than 10","List the busiest sites and their storage needs to check capacity and account separation."]]},{"title":"Set up a domain or email","icon":"Globe","need":"What would you like to set up?","choices":[["A new domain name","domains","Compare a few short names. We’ll confirm availability, first-year cost and renewal fees with the registrar."],["A domain transfer","domains","Check the expiry date, transfer eligibility and who controls DNS before moving the registration.","transfer"],["Business email","email","Count people who need inboxes and shared addresses that only need forwarding."]],"detail":"What needs to keep working?","details":[["Nothing is live yet","Pick a recovery address outside the new domain before setup."],["An existing website","Record where the site points and test it after the DNS change."],["Existing mailboxes","Preserve mail routing records and test sending and receiving before retiring old mailboxes."]]},{"title":"Reach more customers","icon":"ChartNoAxesCombined","need":"Where do you need help?","choices":[["Local search","growth","Start with your service area, business listing and a page that makes it easy to call or book."],["Paid campaigns","growth","Test one audience and one offer on a dedicated page. Agree on ad spend separately from management fees."],["Brand identity","branding","Start with your logo and a small set of colours and type styles for the places customers see first."]],"detail":"How will you judge progress?","details":[["More calls","Give mobile visitors a visible call button and track qualified calls."],["More appointments","Use a short booking form and measure confirmed appointments."],["More orders","Follow customers from product view to completed order and check where they leave."]]},{"title":"Improve a business process","icon":"Workflow","need":"What slows your team down?","choices":[["Tracking work in spreadsheets","software","Start with one shared record, clear editing permissions and a list of pending tasks."],["Repeating manual tasks","ai","Choose a frequent, predictable task. Keep an approval step for exceptions and measure time saved."],["Running a resource-heavy app","vps","Collect peak memory, CPU and storage use before sizing the server and planning backups."]],"detail":"What will the first release involve?","details":[["One team","Choose one owner to test the first workflow with sample records."],["Several departments","Map handoffs and access rights with a representative from each team."],["Customers or partners","Define what each external user can see and test account access before rollout."]]}],"plans":{"design":[{"name":"Web Design · Launch","cost":"Example annual bill · ₹11,988","scope":"1 landing page · Responsive layout"},{"name":"Web Design · Business","cost":"Example annual bill · ₹23,988","scope":"Up to 6 pages · Responsive design"},{"name":"Web Design · Commerce","cost":"Example annual bill · ₹41,988","scope":"Up to 12 pages · Storefront design"}],"shared":[{"name":"Shared · Launch","cost":"Example annual bill · ₹1,990","scope":"1 website · 5 GB"},{"name":"Shared · Grow","cost":"Example annual bill · ₹3,990","scope":"3 websites · 15 GB"},{"name":"Shared · Scale","cost":"Example annual bill · ₹7,990","scope":"10 websites · 40 GB"}],"wordpress":[{"name":"WordPress · Launch","cost":"Example annual bill · ₹1,908","scope":"1 WordPress site · 15 GB SSD"},{"name":"WordPress · Grow","cost":"Example annual bill · ₹3,348","scope":"3 WordPress sites · 40 GB SSD"},{"name":"WordPress · Scale","cost":"Example annual bill · ₹6,228","scope":"10 WordPress sites · 100 GB SSD"}]}}}
 const $=(s,d=document)=>d.querySelector(s),all=(s,d=document)=>Array.from(d.querySelectorAll(s))
 const on=(s,ev,fn,d=document)=>all(s,d).forEach(el=>el.addEventListener(ev,e=>fn(el,e)))
 const click=(s,fn,d)=>on(s,'click',fn,d)
@@ -8,6 +8,11 @@ const press=el=>all('button[aria-pressed]',el.parentNode).forEach(b=>b.setAttrib
 const reveal=(el,show)=>{el.hidden=!show}
 const circle=(arr,active)=>arr.forEach((el,i)=>reveal(el,i===active))
 const money=n=>n.toLocaleString('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2})
+const optionsList=$('#cartOptions')
+for(const [key,plan] of Object.entries(data.cart.plans)){
+ plan.names.forEach((name,tier)=>optionsList.add(new Option(plan.label+(plan.service==='host'?' hosting':'')+' · '+name,key+':'+tier)))
+}
+for(const [key,name] of Object.entries(data.services))optionsList.add(new Option(name+' · Discuss scope',key))
 // Upgrade native select elements while keeping the form's value and change events.
 const selects = new WeakMap()
 let openList = null
@@ -810,12 +815,12 @@ if (tour) {
 
 window.addEventListener('studio-picker',e=>{if(e.target.matches('select[data-enhance]'))makePicker(e.target)})
 click('[data-cp]',b=>{press(b);circle(all('[data-cp-copy]'),+b.dataset.cp);$('#cpanel figure').dataset.active=b.dataset.cp})
-// Local enquiry preparation and native dialog lifecycle
+// Local draft preparation. Only explicit submission in enquiry.js creates a CRM request.
 const panel=$('#panel'),title=$('#panelTitle'),form=$('#compose form'),draft=$('.draft'),summary=$('#summary'),zoom=$('#zoom')
 let origin,source=form
 function view(node,heading){
  openList?.close()
- for(const el of [$('#compose'),summary,zoom,$('#basketView'),$('#thanks'),$('#advisor')].filter(Boolean))el.hidden=node!==el
+ for(const el of [$('#compose'),summary,zoom,$('#requestReceipt'),$('#requestTrack'),$('#basketView'),$('#thanks'),$('#advisor')].filter(Boolean))el.hidden=node!==el
  title.textContent=heading
  panel.classList.toggle('big',node===zoom)
  if(!panel.open){origin=document.activeElement;panel.showModal()}
@@ -851,9 +856,14 @@ function guideEnquiry(enquiry) {
   enquiry.elements.details.placeholder = hint
 }
 on('.enquiry select[name=service]', 'change', el => guideEnquiry(el.form))
-let planContext
-function prepare(key,note='',planTitle=''){
+let planContext,requestSource='Website'
+function prepare(key,note='',planTitle='',channel='Website'){
+ requestSource=channel
  source=form
+ activeCart=null
+ form.elements.details.maxLength=1100
+ form.elements.service.closest('.picker').hidden=false
+ $('#orderReview').hidden=true
  $('#returnGuide').hidden=true
  planContext=planTitle?{key,note,planTitle}:null
  $('#planDomain').hidden=!planTitle||key!=='host'
@@ -898,11 +908,11 @@ function updateLinks(){
  $('#save').disabled=blank
  $('#copy').disabled=blank
  $('#finish').hidden=true
- $('#mail').href='mailto:'+data.mail+'?subject='+encodeURIComponent('Veehoster enquiry · '+subject(source))+'&body='+encodeURIComponent(draft.value)
- $('#chat').href='https://wa.me/'+data.wa+'?text='+encodeURIComponent(draft.value)
+ $('#mail').href='mailto:'+data.mail+'?subject='+encodeURIComponent('Veehoster enquiry · '+subject(source))+'&body='+encodeURIComponent(reviewedMessage())
+ $('#chat').href='https://wa.me/'+data.wa+'?text='+encodeURIComponent(reviewedMessage())
  $('#copied').textContent=''
 }
-draft.oninput=updateLinks
+draft.oninput=()=>{updateLinks();resetPermission()}
 on('.enquiry','input',(f,ev)=>{const el=ev.target;if(el.hasAttribute('aria-invalid')){el.removeAttribute('aria-invalid');el.nextElementSibling.textContent=''}})
 on('.enquiry','submit',(f,ev)=>{
  ev.preventDefault()
@@ -927,13 +937,15 @@ on('.enquiry','submit',(f,ev)=>{
    }
  }
  if(first){first.focus();return}
+ if(f!==form)activeCart=null
  source=f
  const role=f.querySelector('[name="Partnership type"]')?.value
- const kind=partnerLabel(f)?'I’d like to discuss '+(role?'the '+role.toLowerCase()+' role':'a partnership')+'.':'I’m getting in touch about '+subject(f)+'.'
+ const kind=f===form && activeCart?'Please review the services in my cart.':partnerLabel(f)?'I’d like to discuss '+(role?'the '+role.toLowerCase()+' role':'a partnership')+'.':'I’m getting in touch about '+subject(f)+'.'
  draft.value=['Hello Veehoster,',kind,details.value.trim(),domainNote,person.value.trim(),organisation.value.trim(),r].filter(Boolean).join('\n')
  $('#statusNote').textContent=partnerLabel(f)?'Your introduction is ready. Send it by email or WhatsApp to start the conversation.':'Your enquiry is ready. Check your message, then choose an app to send it.'
  $('#finish').hidden=true
  updateLinks()
+ reviewDirect()
  view(summary,partnerLabel(f)?'Your introduction':'Review your enquiry')
 })
 $('#edit').onclick=()=>{if(source===form)view($('#compose'),'Edit your enquiry');else{origin=source.elements.details;panel.close();origin.focus()}}
@@ -944,12 +956,12 @@ async function copy(text,out){
 $('#copy').onclick=async e=>{
  const b=e.currentTarget
  b.disabled=true;b.setAttribute('aria-busy','true')
- await copy(draft.value,$('#copied'))
+ await copy(reviewedMessage(),$('#copied'))
  b.disabled=!draft.value.trim();b.removeAttribute('aria-busy')
  if(draft.value.trim()&&partnerLabel(source))$('#finish').hidden=false
 }
 $('#save').onclick=()=>{
- downloadLocal(draft.value,'Veehoster-enquiry.txt','text/plain')
+ downloadLocal(reviewedMessage(),'Veehoster-enquiry.txt','text/plain')
  $('#copied').textContent='Draft prepared for download.'
 }
 let slide=0
@@ -1236,6 +1248,52 @@ click('[data-filter]',b=>{
  $('.catalog').className='catalog changing'+(i?' selection'+i:'')
  all('.service').forEach((s,j)=>reveal(s,i?s.dataset.group===b.textContent:j<6))
 })
+// Amounts are full invoices, in INR. Only the first invoice receives a preview discount.
+function cartINR(n) {
+  return '₹'+n.toLocaleString('en-IN',{minimumFractionDigits:Number.isInteger(n)?0:2,maximumFractionDigits:2})
+}
+function cartEstimate(catalog, cart, allowPreview = false) {
+  if (!cart || !Array.isArray(cart.items) || !cart.items.length || cart.items.length > 10 ||
+      !['monthly','annual'].includes(cart.term) ||
+      (cart.code !== '' && !(allowPreview && catalog.examplePricing && cart.code === 'PREVIEW10'))) return null
+  const seen = new Set(), lines = []
+  let subtotal = 0, monthly = 0
+  for (const item of cart.items) {
+    if (!item || typeof item.key !== 'string') return null
+    const {key,tier} = item
+    const plan = Object.hasOwn(catalog.plans,key) && catalog.plans[key]
+    const service = plan ? plan.service : key
+    if (seen.has(service) || !Object.hasOwn(catalog.extras,service)) return null
+    seen.add(service)
+    if (plan) {
+      if (!Number.isInteger(tier) || tier < 0 || tier >= plan.names.length) return null
+      subtotal += plan[cart.term][tier]
+      monthly += plan.monthly[tier]
+      lines.push({service,label:plan.label+(service==='host'?' hosting':'')+' · '+plan.names[tier], price:plan[cart.term][tier]})
+    } else {
+      if (tier !== undefined) return null
+      lines.push({service,label:catalog.extras[key],price:null})
+    }
+  }
+  if (!subtotal && cart.code) return null
+  const discount = cart.code ? Math.round(subtotal*10)/100 : 0
+  const first = subtotal-discount
+  const saving = cart.term==='annual' ? monthly*12-subtotal : 0
+  const year = (cart.term==='annual' ? subtotal : subtotal*12)-discount
+  const format = cartINR
+  const summary = [
+    ...lines.map(l=>l.label+' · '+(l.price===null?'Confirm price':format(l.price))),
+    ...(subtotal ? [
+      (catalog.examplePricing?'Example prices · ':'')+cart.term+' billing',
+      ...(discount ? [cart.code+' · −'+format(discount)+' on first invoice'] : []),
+      'First invoice · '+format(first)+' · First year · '+format(year),
+      'Next invoice at current rates · '+format(subtotal)+' / '+(cart.term==='annual'?'year':'month'),
+    ] : []),
+    'Confirm separate fees, taxes and renewal rates before ordering.',
+  ].join('\n')
+  return {lines,subtotal,discount,first,saving,year,summary}
+}
+
 // Partner selection and the introduction use the same role.
 const partnerForm = $('#partnerForm form')
 const roles = all('[data-path]')
@@ -1281,108 +1339,6 @@ function toast(label){
   toastTimer=setTimeout(()=>el.textContent='',3200)
 }
 
-// A quote shortlist stores only catalogue identifiers. No contact or domain input is saved.
-const basket=$('#basketView')
-click('#basketView a',close)
-const serviceKeys=Object.keys(data.services)
-const authorised=new Set(serviceKeys)
-const basketKey='veehoster.shortlist.v1'
-const labelFor=value=>data.services[value]||value
-let saved=[]
-let memoryOnly=false
-function loadList(){
-  try{
-    const raw=JSON.parse(sessionStorage.getItem(basketKey)||'[]')
-    if(Array.isArray(raw))saved=[...new Set(raw.filter(x=>authorised.has(x)))].slice(0,10)
-  }catch{memoryOnly=true}
-}
-function saveList(){
-  try{sessionStorage.setItem(basketKey,JSON.stringify(saved))}catch{memoryOnly=true}
-  syncList()
-}
-function syncList(){
-  const badge=$('.basket span')
-  if(!badge)return
-  badge.textContent=saved.length
-  badge.hidden=!saved.length
-  badge.parentElement.setAttribute('aria-label','Open service shortlist, '+saved.length+' saved')
-  all('[data-add]').forEach(el=>{
-    const on=saved.includes(el.dataset.add)
-    el.classList.toggle('saved',on)
-    $('span',el).textContent=on?'View saved item':'Save to shortlist'
-  })
-}
-function showList(){
-  const items=$('#basketItems')
-  items.replaceChildren()
-  for(const entry of saved){
-    const li=document.createElement('li'),b=document.createElement('button')
-    const name=labelFor(entry)
-    b.className='danger'
-    b.setAttribute('aria-label','Remove '+name)
-    b.append($('#removeIcon').content.cloneNode(true))
-    b.onclick=()=>{
-      saved=saved.filter(s=>s!==entry)
-      saveList()
-      showList()
-      $('#basketInfo').textContent='Removed '+name+'.'
-    }
-    li.append(name,b)
-    items.append(li)
-  }
-  if(!saved.length){
-    const li=document.createElement('li')
-    li.textContent='Your shortlist is empty. Save a service as you browse.'
-    items.append(li)
-  }
-  $('#basketDomain').hidden=!saved.includes('host')
-  $('#requestList').hidden=saved.length===0
-  const guideButton=$('[data-advisor]',basket)
-  if(guideButton)guideButton.hidden=!!saved.length
-  $('#basketInfo').textContent=memoryOnly?'This list clears when you leave.':'Services stay in this tab. You can review your message before sending.'
-  view(basket,'Your shortlist')
-}
-click('[data-cart]',showList)
-click('[data-add]',b=>{
-  const value=b.dataset.add
-  if(!authorised.has(value))return
-  if(saved.includes(value))return showList()
-  if(saved.length>=10){showList();$('#basketInfo').textContent='Remove an item to add another. You can save ten choices.';return}
-  saved.push(value)
-  saveList()
-  toast(labelFor(value)+' saved to your shortlist.')
-})
-const domainField=$('#shortlistName')
-function clearDomainError(){
-  domainField.removeAttribute('aria-invalid')
-  $('#domainFeedback').textContent=''
-}
-domainField.addEventListener('input',clearDomainError)
-on('#basketDomain select','change',el=>{
-  clearDomainError()
-  domainField.closest('label').hidden=el.selectedIndex===2
-  $('#domainCaption').textContent=el.selectedIndex?'Preferred name (optional)':'Existing domain (optional)'
-})
-click('#requestList',()=>{
-  const name=saved.length===1?(serviceKeys.includes(saved[0])?saved[0]:'host'):'general'
-  const selection=$('#basketDomain select')
-  let domainChoice=$('#basketDomain').hidden?'':'Domain · '+selection.value
-  if(domainChoice && selection.selectedIndex!==2 && domainField.value.trim()){
-    const requested=parseDomain(domainField.value,selection.selectedIndex?'.com':'')
-    if(!requested.valid){
-      domainField.setAttribute('aria-invalid','true')
-      $('#domainFeedback').textContent='Enter a domain including its extension. Leave out paths and email addresses.'
-      domainField.focus()
-      return
-    }
-    domainChoice+=' · '+requested.name
-  }
-  prepare(name,['Please itemise the setup and recurring costs for',...saved.map(labelFor),domainChoice].filter(Boolean).join('\n'))
-})
-loadList()
-syncList()
-window.addEventListener('pageshow',()=>{loadList();syncList()})
-
 // Make long project briefs easier to review before opening the enquiry form.
 const spec=$('.page-vps .builder')
 if(spec){
@@ -1406,7 +1362,386 @@ if(spec){
 }
 
 
-// The guide keeps answers in memory. Only an explicit save writes a service ID.
+// The active tab holds the project. An explicit seven-day save keeps catalogue IDs only.
+const basket=$('#basketView'), domainField=$('#shortlistName'), domainChoice=$('#basketDomain select')
+const cartKey='vee.cart.v31', resumeKey='vee.saved.v31', legacyKey='veehoster.shortlist.v1'
+const labelFor=key=>data.services[key] || key
+const formatINR=cartINR
+const emptyCart=()=>({items:[],term:'annual',code:'',domain:'',choice:2,planner:'',toolkit:'',guide:''})
+const itemService=item=>data.cart.plans[item.key]?.service || item.key
+const costOf=order=>cartEstimate(data.cart,order,data.preview)
+const cartSelection=()=>({items:cart.items,term:cart.term,code:cart.code})
+let cart=emptyCart(), activeCart=null, memoryOnly=false, hasBackup=false, resumed=false
+function readCart(){
+  try {
+    const session=JSON.parse(sessionStorage.getItem(cartKey)||'null')
+    const backup=JSON.parse(localStorage.getItem(resumeKey)||'null')
+    hasBackup=!!(backup && backup.until>Date.now() && costOf(backup))
+    if(backup&&!hasBackup)localStorage.removeItem(resumeKey)
+    const old=JSON.parse(sessionStorage.getItem(legacyKey)||'[]')
+    const ids=Array.isArray(old)?[...new Set(old.filter(k=>typeof k==='string'&&Object.hasOwn(data.services,k)))]:[]
+    const value=session || (ids.length ? {...emptyCart(),items:ids.map(key=>({key}))} : hasBackup ? backup : null)
+    if(!value)return
+    if(!costOf(value)){
+      if(!costOf({...value,code:''}))return
+      value.code=''
+    }
+    cart=emptyCart()
+    cart.items=value.items.map(({key,tier})=>tier===undefined?{key}:{key,tier})
+    cart.term=value.term
+    resumed=value===backup
+    if(!resumed){
+      cart.plannerHost=value.plannerHost===true
+      cart.code=value.code
+      if([0,1,2].includes(value.choice))cart.choice=value.choice
+      for(const field of ['domain','planner','toolkit','guide','guideService','toolkitService']){
+        if(typeof value[field]==='string')cart[field]=value[field].slice(0,900)
+      }
+    }
+    if(ids.length || resumed)saveCart()
+  }catch{memoryOnly=true}
+}
+function saveCart(){
+  try{
+    if(cart.items.length)sessionStorage.setItem(cartKey,JSON.stringify(cart))
+    else sessionStorage.removeItem(cartKey)
+    sessionStorage.removeItem(legacyKey)
+  }catch{memoryOnly=true}
+  syncCart()
+}
+function syncCart(){
+  const badge=$('.basket span')
+  if(!badge)return
+  badge.hidden=!cart.items.length
+  badge.textContent=cart.items.length
+  badge.parentElement.setAttribute('aria-label','Open cart, '+cart.items.length+' selected')
+  all('[data-add]').forEach(b=>{
+    const has=cart.items.some(item=>itemService(item)===b.dataset.add)
+    b.classList.toggle('saved',has)
+    $('span',b).textContent=has?'View in cart':'Add to cart'
+  })
+}
+function putItem(item){
+  const service=itemService(item)
+  const index=cart.items.findIndex(i=>itemService(i)===service)
+  if(service==='host')cart.plannerHost=false
+  if(cart.guideService===service){cart.guide='';cart.guideService=''}
+  if(index<0)cart.items.push(item)
+  else cart.items[index]=item
+  if(!costOf(cart))cart.code=''
+  return index>=0
+}
+function addProject(items,term,project={}){
+  const changed=cart.items.length && term && cart.term!==term
+  let replaced=false
+  for(const item of items)if(putItem(item))replaced=true
+  cart.term=term||cart.term
+  Object.assign(cart,project)
+  resumed=false
+  saveCart()
+  showList()
+  $('#basketInfo').textContent=(replaced?'Updated your selection. ':'Added to your cart. ')+(changed?'All packages now use '+term+' billing.':'')
+}
+function resetProject(){
+  cart=emptyCart()
+  resumed=false
+  saveCart()
+  forgetBackup()
+}
+function forgetBackup(){
+  try{localStorage.removeItem(resumeKey);hasBackup=false}catch{memoryOnly=true}
+  $('#cartForget').hidden=!hasBackup
+}
+function row(label,price){
+  const line=document.createElement('div')
+  const amount=document.createElement('strong')
+  amount.textContent=price
+  line.append(label,amount)
+  return line
+}
+function renderCart(){
+  const estimate=costOf(cart)
+  const filled=!!estimate, priced=!!estimate?.subtotal
+  $('#cartIntro').textContent=filled?'Review your project. No payment is required.':'Start with a plan or add a service. You can ask for advice before choosing a package.'
+  $('#cartBilling').hidden=!priced
+  all('[data-cycle]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cycle===cart.term))
+  const list=$('#basketItems')
+  list.hidden=!filled
+  list.replaceChildren()
+  for(const [index,line] of (estimate?.lines||[]).entries()){
+    const li=document.createElement('li'), remove=document.createElement('button')
+    remove.className='danger'
+    remove.setAttribute('aria-label','Remove '+line.label)
+    remove.append($('#removeIcon').content.cloneNode(true))
+    remove.onclick=()=>{
+      cart.items.splice(index,1)
+      if(line.service==='web'){cart.planner='';cart.plannerHost=false}
+      if(line.service===cart.toolkitService)cart.toolkit=''
+      if(line.service===cart.guideService)cart.guide=''
+      if(!cart.items.some(i=>['web','host','domains'].includes(itemService(i)))){cart.domain='';cart.choice=2}
+      if(!costOf(cart))cart.code=''
+      if(!cart.items.length)resetProject()
+      else saveCart()
+      renderCart()
+      $('#basketInfo').textContent=line.label+' removed.'
+      ;(all('button',list)[index]||$('summary',$('#cartAdd'))).focus()
+    }
+    li.append(row(line.label,line.price===null?'Confirm price':formatINR(line.price)),remove)
+    list.append(li)
+  }
+  const domain=cart.items.some(i=>['web','host','domains'].includes(itemService(i)))
+  $('#basketDomain').hidden=!domain
+  domainChoice.selectedIndex=cart.choice
+  selects.get(domainChoice)?.()
+  domainField.value=cart.domain
+  reflectDomain()
+  $('#cartKeep').textContent=hasBackup?'Update saved cart':'Save for 7 days'
+  const notes=[cart.planner,cart.guide,cart.toolkit].filter(Boolean).join('\n')
+  $('#cartContext').hidden=!notes
+  $('#cartContext p').textContent=notes
+  const bill=$('#cartBill')
+  bill.hidden=!priced
+  bill.replaceChildren()
+  if(priced){
+    bill.append(row('Package subtotal',formatINR(estimate.subtotal)))
+    if(estimate.discount)bill.append(row('First invoice discount','−'+formatINR(estimate.discount)))
+    bill.append(row('First '+(cart.term==='monthly'?'month':'year')+' · Example',formatINR(estimate.first)))
+    if(cart.term==='monthly')bill.append(row('Estimated first year',formatINR(estimate.year)))
+    if(estimate.saving)bill.append(row('Annual saving vs monthly',formatINR(estimate.saving)))
+    bill.append(row('Next '+(cart.term==='monthly'?'month':'year')+' at current rates',formatINR(estimate.subtotal)))
+  }
+  if($('#cartPromo')){
+    $('#cartPromo').hidden=!priced
+    $('#promoInput').value=cart.code
+    $('#promoError').textContent=''
+    $('#applyPromo').textContent=cart.code?'Remove code':'Apply code'
+  }
+  $('#cartTerms').textContent=filled?'Domain fees, setup, taxes and unpriced services are separate. We’ll confirm renewal rates. No purchase or payment here.':''
+  $('#cartNext').hidden=$('#requestList').hidden=$('#cartKeep').hidden=!filled
+  $('#cartForget').hidden=!hasBackup
+  $('#cartAdd').open=!filled
+  $('#basketInfo').textContent=memoryOnly?'Storage unavailable. Keep this page open.':resumed?'Restored saved selections. Add your project details before requesting a review.':'This tab keeps your selections. A seven-day save keeps only services, plans and billing on this device.'
+}
+function showList(){
+  renderCart()
+  view(basket,'Your cart')
+}
+function reflectDomain(){
+  domainField.closest('label').hidden=cart.choice===2
+  $('#domainCaption').textContent=cart.choice===0?'Existing domain':'Preferred name'
+  domainField.removeAttribute('aria-invalid')
+  $('#domainFeedback').textContent=''
+}
+domainChoice.addEventListener('change',()=>{
+  cart.choice=domainChoice.selectedIndex
+  if(cart.choice===2)cart.domain=domainField.value=''
+  reflectDomain()
+  saveCart()
+})
+domainField.oninput=()=>{
+  cart.domain=domainField.value.trim()
+  reflectDomain()
+  saveCart()
+}
+click('[data-cart]',showList)
+click('#basketView a',close)
+click('[data-add]',b=>{
+  const key=b.dataset.add
+  if(!Object.hasOwn(data.services,key))return
+  if(cart.items.some(item=>itemService(item)===key))return showList()
+  addProject([{key}])
+})
+click('#cartApply',()=>{
+  const [key,tier]=optionsList.value.split(':')
+  addProject([tier===undefined?{key}:{key,tier:+tier}])
+})
+click('[data-cycle]',b=>{
+  cart.term=b.dataset.cycle
+  saveCart()
+  renderCart()
+})
+click('#applyPromo',()=>{
+  const code=cart.code?'':$('#promoInput').value.trim().toUpperCase()
+  if((!cart.code&&!code)||!costOf({...cart,code})){
+    $('#promoError').textContent='Unknown code. Try PREVIEW10.'
+    return
+  }
+  cart.code=code
+  saveCart()
+  renderCart()
+})
+click('#cartKeep',()=>{
+  try{
+    const items=cart.items.map(({key,tier})=>({key,tier}))
+    localStorage.setItem(resumeKey,JSON.stringify({items,term:cart.term,code:'',until:Date.now()+604800000}))
+    hasBackup=true
+    $('#cartKeep').textContent='Update saved cart'
+    $('#cartForget').hidden=false
+    $('#basketInfo').textContent='Saved for seven days on this device. Save again after any changes. Domain names, notes and codes are excluded.'
+  }catch{$('#basketInfo').textContent='This browser did not allow a saved cart.'}
+})
+click('#cartForget',()=>{
+  forgetBackup()
+  $('#cartKeep').textContent='Save for 7 days'
+  $('#basketInfo').textContent=hasBackup?'Could not remove saved selections.':'Removed the saved copy. Your open cart is unchanged.'
+})
+click('#requestList',()=>{
+  const result=costOf(cart)
+  if(!result)return
+  let domain=''
+  if(!$('#basketDomain').hidden){
+    domain='Domain · '+domainChoice.value
+    if(cart.choice!==2 && cart.domain){
+      const parsed=parseDomain(cart.domain,cart.choice===1?'.com':'')
+      if(!parsed.valid){
+        domainField.setAttribute('aria-invalid','true')
+        $('#domainFeedback').textContent=parsed.error
+        return domainField.focus()
+      }
+      domain+=' · '+parsed.name
+    }
+  }
+  const brief=[domain,cart.planner,cart.guide,cart.toolkit].filter(Boolean).join('\n')
+  prepare(result.lines[0].service,brief)
+  form.elements.service.closest('.picker').hidden=true
+  form.elements.details.maxLength=1750
+  activeCart={cart:cartSelection(),summary:result.summary}
+  activeCart.cart.items=cart.items.map(item=>({...item}))
+  $('#orderReview strong').textContent=result.lines.map(l=>l.label).join(' + ')+(result.subtotal?' · '+formatINR(result.first)+' first invoice':' · Confirm price')
+  $('#orderReview').hidden=false
+  title.textContent='Guest enquiry'
+})
+click('#editBasket',showList)
+readCart()
+syncCart()
+window.addEventListener('pageshow',e=>{
+  if(e.persisted && !memoryOnly){
+    cart=emptyCart()
+    readCart()
+    syncCart()
+    if(panel.open)close()
+  }
+})
+
+// No draft or contact details leave this page until a visitor explicitly submits.
+const direct=$('#directReview'), consent=$('#requestConsent'), submitRequest=$('#sendDirect')
+let reviewRevision=0, directMode='', submitting=false, lastReceipt
+async function requestAPI(op,body){
+  if(!['http:','https:'].includes(location.protocol))throw Error('Direct requests require the hosted website.')
+  const response=await fetch('/api/partner/'+op,{
+    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)
+  })
+  const result=await response.json().catch(()=>null)
+  if(!response.ok || !result)throw Error(result?.error || 'Could not confirm this request. Please try again.')
+  return result
+}
+function resetPermission(){
+  consent.checked=false
+  submitRequest.disabled=true
+  $('#requestNotice').textContent=''
+}
+function readyToSend(){
+  submitRequest.disabled=submitting || !directMode || !consent.checked || draft.value.trim().length<3
+}
+consent.onchange=readyToSend
+function reviewedMessage(){
+  return [activeCart?.summary,draft.value.trim()].filter(Boolean).join('\n\n')
+}
+async function reviewDirect(){
+  const rev=++reviewRevision
+  resetPermission()
+  directMode=''
+  direct.hidden=true
+  $('#requestOrder').hidden=!activeCart
+  $('#requestOrder').textContent=activeCart?.summary||''
+  const {service,person,reply}=source.elements
+  if(!Object.hasOwn(data.cart.topics,service.value))return
+  const note=$('#statusNote')
+  note.textContent='Review your message before sharing it.'
+  if(!reply.value.includes('@') || person.value.trim().length<2){
+    note.textContent='For direct submission, edit your details to include a name and email. You can also send the draft through an app.'
+    return
+  }
+  try{
+    const {mode}=await requestAPI('intake',{})
+    if(rev!==reviewRevision)return
+    if(!['live','test'].includes(mode))throw Error()
+    directMode=mode
+    if(mode==='test'&&!/^[a-z0-9._+-]+@[a-z0-9-]+\.test$/i.test(reply.value.trim())){
+      directMode=''
+      direct.hidden=true
+      note.textContent='For a test enquiry, edit your details and use a fictional email such as alex@example.test. You can also keep this draft.'
+      return
+    }
+    direct.hidden=false
+    $('#directHint').textContent=mode==='test'?'Private preview · Use fictional details and a .test email. No message or payment will be sent.':'Send to Veehoster for review. No payment or subscription.'
+    $('#sendDirect span').textContent=mode==='test'?'Save test enquiry':'Send enquiry'
+    $('#statusNote').textContent='Review your enquiry for '+reply.value.trim()+'. You can also send the draft through your own app.'
+  }catch{
+    if(rev===reviewRevision)note.textContent='Direct submission is unavailable. Your draft is ready to copy, download or send through an app.'
+  }
+}
+submitRequest.onclick=async()=>{
+  if(submitRequest.disabled || !consent.checked || submitting)return
+  const rev=reviewRevision, order=activeCart
+  const {service,person,reply}=source.elements
+  const channel=order?'Cart':source===inline?'Contact':requestSource
+  const payload={source:channel,topic:service.value,name:person.value.trim(),email:reply.value.trim(),
+    message:draft.value.trim(),mode:directMode,consent:true,...order}
+  const snapshot=reviewedMessage()
+  if(new TextEncoder().encode(JSON.stringify(payload)).length>6000){
+    $('#requestNotice').textContent='Shorten your message before submitting. You can still download the full draft.'
+    return
+  }
+  submitting=true
+  submitRequest.disabled=draft.readOnly=consent.disabled=$('#edit').disabled=true
+  $('#requestNotice').textContent='Saving your enquiry…'
+  try{
+    const {id}=await requestAPI('enquire',payload)
+    if(!id)throw Error('Could not confirm submission. Retry with the same details.')
+    lastReceipt={id,email:payload.email,summary:snapshot}
+    if(order && JSON.stringify(order.cart)===JSON.stringify(cartSelection()))resetProject()
+    if(rev!==reviewRevision || summary.hidden || !panel.open){
+      toast('Saved enquiry · '+id)
+      return
+    }
+    $('#receiptID').textContent='Reference · '+id
+    $('#receiptNote').textContent=payload.mode==='test'?'Test enquiry saved in the owner CRM. No message was sent. Keep this reference to check its status.':'Your enquiry is with Veehoster for review. Keep the reference and use your email to check progress. No order has been placed.'
+    $('#receiptBrief').textContent=snapshot
+    view($('#requestReceipt'),payload.mode==='test'?'Test enquiry saved':'Enquiry received')
+    if(order)activeCart=null
+    resetPermission()
+  }catch(err){
+    if(rev===reviewRevision)$('#requestNotice').textContent=err.message
+  }finally{
+    submitting=draft.readOnly=consent.disabled=$('#edit').disabled=false
+    readyToSend()
+  }
+}
+click('#saveReceipt',()=>downloadLocal('Veehoster · '+lastReceipt.id+'\n\n'+lastReceipt.summary,'Veehoster-'+lastReceipt.id+'.txt','text/plain'))
+const lookup=$('#lookupForm')
+click('[data-track]',()=>{
+  lookup.elements.reference.value=lastReceipt?.id||''
+  lookup.elements.email.value=lastReceipt?.email||''
+  $('#trackResult').textContent=''
+  view($('#requestTrack'),'Track your enquiry')
+})
+lookup.oninput=()=>{$('#trackResult').textContent=''}
+lookup.onsubmit=async ev=>{
+  ev.preventDefault()
+  const button=$('button',lookup), result=$('#trackResult')
+  button.disabled=true
+  result.textContent='Checking…'
+  const id=lookup.elements.reference.value.trim(),email=lookup.elements.email.value.trim()
+  try{
+    const info=await requestAPI('request-status',{id,email})
+    if(id!==lookup.elements.reference.value.trim()||email!==lookup.elements.email.value.trim())return
+    result.textContent=info.status?id.toUpperCase()+' · '+info.status:'Unable to check this request.'
+  }catch(err){result.textContent=err.message}
+  finally{button.disabled=false}
+}
+
+// The guide only adds the recommendation and answer labels on request.
 ;(() => {
   const guide = $('#advisor')
   if (!guide) return
@@ -1414,7 +1749,7 @@ if(spec){
   const choices = $('#guideChoices'), result = $('#guideResult')
   const answers = []
   const back = $('#guideBack'), restart = $('#guideRestart')
-  let key, brief, request
+  let key, brief, request, selectedPlan
   function render() {
     const [goal, need, detail] = answers
     const path = paths[goal], step = answers.length
@@ -1457,7 +1792,8 @@ if(spec){
       $('#guideReason').textContent = reason
       $('#guideTip').textContent = tip
       $('#guideAnswers').textContent = label + ' · ' + context
-      $('#guideSave span').textContent = saved.includes(key) ? 'View shortlist' : 'Save service'
+      selectedPlan = plan ? {key:group,tier:level} : {key}
+      $('#guideSave span').textContent = plan ? 'Add plan to cart' : 'Add to cart'
       request = [path.title + ' · ' + label, context, name, plan?.cost,
         'Please confirm the scope, setup costs and any recurring fees.'].filter(Boolean).join('\n')
       brief = [path.title, label, context, name, plan?.cost, plan?.scope, reason, tip].filter(Boolean).join('\n')
@@ -1478,11 +1814,7 @@ if(spec){
   click('[data-advisor]', () => render())
   $('#guideDownload').onclick = () => downloadLocal(brief, 'Veehoster-project.txt', 'text/plain')
   $('#guideSave').onclick = () => {
-    if (!saved.includes(key) && authorised.has(key)) {
-      saved.push(key)
-      saveList()
-    }
-    showList()
+    addProject([selectedPlan],selectedPlan.tier===undefined?null:'annual',{guideService:key,guide:$('#guideAnswers').textContent})
   }
   let edited, previous
   $('#guideAsk').onclick = () => {
@@ -1545,7 +1877,7 @@ function websiteEstimate(data, state) {
   }
   const inr = n => '₹' + n.toLocaleString('en-IN')
   const profile = () => model.industries[sector.selectedIndex]
-  let startingPackage, manualTier, message, download, step = 0, reached = 0
+  let cartProject, startingPackage, manualTier, message, download, step = 0, reached = 0
   function selectIndustry() {
     startingPackage = null
     const p = profile()
@@ -1633,6 +1965,12 @@ function websiteEstimate(data, state) {
       ['Goal',purpose+' · '+action],['Pages',pages.join(', ')],['Domain',$('#wpDomain').value],
     ]
     if (originLabel) brief.splice(1,0,['Starting package',originLabel])
+    const items=[{key:'design',tier:chosen}]
+    if(host)items.push({key:state.hosting===1?'shared':'wordpress',tier:0})
+    const requirements=brief.filter(([label])=>label!=='Domain').map(([label,value])=>label+' · '+value)
+    const options=separate.filter(label=>!label.startsWith('Domain'))
+    if(options.length)requirements.push('Additional scope · '+options.join(', '))
+    cartProject={items,term,planner:requirements.join('\n'),choice:state.domain}
     const costs = [...charges,['Included',(goal === 1 && chosen === 2 ? 'Product enquiries' : feature)+' · '+design.care],
       ['Package total',amount(invoice)]]
     if (term === 'monthly') costs.push(['12-month cost',inr(year)])
@@ -1688,8 +2026,16 @@ function websiteEstimate(data, state) {
   }
   $('#wpDownload').onclick = () => downloadLocal(download,'Veehoster-website-plan.txt','text/plain')
   $('#wpPrint').onclick = () => window.print()
+  $('#wpCart').onclick=()=>{
+    refresh()
+    const {items,term,planner,choice}=cartProject
+    form.elements.organisation.value=org.value.trim()
+    // Respect “Arrange my own” even after a previous planner configuration.
+    if(items.length===1 && cart.plannerHost)cart.items=cart.items.filter(item=>itemService(item)!=='host')
+    addProject(items,term,{planner,plannerHost:items.length>1,choice,domain:choice===2?'':cart.domain})
+  }
   $('#wpEnquire').onclick = () => {
-    prepare('web',message,'Discuss your website')
+    prepare('web',message,'Discuss your website','Planner')
     form.elements.organisation.value = org.value.trim()
   }
   // Only public catalogue choices may be passed from an industry or guide link.
@@ -1885,7 +2231,7 @@ if ($('#toolkit')) {
     const invalid = !address.hidden && site.value.trim() && !choices.site
     $('#kitSiteError').textContent = invalid ? 'Enter just the domain, such as example.in, or leave it blank.' : ''
     site.setAttribute('aria-invalid',String(!!invalid))
-    $('#kitContact').disabled = $('#kitSave').disabled = !!invalid
+    $('#kitCart').disabled = $('#kitContact').disabled = $('#kitSave').disabled = !!invalid
     plan = hubPlan(choices)
     $('#status-audit').textContent = plan?.score ? plan.score+' passed' : 'Not checked'
     $('#status-migration').textContent = plan?.readiness || 'Not checked'
@@ -2043,6 +2389,13 @@ if ($('#toolkit')) {
     suggestions.hidden = false
     suggestions.focus()
   }
+  click('#kitCart',()=>{
+    if(!plan)return
+    const domain=choices.site ? {domain:choices.site,choice:0} :
+      choices.domains.length===1?{domain:choices.domains[0],choice:1}:{}
+    const items=cart.items.some(item=>itemService(item)===plan.service)?[]:[{key:plan.service}]
+    addProject(items,null,{toolkitService:plan.service,toolkit:plan.brief,...domain})
+  })
   click('#kitSave',()=>downloadLocal(plan.report,'Veehoster-action-plan.txt','text/plain'))
   click('#kitDraft',()=>prepare(plan.service,plan.brief))
   async function hubApi(op, payload = {}) {
@@ -2272,6 +2625,12 @@ if (pricingRoot) {
       if (rect.top < 90 || rect.bottom > innerHeight - 40)
         event.currentTarget.scrollIntoView({ block: 'center' })
     })
+    $('[data-cart-plan]',card).onclick = () => {
+      select(i,true)
+      const key=$('[data-category][aria-pressed=true]')?.dataset.key || 'design'
+      const domain=carry && service().service==='host' ? {domain:carry.name,choice:carry.owned?0:1} : {}
+      addProject([{key,tier:i}],annual()?'annual':'monthly',domain)
+    }
     $('[data-plan-enquiry]', card).addEventListener('click', () => {
       select(i, true)
       const group = service()
@@ -2287,7 +2646,7 @@ if (pricingRoot) {
         (examplePricing ? 'Example budget · ' : 'Budget · ') +
         invoice(i) +
         '.\nPlease confirm the features, setup cost, taxes and renewal price.'
-      prepare(group.service, note, group.names[i] + ' · ' + type)
+      prepare(group.service, note, group.names[i] + ' · ' + type,'Pricing')
       if (carry && group.service === 'host') {
         chooseValue($('#planDomain select'), carry.owned ? 1 : 2)
         form.elements.requestedDomain.value = carry.name

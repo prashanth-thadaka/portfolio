@@ -465,3 +465,79 @@ test('preview never becomes live. Expired sends and ambiguous failures cannot tr
   assert.equal((await history())[0].state,'Cancelled')
   assert.equal(requests.length,0)
 })
+
+import { cartCatalog } from '../src/components/cart.mjs'
+import { cartEstimate } from '../src/scripts/cart-model.mjs'
+const exampleCart={items:[{key:'design',tier:1},{key:'shared',tier:0},{key:'email'}],term:'annual',code:''}
+const guest={name:'Sample Academy',email:'office@example.test',mode:'test',source:'Cart',topic:'web',
+  message:'School website and hosting',cart:exampleCart,summary:cartEstimate(cartCatalog,exampleCart).summary,consent:true}
+
+test('cart uses full invoices, excludes unpriced items and counts a first-invoice promotion once',()=>{
+  const calculate=(diff={},preview=false)=>cartEstimate(cartCatalog,{...exampleCart,...diff},preview)
+  assert.equal(calculate().subtotal,25978)
+  assert.equal(calculate().lines[2].price,null)
+  const monthly=calculate({term:'monthly',code:'PREVIEW10'},true)
+  assert.equal(monthly.subtotal,2698)
+  assert.equal(monthly.first,2428.2)
+  assert.equal(monthly.year,32106.2)
+  assert.match(monthly.summary,/₹2,428.20/)
+  assert.equal(calculate({code:'PREVIEW10'}),null)
+  assert.equal(calculate({code:'FAKE'},true),null)
+  for(const items of [[],[{key:'shared',tier:3}],[{key:'unknown'}],[{key:'__proto__'}],
+    [{key:'shared',tier:1},{key:'wordpress',tier:2}],[{key:'web'},{key:'design',tier:0}]]){
+    assert.equal(calculate({items}),null)
+  }
+  for(const [key,plan] of Object.entries(cartCatalog.plans))for(const term of ['monthly','annual']){
+    plan.names.forEach((_,tier)=>assert.equal(calculate({items:[{key,tier}],term}).first,plan[term][tier]))
+  }
+})
+test('guest lead requires consent and current prices, deduplicates and exposes only a public milestone',async()=>{
+  const {env,profile}=harness(), owner=profile('owner'), visitor=profile('visitor')
+  env.OWNER_PARTNER_ID=(await owner.join()).id
+  for(const change of [{consent:false},{email:'real@example.com'},{mode:'live'},{summary:'₹0'},
+    {cart:{...exampleCart,term:'monthly'}},{source:'Owner'},{source:'Contact'},{topic:'support'}]){
+    await visitor.call('enquire',{...guest,...change},400)
+  }
+  assert.equal((await owner.call('crm')).rows.length,0)
+  const {id}=await visitor.call('enquire',guest)
+  assert.match(id,/^C-[A-F0-9]{12}$/)
+  assert.equal((await visitor.call('enquire',guest)).id,id)
+  const {rows}=await owner.call('crm')
+  assert.equal(rows.length,1)
+  assert.equal(rows[0].source,'Cart')
+  assert.ok(rows[0].brief.includes(guest.summary))
+  assert.equal(rows[0].value,0)
+  assert.equal((await env.DB.prepare('SELECT COUNT(*) n FROM crm_messages').bind().first()).n,0)
+  const status={id,email:guest.email}
+  await visitor.call('request-status',{id,email:'another@example.test'},404)
+  assert.deepEqual(await visitor.call('request-status',status),{status:'Received'})
+  await owner.call('crm-save',{...edit,id})
+  assert.deepEqual(await visitor.call('request-status',status),{status:'Under review'})
+  await owner.call('crm-delete',{id,revision:1,confirm:id})
+  await visitor.call('request-status',status,404)
+})
+test('planner, contact, pricing and service requests enter the CRM and respect preview and live boundaries',async()=>{
+  const {env,profile}=harness(), visitor=profile('guest'),owner=profile('owner')
+  env.OWNER_PARTNER_ID=(await owner.join()).id
+  const {cart,summary,...plain}=guest
+  for(const source of ['Planner','Website','Contact','Pricing']){
+    const {id}=await visitor.call('enquire',{...plain,source,topic:'growth'})
+    const record=(await owner.call('crm')).rows.find(row=>row.id===id)
+    assert.equal(record.source,source)
+    assert.equal(record.service,cartCatalog.topics.growth)
+    await owner.call('crm-save',{id,...edit})
+  }
+  const current=(await owner.call('crm')).rows[0]
+  env.HUB_LIVE='true'
+  await visitor.call('request-status',{id:current.id,email:current.email},404)
+  await visitor.call('enquire',guest,400)
+  const discounted={...exampleCart,code:'PREVIEW10'}
+  await visitor.call('enquire',{...guest,mode:'live',cart:discounted,summary:cartEstimate(cartCatalog,discounted,true).summary},400)
+  delete env.OWNER_PARTNER_ID
+  await visitor.call('enquire',{...guest,mode:'live'},503)
+})
+test('status lookups are rate limited even when references are missing',async()=>{
+  const {profile}=harness(), visitor=profile('guest')
+  for(let i=0;i<8;i++)await visitor.call('request-status',{},404)
+  await visitor.call('request-status',{},429)
+})

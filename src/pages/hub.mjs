@@ -72,6 +72,7 @@ export function hub() {
           <p role="alert" id="kitSiteError"></p>
           <div class="fields">${picker('When do you need help?','kitTime',timelines)}</div>
           <button class="btn primary" id="kitContact">[i:MessageCircle] Review enquiry</button>
+          <button class="link" id="kitCart" type="button">[i:ShoppingBag] Add to cart</button>
           <button class="link" id="kitSave">[i:Download] Download plan</button>
           <div id="kitReview" hidden>
             <h3>Details to share</h3><p id="kitBrief"></p>

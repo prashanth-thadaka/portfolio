@@ -1,4 +1,4 @@
-// The guide keeps answers in memory. Only an explicit save writes a service ID.
+// The guide only adds the recommendation and answer labels on request.
 ;(() => {
   const guide = $('#advisor')
   if (!guide) return
@@ -6,7 +6,7 @@
   const choices = $('#guideChoices'), result = $('#guideResult')
   const answers = []
   const back = $('#guideBack'), restart = $('#guideRestart')
-  let key, brief, request
+  let key, brief, request, selectedPlan
   function render() {
     const [goal, need, detail] = answers
     const path = paths[goal], step = answers.length
@@ -49,7 +49,8 @@
       $('#guideReason').textContent = reason
       $('#guideTip').textContent = tip
       $('#guideAnswers').textContent = label + ' · ' + context
-      $('#guideSave span').textContent = saved.includes(key) ? 'View shortlist' : 'Save service'
+      selectedPlan = plan ? {key:group,tier:level} : {key}
+      $('#guideSave span').textContent = plan ? 'Add plan to cart' : 'Add to cart'
       request = [path.title + ' · ' + label, context, name, plan?.cost,
         'Please confirm the scope, setup costs and any recurring fees.'].filter(Boolean).join('\n')
       brief = [path.title, label, context, name, plan?.cost, plan?.scope, reason, tip].filter(Boolean).join('\n')
@@ -70,11 +71,7 @@
   click('[data-advisor]', () => render())
   $('#guideDownload').onclick = () => downloadLocal(brief, 'Veehoster-project.txt', 'text/plain')
   $('#guideSave').onclick = () => {
-    if (!saved.includes(key) && authorised.has(key)) {
-      saved.push(key)
-      saveList()
-    }
-    showList()
+    addProject([selectedPlan],selectedPlan.tier===undefined?null:'annual',{guideService:key,guide:$('#guideAnswers').textContent})
   }
   let edited, previous
   $('#guideAsk').onclick = () => {

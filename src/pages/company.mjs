@@ -33,7 +33,7 @@ export function cases(){
  ['What did the design need to solve?','A broad catalogue can leave visitors unsure which product to choose. We grouped the first decisions around building a site, hosting it and finding customers.'],
  ['How did the interface change?','A compact search tool sits alongside service discovery. The hosting comparison keeps the chosen plan and billing preference together in an enquiry.'],
  ['How does the mobile layout work?','The site moves from a two-column introduction to a single reading order. Cards stack and the navigation becomes a drawer. The most important actions stay visible beside their context.'],
- ['How can someone compare choices later?','Compare the full list of features, choose a billing period and send the plan details with your enquiry. A separate shortlist combines requests for several services.']
+ ['How can someone compare choices later?','Compare the full list of features, choose a billing period and send the plan details with your enquiry. Use the cart to combine services in one enquiry.']
  ]),'tint')+
  caseTrial()+
  section('Explore by task','Three project briefs',featuresGrid([
@@ -56,7 +56,7 @@ export function careers(){
  split(head('Expressions of interest','No current vacancies are listed.','A short introduction and a public portfolio link are enough. This is an expression of interest for future opportunities. Please omit sensitive records.'),href('partners','Explore independent sales partnerships','link'))
 }
 export function contact(){
- return `<section class="contact contactPage"><div class="wrap"><div class="grid"><div class="contactIntro"><div class="contactKicker">${vignette("contact","MessagesSquare")}<p class="eyebrow">Contact Veehoster</p></div><h1>How can we <span>help you?</span></h1><p class="lead">Call or message us directly. If you use the form, you’ll review your enquiry before sending it by email or WhatsApp.</p>${contacts()}</div><div class="formPanel"><h2>Prepare your enquiry</h2>${contactShortcuts()}${quoteForm('contact','general')}</div></div></div></section>`+
+ return `<section class="contact contactPage"><div class="wrap"><div class="grid"><div class="contactIntro"><div class="contactKicker">${vignette("contact","MessagesSquare")}<p class="eyebrow">Contact Veehoster</p></div><h1>How can we <span>help you?</span></h1><p class="lead">Review your enquiry before sending it directly or sharing a draft by email or WhatsApp.</p>${contacts()}<button type="button" class="link margin" data-track>[i:Search] Track an enquiry</button></div><div class="formPanel"><h2>Prepare your enquiry</h2>${contactShortcuts()}${quoteForm('contact','general')}</div></div></div></section>`+
  section('Ways to start','What do you need help with?',featuresGrid([
  ['MessageSquare','Project consultation','Tell us who the website or application is for and what they need to do.','web#planner','Plan a website'],
  ['Server','Domains and hosting','Share your current setup, traffic and preferences for migration or renewal.','host','Compare hosting'],
@@ -66,7 +66,7 @@ export function contact(){
  ${ask('access','[i:KeyRound] Get access help','outline','I need help accessing my existing account.')}
  ${ask('support','[i:Headset] Technical support','outline','I need help with an existing service.')}</div>`,'tint','account')+
  diagnostic()+
- split(head('Enquiry privacy','You control what you share.','Your message is prepared on this device. Choosing email or WhatsApp opens the message in that application. Review the recipient and press Send there.'),checks(['The shortlist saves service choices for this browser tab.','When you take a name to hosting, this tab passes it to the plan form. Only opening ICANN Lookup shares the name with ICANN.','Your name and contact details stay out of browser storage.','Downloading a draft saves a text file on your device.']),'','privacy')
+ split(head('Enquiry privacy','You control what you share.','Direct submission saves your reviewed request for the owner. Choosing email or WhatsApp opens a draft in that application. Press Send there to finish.'),checks(['Your cart keeps selections, project notes and domain choices in this tab.','When you take a name to hosting, this tab passes it to the plan form. Only opening ICANN Lookup shares the name with ICANN.','Contact form fields are never added to your saved cart.','Downloading a draft saves a text file on your device.']),'','privacy')
 }
 export const articles=[
  ['launch','Websites','What Every Small Business Needs Before Launching a Website','Decide what a visitor should be able to do before choosing a page layout.','web',[
@@ -124,7 +124,7 @@ const questions=[
  ['Branding','branding','files','Can I request editable logo files?','Include required formats, print sizes and usage rights in the project brief so the final handover can cover them.'],
  ['Partners','partners','referrals','How do I become a Veehoster partner?','Create your partner ID, sign in and submit a lead with permission. Track the quotation, your 30% commission and payment status in the partner dashboard.'],
  ['Billing and renewals','host','renew','How do website renewals work?','Domain, hosting, email, software licences and maintenance can have different renewal dates. Ask for the next charge and billing cycle for each service.'],
- ['Billing and renewals','contact','pay','How do I request an itemised quote?','Select a plan and choose its enquiry button. You can also shortlist several services and ask for a combined quote. You can ask us to separate project fees, renewals and optional services before you decide.']
+ ['Billing and renewals','contact','pay','How do I request an itemised quote?','Select a plan and choose its enquiry button. You can also combine several services in your cart. You can ask us to separate project fees, renewals and optional services before you decide.']
 ]
 function library(isFAQ){
  const cats=isFAQ?[...new Set(questions.map(q=>q[0]))]:[...new Set(articles.map(a=>a[1]))]

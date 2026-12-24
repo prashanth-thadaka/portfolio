@@ -93,7 +93,7 @@ async function messageApi(op,data,q,now,env) {
     AND NOT EXISTS(SELECT 1 FROM crm_messages WHERE (recipient=? OR lead=?) AND
       state IN ('Accepted','Delivered','Unknown','Simulated','Failed') AND updated>?)
     AND (SELECT COUNT(*) FROM crm_messages WHERE created>=? AND state<>'Cancelled')<25`,
-    keyId,id,...salesSources.map(source=>lead.source===source?id:null),lead.revision,lead.profileVersion,
+    keyId,id,...salesKeys(lead),lead.revision,lead.profileVersion,
     channel,destination,recipient,template,copy.subject,copy.body,data.permission.trim(),mode,now,when,now,
     recipient,recipient,id,when-oneDay,now-oneDay).run()
   if(!added.meta.changes) return fail('Blocked. Check opt-outs, pending messages and the 24-hour contact limit. Maximum 25 schedules per day.',409)

@@ -146,6 +146,7 @@ function tier(group, i) {
   <div class="cost"><strong>${currency(total / 12)}</strong><span>/month</span><button type="button" class="tipButton rateHelp" aria-label="How billing works" data-tip="Annual plans show a monthly equivalent. The full yearly amount is due together. Monthly plans are billed one month at a time.">[i:CircleHelp]</button></div>
   <div class="invoiceRow"><p class="invoice">${currency(total)} billed annually</p><small>Save ${currency(group.monthly[i] * 12 - total)}</small></div>
   <button class="btn ${selected ? 'primary' : 'outline'}" data-plan-enquiry>[i:MessageSquareText]<span>Enquire about ${name}</span></button>
+  <button type="button" class="link cartPlan" data-cart-plan>[i:ShoppingBag] Add to cart</button>
   </div>
   <div class="tierBody"><h4 class="tierSubtitle">${group.service === 'host' ? 'Plan resources' : 'Website scope'}</h4>
   <div class="capacityPair">${group.rows

@@ -26,7 +26,7 @@
   }
   const inr = n => '₹' + n.toLocaleString('en-IN')
   const profile = () => model.industries[sector.selectedIndex]
-  let startingPackage, manualTier, message, download, step = 0, reached = 0
+  let cartProject, startingPackage, manualTier, message, download, step = 0, reached = 0
   function selectIndustry() {
     startingPackage = null
     const p = profile()
@@ -114,6 +114,12 @@
       ['Goal',purpose+' · '+action],['Pages',pages.join(', ')],['Domain',$('#wpDomain').value],
     ]
     if (originLabel) brief.splice(1,0,['Starting package',originLabel])
+    const items=[{key:'design',tier:chosen}]
+    if(host)items.push({key:state.hosting===1?'shared':'wordpress',tier:0})
+    const requirements=brief.filter(([label])=>label!=='Domain').map(([label,value])=>label+' · '+value)
+    const options=separate.filter(label=>!label.startsWith('Domain'))
+    if(options.length)requirements.push('Additional scope · '+options.join(', '))
+    cartProject={items,term,planner:requirements.join('\n'),choice:state.domain}
     const costs = [...charges,['Included',(goal === 1 && chosen === 2 ? 'Product enquiries' : feature)+' · '+design.care],
       ['Package total',amount(invoice)]]
     if (term === 'monthly') costs.push(['12-month cost',inr(year)])
@@ -169,8 +175,16 @@
   }
   $('#wpDownload').onclick = () => downloadLocal(download,'Veehoster-website-plan.txt','text/plain')
   $('#wpPrint').onclick = () => window.print()
+  $('#wpCart').onclick=()=>{
+    refresh()
+    const {items,term,planner,choice}=cartProject
+    form.elements.organisation.value=org.value.trim()
+    // Respect “Arrange my own” even after a previous planner configuration.
+    if(items.length===1 && cart.plannerHost)cart.items=cart.items.filter(item=>itemService(item)!=='host')
+    addProject(items,term,{planner,plannerHost:items.length>1,choice,domain:choice===2?'':cart.domain})
+  }
   $('#wpEnquire').onclick = () => {
-    prepare('web',message,'Discuss your website')
+    prepare('web',message,'Discuss your website','Planner')
     form.elements.organisation.value = org.value.trim()
   }
   // Only public catalogue choices may be passed from an industry or guide link.

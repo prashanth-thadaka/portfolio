@@ -197,7 +197,7 @@ export function navigation(k, logo, target, { solo, href, ask, e }) {
   return `<a class="skip" href="#main">Skip to content</a>
     <header class="bar"><div class="wrap navrow">${logo}
       <nav id="navigation" aria-label="Main">${nav}</nav>
-      <div class="navActions">${solo ? '' : earn('mobileEarn') + '<button type="button" class="basket" data-cart aria-label="Open service shortlist" data-tip="Review the services you’ve shortlisted.">[i:ShoppingBag]<span hidden></span></button>'}
+      <div class="navActions">${solo ? '' : earn('mobileEarn') + '<button type="button" class="basket" data-cart aria-label="Open cart" data-tip="Review your cart or track an enquiry.">[i:ShoppingBag]<span hidden></span></button>'}
         ${signIn}<button type="button" class="burger" aria-label="Toggle navigation" aria-expanded="false" aria-controls="navigation">[i:Menu][i:X]</button>
       </div>
     </div></header>`
