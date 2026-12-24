@@ -61,7 +61,7 @@ export async function handle(request, env, ctx) {
     request.headers.get('sec-fetch-site') === 'cross-site'
   )
     return fail('Invalid request.', 403)
-  const maxBody=['client-ticket','crm-ticket'].includes(op)?48000:6000
+  const maxBody=['client-files','crm-files'].includes(op)?720000:['client-ticket','crm-ticket'].includes(op)?48000:6000
   if (+request.headers.get('content-length') > maxBody) return fail('Shorten the message.')
   const reader=request.body?.getReader(),decoder=new TextDecoder()
   let raw='',size=0,data
@@ -187,6 +187,13 @@ export async function handle(request, env, ctx) {
   if (op==='crm' || op.startsWith('crm-')) {
     if(viewer&&grant&&['Owner','Admin','Support'].includes(grant.role)&&['crm-ticket','crm-tickets'].includes(op))
       return ticketDesk(op,request,env,q,now,data,{...grant,id:viewer.id})
+    if(viewer&&grant&&['Owner','Admin','Support'].includes(grant.role)&&op==='crm-files')return privateFile(request,env,q,now,data,{...grant,id:viewer.id})
+    if(viewer&&grant?.role==='Owner'){
+      if(op==='crm-projects')return projectDesk(request,env,q,now,data,viewer)
+      if(op==='crm-launch')return launchDesk(request,env,q,now,data,viewer)
+      if(op==='crm-content')return contentDesk(request,env,q,now,data,viewer)
+      if(op==='crm-suppliers')return supplierDesk(request,env,q,now,data,viewer)
+    }
     if(viewer&&grant?.role==='Owner'&&op==='crm-business')return businessDesk(request,env,q,now,data,viewer)
     if(viewer&&grant?.role==='Owner'&&op==='crm-finance')return financeDesk(request,env,q,now,data,viewer)
     if(viewer&&grant?.role==='Owner'&&op==='crm-operations')return operations(request,env,q,now,data,viewer)

@@ -13,7 +13,86 @@
   const helpTopic=['start','hosting','domain','wordpress','email','ssl','billing','migration','security'].includes(topic)?topic:''
   const landing=helpTopic?'Tickets':new URLSearchParams(location.search).get('renewals')==='1'?'Renewals':'Overview'
   tab=landing
-    // Shared conversation controls. Authorisation and version checks live on the Worker.
+    // Shared owner, support and client controls. The server authorises each subject and action.
+  async function filePanel(node,send,prefix,scope,subject){
+    const apiFile=fields=>send(prefix+'files',{scope,subject,...fields})
+    try{
+      const {ready,files}=await apiFile({})
+      if(!node.isConnected)return
+      node.innerHTML=`<details><summary>Private attachments · ${files.length}</summary>
+        <p>Shared with the customer and authorised staff. Remove secrets and personal information first.</p>
+        ${files.map(f=>`<div class="vhPost"><b>${esc(f.label)}</b><div class="actions"><button type="button" class="link" data-get="${f.id}">Download</button>
+        <button type="button" class="link" data-remove="${f.id}">Remove</button></div></div>`).join('')}
+        ${ready?'<label>PNG, JPG or UTF-8 text · 512 KB maximum<input type="file" accept=".png,.jpg,.jpeg,.txt"></label><button type="button" class="btn outline" data-upload>Upload for scanning</button>':'<p>Uploads are paused until scanning is available.</p>'}
+        <p role="alert"></p></details>`
+      node.onclick=async e=>{
+        const b=e.target.closest('button')
+        if(!b)return
+        e.stopPropagation()
+        const notice=node.querySelector('[role=alert]')
+        b.disabled=true
+        try{
+          if(b.dataset.get){
+            const {label,content}=await apiFile({action:'download',id:b.dataset.get})
+            const link=document.createElement('a')
+            link.href=URL.createObjectURL(new Blob([Uint8Array.from(atob(content),c=>c.charCodeAt(0))],{type:'application/octet-stream'}))
+            link.download=label;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),6000)
+            return
+          }
+          if(b.dataset.remove){
+            if(!b.dataset.confirm){b.dataset.confirm='yes';b.textContent='Confirm permanent removal';return}
+            await apiFile({action:'remove',id:b.dataset.remove})
+          }else{
+            const file=node.querySelector('input').files[0]
+            if(!file||file.size>524288)throw Error('Choose a file up to 512 KB.')
+            notice.textContent='Checking file…'
+            const bytes=new Uint8Array(await file.arrayBuffer())
+            let binary=''
+            for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192))
+            await apiFile({action:'upload',label:file.name,content:btoa(binary)})
+          }
+          await filePanel(node,send,prefix,scope,subject)
+          node.querySelector('details').open=true
+        }catch(error){notice.textContent=error.message}
+        finally{b.disabled=false}
+      }
+    }catch(error){node.textContent=error.message}
+  }
+  async function projectView(node,send,client,selected='',message=''){
+    node.textContent='Loading design projects…'
+    const prefix=client?'client-':'crm-'
+    try{
+      const {projects,stages}=await send(prefix+'projects',{})
+      if(!node.isConnected)return
+      const p=projects.find(p=>p.id===selected)||projects[0]
+      if(!p){node.innerHTML='<section class="salesBox"><h2>Website projects</h2><p>Paid website design orders will appear here.</p>'+(client?'<a class="link" href="../website-planner/">Plan a website</a>':'')+'</section>';return}
+      const tips=['Provide your business name, audience, goals and desired pages.','Confirm your final page list, text, logo and images.','Review the design before development.','Add the test site once development is ready.','Test pages, forms and mobile layouts.','Review the exact version for publication.','Record the live address only after publication.','Confirm access and receipt of the handover materials.','Request ongoing website care. Agree on fees separately.']
+      node.innerHTML=`<div class="salesColumns"><div><section class="salesBox"><h2>Website projects</h2>
+        ${projects.map(r=>`<button class="salesRow" data-project="${esc(r.id)}" aria-pressed="${r===p}"><span>${esc(r.name)}<small>${esc(r.id)}</small></span><span>${esc(r.stage)}</span></button>`).join('')}</section>
+        <section class="salesBox"><h2>Milestones</h2>${stages.map((stage,i)=>`<p>${i+1}. ${esc(stage)} · ${i<p.index?'Completed':i===p.index?'Current':'Upcoming'}</p>`).join('')}</section></div>
+        <section class="salesBox"><h2>${esc(p.stage)}</h2><p>${tips[p.index]}</p><p role="status">${esc(message)}</p>
+        ${p.history.map(h=>`<div class="vhPost"><b>${esc(h.event)}</b><small>${new Date(h.recorded).toLocaleString('en-IN')}</small><p>${esc(h.body)}</p>
+        ${h.link?`<a class="link" target="_blank" rel="noopener noreferrer" href="${esc(h.link)}">Open ${esc(new URL(h.link).hostname)}</a>`:''}</div>`).join('')}
+        <div data-files></div>${p.actions.length?`<form><label>Next step<select name="action">${p.actions.map(a=>'<option>'+esc(a)+'</option>').join('')}</select></label>
+          ${!client&&[2,3,5,6].includes(p.index)?'<label>HTTPS preview or live address<input type="url" name="link" required></label>':''}
+          <label>Instructions or feedback<textarea name="body" required maxlength="2000" minlength="3" rows="5"></textarea></label>
+          <label><input type="checkbox" required> I confirm this step for ${esc(p.id)}. This records approval only and never deploys a website or starts billing.</label>
+          <button class="btn primary">Save update</button><p role="alert"></p></form>`:'<p>Waiting for '+(client?'the project team':'the customer')+'.</p>'}</section></div>`
+      for(const b of node.querySelectorAll('[data-project]'))b.onclick=()=>projectView(node,send,client,b.dataset.project)
+      filePanel(node.querySelector('[data-files]'),send,prefix,'project',p.id)
+      const f=node.querySelector('form')
+      if(f)f.onsubmit=async e=>{
+        e.preventDefault()
+        const b=f.querySelector('button');b.disabled=true
+        try{
+          await send(prefix+'projects',{id:p.id,revision:p.revision,...Object.fromEntries(new FormData(f)),confirm:true})
+          await projectView(node,send,client,p.id,'Milestone recorded.')
+        }catch(error){f.querySelector('[role=alert]').textContent=error.message;b.disabled=false}
+      }
+    }catch(error){node.textContent=error.message}
+  }
+
+  // Shared conversation controls. Authorisation and version checks live on the Worker.
   async function ticketView(node,send,role,selected='',services=[],sync=null){
     const client=role==='Client',manager=['Owner','Admin'].includes(role)
     const prefix=client?'client-':'crm-'
@@ -36,7 +115,7 @@
           <div class="actions">${serviceButtons||'Your services will appear after payment.'}</div></section>`:''}
           <section class="salesBox"><h2>${client?'My tickets':'Support queue'} · ${tickets.filter(x=>x.state==='Open').length} open</h2>
           <div class="fields"><label>Find a ticket<input type="search" placeholder="Reference, service or status"></label></div>
-          ${sorted.map(r=>`<button type="button" class="salesRow" data-ticket="${esc(r.id)}"><span>${esc(r.action)}<small>${esc(r.hostname||r.lead)} · ${esc(r.id)}</small></span>
+          ${sorted.map(r=>`<button type="button" class="salesRow" data-ticket="${esc(r.id)}"><span>${esc(r.action)} · ${esc(r.department)}<small>${esc(r.hostname||r.lead)} · ${esc(r.id)}</small></span>
           <span>${esc(r.state)}${client?'':' · '+esc(r.priority)+' · '+esc(r.assignee||'Unassigned')}<small>${date(r.created)}</small></span></button>`).join('')||'<p>No tickets yet.</p>'}</section>`
         node.querySelector('input').oninput=e=>{
           for(const b of node.querySelectorAll('[data-ticket]'))b.hidden=!b.textContent.toLowerCase().includes(e.target.value.trim().toLowerCase())
@@ -59,6 +138,8 @@
           <small>${date(p.created)}</small><p>${esc(p.body)}</p>
           ${p.attachment?`<details><summary>Attached text log</summary><pre>${esc(p.attachment)}</pre></details>`:''}</div>`).join('')}
         ${!open&&t.response&&posts.at(-1)?.kind!=='Resolve'?`<p>Resolution · ${esc(t.response)}</p>`:''}
+        <div data-files></div>
+        ${open&&client&&t.target&&!posts.some(p=>p.author==='Team')?'<p>First reply target · '+date(t.target)+' · Escalate an urgent issue below.</p>':''}
         ${open?`<div class="fields"><label>Message<textarea name="body" rows="4" maxlength="1500"></textarea></label>
           <label>Attach a plain text log to a reply (32 KB max)<input type="file" accept=".txt,text/plain"></label></div>
           <small>Remove credentials and personal information before sharing.</small>
@@ -66,9 +147,11 @@
           (t.action.startsWith('Renew')?'<small>Resolve renewals from Orders.</small>':btn('Resolve','Send resolution &amp; close'))}
           ${btn('Escalate','Escalate')}</div>
           ${manager?`<div class="fields"><label>Priority<select name="priority">${options(['Normal','High','Urgent'],t.priority)}</select></label>
+          <label>Department<select name="department">${options(['Support','Hosting','Domains','Billing','Design'],t.department)}</select></label>
           <label>Support agent<select name="assignee">${options(['',...staff],t.assignee)}</select></label></div>${btn('Route','Update assignment')}`:''}`:
           `<div class="actions">${btn('Reopen','Reopen ticket')}${client?`<label>Support rating<select name="rating">${options(['1','2','3','4','5'],String(t.rating||5))}</select> / 5</label>${btn('Rate',t.rating?'Update rating':'Submit rating')}`:esc(t.rating?'Rating · '+t.rating+'/5':'')}</div>`}
         <p role="alert"></p></section>`
+      filePanel(node.querySelector('[data-files]'),send,prefix,'ticket',t.id)
       const field=n=>node.querySelector('[name="'+n+'"]')?.value
       let busy=false
       node.onclick=async e=>{
@@ -76,15 +159,15 @@
         if(busy||!action)return
         if(action==='Back')return back()
         busy=true
-        const alert=node.querySelector('[role=alert]')
+        const alert=node.querySelector('.salesBox > [role=alert]')
         try{
-          const file=node.querySelector('[type=file]')?.files[0]
+          const file=node.querySelector('input[accept*="text/plain"]')?.files[0]
           if(file&&action==='Reply'&&(file.size>32768||!/\.txt$/i.test(file.name)))throw Error('Choose a .txt log up to 32 KB.')
           const attachment=action==='Reply'&&file?new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer()):''
           alert.textContent='Saving…'
           await send(prefix+'ticket',{request:t.id,version,action,attachment,
             body:['Note','Resolve','Reply'].includes(action)?field('body'):'',rating:Number(field('rating')),
-            priority:field('priority'),assignee:field('assignee')})
+            department:field('department'),priority:field('priority'),assignee:field('assignee')})
           if(sync)return sync(t.id)
           await ticketView(node,send,role,t.id,services,sync)
         }catch(error){alert.textContent=error.message}
@@ -621,7 +704,11 @@ function billingInputs(container,profile={},includeContact=true){
     if(!account.business)return ''
     const days=Math.round((Date.parse(s.renewal)-Date.parse(dateKey(Date.now())))/86400000)
     const managed=s.kind==='hosting'&&account.channel!=='preview'&&setupState(o,s,Date.now()).active&&o.setup?.state==='Completed'
-    return `<div class="vhStatus"><p>${Number.isFinite(days)?days<0?'Overdue by '+(-days)+' days':days+' days until renewal':'Renewal timing unconfirmed'}</p>
+    const backups=(account.backups||[]).filter(b=>b.lead===o.id)
+    return `<div class="vhStatus">${s.kind==='hosting'?`<details><summary>Backup history and restore</summary>
+      ${backups.map(b=>'<p>'+esc(b.stamp)+' · '+esc(b.label)+'</p>').join('')||'<p>No verified backup records. Request a backup below.</p>'}
+      <p>For a restore, select Restore request and specify a recorded date. Staff will confirm the scope before replacing files.</p></details>
+      <p>SSL · ${s.progress?.expires?('Recorded expiry '+day(s.progress.expires)):'Check in Setup'} · DNS · ${esc(s.progress?.dns||'Awaiting check')}</p>`:''}<p>${Number.isFinite(days)?days<0?'Overdue by '+(-days)+' days':days+' days until renewal':'Renewal timing unconfirmed'}</p>
       <p>Use the setup guide to check DNS and SSL. ${s.kind==='hosting'?'Manage email and backups in cPanel.':'Request DNS or nameserver changes below.'}</p>
       <div class="actions"><a class="link" href="../help/#guide-${s.kind}">Troubleshooting</a><a class="link" href="../status/">Service updates</a></div>
       ${managed?`<button type="button" class="link" data-usage>Check disk and bandwidth usage</button><p role="status" data-stats></p>
@@ -713,6 +800,26 @@ function billingInputs(container,profile={},includeContact=true){
     write('trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+start+'\n%%EOF\n')
     download(docNumber(o)+'.pdf','application/pdf',new Blob(chunks))
   }
+  function orderProgress(o){
+    if(!account.business)return ''
+    const lines=[['Order received',day(o.created)],['Payment verification',o.payment]]
+    for(const s of o.services){
+      lines.push([s.kind==='hosting'?'Hosting activation':'Domain registration',s.state])
+      if(s.kind==='hosting'){
+        const state=setupState(o,s,Date.now())
+        lines.push(['SSL check',s.progress?.expires>Date.now()?'Verified at last check':s.progress?.sslManual?'Confirmed by you':'Check in Setup'],
+          ['Website ready',state.ready?'Setup checklist complete':'Setup incomplete'])
+      }
+    }
+    lines.push(['Fulfilment',o.fulfillment])
+    return '<details open><summary>Order progress</summary>'+lines.map(([label,value])=>'<p>'+label+' · '+esc(value)+'</p>').join('')+'</details>'
+  }
+  function statement(){
+    const records=account.orders.flatMap(o=>[o.id+' · '+o.payment+' · '+cash(o.total)+' · '+day(o.created),
+      ...o.services.map(s=>(s.hostname||s.label)+' · '+s.state+' · '+(s.renewal?'Renewal '+day(s.renewal):'Date pending')),
+      ...(businessDoc(o)?.entries||[]).map(r=>r.kind+' · '+cash(r.amount)+' · '+day(r.recorded)),''])
+    download('Veehoster-statement.txt','text/plain;charset=utf-8',['Veehoster · '+account.channel+' · '+day(Date.now()),...records].join('\n'))
+  }
 
   let ticketKey=''
   function clientTickets(){
@@ -757,6 +864,7 @@ function billingInputs(container,profile={},includeContact=true){
             label+' · Renewal due '+day(s.renewal),o.id,s.kind)
       }
     }
+    if(account.saved?.reminder&&account.saved.reminder<=Date.now())add('Services','saved:'+account.saved.saved,account.saved.reminder,'Your saved package is available in Overview until '+day(account.saved.expires))
     for(const r of account.business?.incidents||[])add('Services','status:'+r.id,r.recorded,r.service+' · '+r.state+' · '+r.message)
     for(const {action,recorded} of events)add('Security',action+':'+recorded,recorded,
       action==='client-login'?'Account sign-in':action.replace(/^client-/,'').replaceAll('-',' '))
@@ -1060,10 +1168,11 @@ function billingInputs(container,profile={},includeContact=true){
     const open=orders.reduce((n,o)=>n+o.requests.filter(r=>r.state==='Open').length,0)
     const list=(rows,render,msg)=>rows.map(render).join('')||empty(msg)
     if(tab==='Tickets'&&!account.limited)return '<div id="ticketList" class="vhTools" aria-live="polite"></div>'
+    if(tab==='Projects'&&!account.limited)return '<div class="vhTools" id="myProjects" aria-live="polite"></div>'
     if(tab==='Inbox'&&!account.limited)return inboxPage()
     if(tab==='Setup')return setupPage()
     if(tab==='Profile'&&account.profile)return accountSettings()
-    if(tab==='Orders')return section('Order history',list(orders,orderRow,'No orders yet.'))
+    if(tab==='Orders')return section('Order history',(account.business?'<button class="link" id="statement">Download service statement</button>':'')+list(orders,orderRow,'No orders yet.'))
     if(tab==='Hosting'||tab==='Domains')return section(tab==='Hosting'?'Hosting plans':'Domain names',
       list(services.filter(r=>r.s.kind===(tab==='Hosting'?'hosting':'domain')),serviceRow,'No matching services yet.'))
     const due=renewals.filter(({s})=>s.bill&&s.bill.payment!=='Paid')
@@ -1102,7 +1211,7 @@ function billingInputs(container,profile={},includeContact=true){
   function render(message=''){
     const {limited,orders,channel}=account
     const name=account.profile?.name||orders[0]?.name||'Client'
-    const menu=limited?tabs:{Overview:tabs.Overview,Setup:'CircleCheck',...tabs,Tickets:'Headset',Inbox:'Bell',...(account.profile?{Profile:'Shield'}:{})}
+    const menu=limited?tabs:{Overview:tabs.Overview,Setup:'CircleCheck',...tabs,...account.business?{Projects:'CircleCheck'}:{},Tickets:'Headset',Inbox:'Bell',...(account.profile?{Profile:'Shield'}:{})}
     const nav=Object.entries(menu).map(([key,icon])=>
       `<button data-tab="${key}" aria-pressed="${key===tab}">${ico(icon)} ${key}</button>`).join('')
     if(account.inbox?.recovered)message='Recovery key used. Open Profile and set up your authenticator again before signing out.'
@@ -1112,10 +1221,14 @@ function billingInputs(container,profile={},includeContact=true){
       actions:button('refresh','Refresh','RefreshCw','btn outline')+links[0],
       exit:button('exit',demo?'Exit demo':limited?'Sign in':'Sign out',limited?'LogIn':'LogOut'),
       links:links[1],content:`<div id="salesNotice" role="status">${esc(message)}</div><div class="portalError" role="alert"></div>
+      ${account.saved&&tab==='Overview'?'<section class="salesBox"><h2>Continue your purchase</h2><p>Saved until '+day(account.saved.expires)+'. Prices and availability will be checked again.</p><a class="link" href="../pricing/?resume=1">Review saved cart</a> <button class="link" id="forgetBasket">Remove saved cart</button></section>':''}
       ${content()}<dialog id="salesDialog" aria-labelledby="dialogTitle"></dialog>`})
+    if(tab==='Projects'&&!limited)projectView($('#myProjects'),api,true)
     if(tab==='Profile'&&account.profile)setupAccount()
     if(tab==='Tickets'&&!limited)clientTickets()
     if(tab==='Inbox'&&!limited)bindInbox()
+    if($('#statement'))$('#statement').onclick=statement
+    if($('#forgetBasket'))$('#forgetBasket').onclick=()=>run(async()=>{await api('client-cart',{action:'forget'});await refresh()})
     const serviceRecords=orders.flatMap(o=>o.services.map(s=>[s.hostname||s.label,s.kind+' · '+o.id,()=>show(o,s.kind)]))
     const notices=orders.flatMap(o=>o.services.filter(s=>s.bill&&s.bill.payment!=='Paid').map(s=>
       [s.hostname,'Renewal · '+day(s.renewal),()=>show(o,s.kind)]))
@@ -1177,7 +1290,7 @@ function billingInputs(container,profile={},includeContact=true){
       <p>${({Pending:'Awaiting confirmation. Check the status before paying again.',Review:'Your payment needs review. Contact support with the order reference.',
         Paid:o.fulfillment==='Completed'?'Service setup completed.':'Payment confirmed. Follow the service setup details below.',
         Failed:'Payment failed. A retry keeps the same order reference.'})[o.payment]||''}</p>
-      ${refundView(o)}${setupView(o)}<div class="salesDetail"><b>Payment timeline</b>
+      ${orderProgress(o)}${refundView(o)}${setupView(o)}<div class="salesDetail"><b>Payment timeline</b>
       ${o.attempts.map(a=>`<p>${day(a.created)} · Attempt ${a.attempt} · ${esc(a.state)}<br>
       ${esc(a.txn)}${a.provider?' · '+esc(a.provider):''}</p>`).join('')}</div>
       <div class="actions">${o.invoice?button('invoice','View invoice','ReceiptText','btn primary'):''}
@@ -1279,6 +1392,7 @@ function billingInputs(container,profile={},includeContact=true){
         <p>${esc(r.details)}</p>${r.response?`<p>Veehoster · ${esc(r.response)}</p>`:''}</li>`).join('')}</ol></div>`:''}
       ${actions.length?`<form id="serviceRequest"><div class="fields"><label>Service request<select name="action">
         ${actions.map(a=>`<option>${esc(a)}</option>`).join('')}</select></label>
+        <a class="link" href="../help/#guide-${s.kind}">Check common issues first</a>
         <label>Details<input name="details" maxlength="400" placeholder="Describe your request"></label></div>
         <p>Leave out passwords and payment details. Requests require review and never charge your card automatically.</p>
         <label class="salesCheck"><input type="checkbox" required>${demo?'Save a sample request in this tab':'Send this request to Veehoster for review'}</label>

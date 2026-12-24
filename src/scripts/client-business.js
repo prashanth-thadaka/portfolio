@@ -23,7 +23,11 @@
     if(!account.business)return ''
     const days=Math.round((Date.parse(s.renewal)-Date.parse(dateKey(Date.now())))/86400000)
     const managed=s.kind==='hosting'&&account.channel!=='preview'&&setupState(o,s,Date.now()).active&&o.setup?.state==='Completed'
-    return `<div class="vhStatus"><p>${Number.isFinite(days)?days<0?'Overdue by '+(-days)+' days':days+' days until renewal':'Renewal timing unconfirmed'}</p>
+    const backups=(account.backups||[]).filter(b=>b.lead===o.id)
+    return `<div class="vhStatus">${s.kind==='hosting'?`<details><summary>Backup history and restore</summary>
+      ${backups.map(b=>'<p>'+esc(b.stamp)+' · '+esc(b.label)+'</p>').join('')||'<p>No verified backup records. Request a backup below.</p>'}
+      <p>For a restore, select Restore request and specify a recorded date. Staff will confirm the scope before replacing files.</p></details>
+      <p>SSL · ${s.progress?.expires?('Recorded expiry '+day(s.progress.expires)):'Check in Setup'} · DNS · ${esc(s.progress?.dns||'Awaiting check')}</p>`:''}<p>${Number.isFinite(days)?days<0?'Overdue by '+(-days)+' days':days+' days until renewal':'Renewal timing unconfirmed'}</p>
       <p>Use the setup guide to check DNS and SSL. ${s.kind==='hosting'?'Manage email and backups in cPanel.':'Request DNS or nameserver changes below.'}</p>
       <div class="actions"><a class="link" href="../help/#guide-${s.kind}">Troubleshooting</a><a class="link" href="../status/">Service updates</a></div>
       ${managed?`<button type="button" class="link" data-usage>Check disk and bandwidth usage</button><p role="status" data-stats></p>
@@ -114,4 +118,24 @@
     for(const n of offsets.slice(1))write(String(n).padStart(10,'0')+' 00000 n \n')
     write('trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+start+'\n%%EOF\n')
     download(docNumber(o)+'.pdf','application/pdf',new Blob(chunks))
+  }
+  function orderProgress(o){
+    if(!account.business)return ''
+    const lines=[['Order received',day(o.created)],['Payment verification',o.payment]]
+    for(const s of o.services){
+      lines.push([s.kind==='hosting'?'Hosting activation':'Domain registration',s.state])
+      if(s.kind==='hosting'){
+        const state=setupState(o,s,Date.now())
+        lines.push(['SSL check',s.progress?.expires>Date.now()?'Verified at last check':s.progress?.sslManual?'Confirmed by you':'Check in Setup'],
+          ['Website ready',state.ready?'Setup checklist complete':'Setup incomplete'])
+      }
+    }
+    lines.push(['Fulfilment',o.fulfillment])
+    return '<details open><summary>Order progress</summary>'+lines.map(([label,value])=>'<p>'+label+' · '+esc(value)+'</p>').join('')+'</details>'
+  }
+  function statement(){
+    const records=account.orders.flatMap(o=>[o.id+' · '+o.payment+' · '+cash(o.total)+' · '+day(o.created),
+      ...o.services.map(s=>(s.hostname||s.label)+' · '+s.state+' · '+(s.renewal?'Renewal '+day(s.renewal):'Date pending')),
+      ...(businessDoc(o)?.entries||[]).map(r=>r.kind+' · '+cash(r.amount)+' · '+day(r.recorded)),''])
+    download('Veehoster-statement.txt','text/plain;charset=utf-8',['Veehoster · '+account.channel+' · '+day(Date.now()),...records].join('\n'))
   }

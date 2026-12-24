@@ -52,7 +52,7 @@ async function financeDesk(request,env,q,now,data,viewer){
     const payouts=await q(`SELECT COALESCE(SUM(r.commission),0) total FROM referred_orders r JOIN shop_orders o ON o.id=r.lead
       WHERE o.channel=? AND r.state='Paid' AND r.recorded>=? AND r.recorded<?`,...range).first()
     return reply({month,channel,payouts:payouts.total,entries:await all('SELECT * FROM ledger_entries WHERE channel=? AND recorded>=? AND recorded<? ORDER BY number DESC',...range),
-      invoices:await all(`SELECT o.id,o.total,c.paise cost,json_extract(b.prices,'$.net') net,d.number,d.issued
+      invoices:await all(`SELECT o.id,o.total,c.paise cost,(SELECT COALESCE(SUM(operations),0) FROM sale_lines WHERE lead=o.id) operating,json_extract(b.prices,'$.net') net,d.number,d.issued
         FROM business_documents d JOIN shop_orders o ON o.id=d.lead LEFT JOIN order_costs c ON c.lead=o.id
         LEFT JOIN order_billing b ON b.lead=o.id WHERE o.channel=? AND d.issued>=? AND d.issued<? AND o.payment='Paid'`,...range),
       open:await all(`SELECT o.id,o.total,o.payment,COALESCE(SUM(l.amount),0) collected FROM shop_orders o

@@ -48,6 +48,16 @@ async function startOrder(request,env,q,now,data,ticketHash) {
   if(required&&(data.total!==prices.total||data.taxRate!==prices.rate))
     return fail('The total or tax rate changed. Review your cart again.',409)
   const total=prices.total
+  const eligible=typeof data.referrer==='string'&&/^VH-[A-F0-9]{12}$/.test(data.referrer)&&await q(
+    `SELECT id FROM partners WHERE id=? AND lower(email)<>? AND NOT EXISTS
+    (SELECT 1 FROM shop_orders o JOIN inquiries i ON i.id=o.id WHERE i.email=? AND o.channel=? AND o.payment='Paid')`,
+    data.referrer,addr,addr,channel).first()
+  if(cart.code&&cart.code===env.book?.public.promotion?.code&&env.book.public.promotion.referrals&&!eligible)
+    return fail('This promotion needs an eligible first purchase through a partner link.',409)
+  const industry=typeof data.industry==='string'&&/^[a-z][a-z0-9-]{0,30}$/.test(data.industry)?data.industry:'other'
+  const sales=saleSnapshot(env,cart,estimate,!!eligible,channel,industry)
+  if(sales.some(s=>s.below))return fail('This combination requires pricing review. Your cart is saved. Please contact support.',409)
+  const rewards=sales.reduce((n,s)=>n+s.commission,0)
   const items=estimate.lines.map(line=>line.label+' · '+cartINR(line.price))
   if (estimate.discount)items.push('Package discount · −'+cartINR(estimate.discount))
   const service=estimate.lines[0].service
@@ -71,21 +81,15 @@ async function startOrder(request,env,q,now,data,ticketHash) {
     q('INSERT INTO payment_attempts(txn,lead,attempt,created) VALUES(?,?,1,?)',txnId(),id,now),
     ...hostingJob(env,q,id,channel,cart,host,now)
   ]
-  const costs=cart.items.map(({key,tier})=>{
-    if(key==='domains'&&cart.registration){
-      const r=cart.registration,x=env.book?.costs['domain:'+r.domain.split('.').slice(1).join('.')]
-      return x?.cost&&x.renewalCost?x.cost+(r.years-1)*x.renewalCost:null
-    }
-    const product=env.book?.costs[key+':'+tier]
-    return cart.term==='monthly'?product?.monthlyCost:product?.cost*(baseBook(env).plans[key]?.service==='host'?cart.prepaid||1:1)
-  })
-  if(costs.every(n=>n>0))
-    statements.push(q('INSERT INTO order_costs VALUES(?,?,?)',id,Math.round(costs.reduce((a,b)=>a+b,0)*100),now))
-  if(/^VH-[A-F0-9]{12}$/.test(data.referrer||'')&&typeof data.referrer==='string'){
+  for(const line of sales)statements.push(q('INSERT INTO sale_lines VALUES(?,?,?,?,?,?,?,?,?)',id,line.sku,line.industry,line.net,
+    line.cost,line.operations,eligible?line.commission:0,line.recurring,line.supplier))
+  if(sales.every(line=>line.cost!==null))
+    statements.push(q('INSERT INTO order_costs VALUES(?,?,?)',id,sales.reduce((n,line)=>n+line.cost,0),now))
+  if(eligible&&rewards>0){
     statements.push(q(`INSERT OR IGNORE INTO referred_orders(lead,partner,buyer,commission,recorded)
       SELECT ?,id,?,?,? FROM partners WHERE id=? AND lower(email)<>? AND NOT EXISTS
       (SELECT 1 FROM shop_orders o JOIN inquiries i ON i.id=o.id WHERE i.email=? AND o.channel=? AND o.payment='Paid')`,
-      id,await digest(channel+':'+addr),commission(prices.net),now,data.referrer,addr,addr,channel))
+      id,await digest(channel+':'+addr),rewards,now,data.referrer,addr,addr,channel))
   }
   if(account){
     statements.push(q(`INSERT INTO order_billing(lead,account,billing,prices,created,selection)
@@ -98,6 +102,8 @@ async function startOrder(request,env,q,now,data,ticketHash) {
   }
   if(data.registrationApproval){
     const r=snapshot.registration
+    if(r&&env.book?.costs['domain:'+r.domain.split('.').slice(1).join('.')]?.method==='Manual')
+      return fail('This registration requires manual assistance.',409)
     const profile=r&&await checkoutContact(request,env,q,now,r)
     if(!profile||profile.email!==addr||data.registrationApproval.approved!==true||
         data.registrationApproval.proof!==profile.proof)

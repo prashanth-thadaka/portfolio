@@ -41,6 +41,7 @@
             label+' · Renewal due '+day(s.renewal),o.id,s.kind)
       }
     }
+    if(account.saved?.reminder&&account.saved.reminder<=Date.now())add('Services','saved:'+account.saved.saved,account.saved.reminder,'Your saved package is available in Overview until '+day(account.saved.expires))
     for(const r of account.business?.incidents||[])add('Services','status:'+r.id,r.recorded,r.service+' · '+r.state+' · '+r.message)
     for(const {action,recorded} of events)add('Security',action+':'+recorded,recorded,
       action==='client-login'?'Account sign-in':action.replace(/^client-/,'').replaceAll('-',' '))

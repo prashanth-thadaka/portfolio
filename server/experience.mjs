@@ -13,7 +13,7 @@ async function ticketDesk(op,request,env,q,now,data,viewer){
     channel,...client?[viewer.email]:[],...list?[]:[data.request]).all()).results.filter(allowed)
   const staff=manager?Object.entries(JSON.parse(env.VH_STAFF||'{}')).filter(([,v])=>v.role==='Support').map(([id])=>id):[]
   if(list){
-    const tickets=rows.map(({assignee,priority,...r})=>client?r:{...r,assignee,priority})
+    const tickets=rows.map(({assignee,priority,...r})=>client?{...r,target:r.created+3600000*({Urgent:2,High:8,Normal:24}[priority])}:{...r,assignee,priority})
     return reply({tickets,staff})
   }
   const r=rows[0]
@@ -37,8 +37,9 @@ async function ticketDesk(op,request,env,q,now,data,viewer){
     change='rating=NULL'
   }else if(action==='Route'&&manager&&open&&['Normal','High','Urgent'].includes(data.priority)&&
       (data.assignee===''||staff.includes(data.assignee))){
-    change='priority=?,assignee=?'
-    params=[data.priority,data.assignee]
+    if(data.department&&!['Support','Hosting','Domains','Billing','Design'].includes(data.department))return fail('Check department.')
+    change='priority=?,assignee=?,department=?'
+    params=[data.priority,data.assignee,data.department||r.department]
   }else if(action==='Escalate'&&open&&r.priority!=='Urgent'){
     change="priority='Urgent'"
   }else if(action==='Resolve'&&!client&&open&&!r.action.startsWith('Renew')){

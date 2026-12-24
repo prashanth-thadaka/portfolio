@@ -1,7 +1,7 @@
 // Per-request immutable commercial configuration. Published values never mutate the build or other tenants.
 const baseBook=env=>env.book?.catalog||cartCatalog
 const productGroups=['VPS','Cloud','Business email','SSL','Google Workspace','Reseller hosting','Dedicated server']
-const releaseItems=['Catalogue and margins','Taxes and invoices','Payment callbacks','Domain registration and renewal','Hosting lifecycle','Sender delivery','WhatsApp tested or disabled','Restore drill','Permissions and security','Policy approval','Performance and mobile','Monitoring and rollback']
+const releaseItems=['Supplier balances and mappings','Refund and settlement drill','Project approvals and uploads','Support routing','Fresh malware scan','SEO and redirects','Accessibility and mobile performance','Alerts and recovery','Catalogue and margins','Taxes and invoices','Payment callbacks','Domain registration and renewal','Hosting lifecycle','Sender delivery','WhatsApp tested or disabled','Restore drill','Permissions and security','Policy approval','Performance and mobile','Monitoring and rollback']
 const publicServices=['Website','Hosting','Domains','Payments','Email']
 function defaultProducts(){
   const items=[]
@@ -26,14 +26,16 @@ function validateProduct(sku,x,stage,env){
   if(sku==='promotion'){
     if(typeof x.code!=='string'||!/^[A-Z0-9]{3,20}$/.test(x.code)||x.code==='PREVIEW10'||!Number.isInteger(x.percent)||x.percent<1||x.percent>70||
       !Number.isSafeInteger(x.from)||!Number.isSafeInteger(x.until)||x.from>=x.until||typeof x.enabled!=='boolean')return null
-    return {sku,code:x.code,percent:x.percent,from:x.from,until:x.until,enabled:x.enabled}
+    return {sku,code:x.code,percent:x.percent,from:x.from,until:x.until,enabled:x.enabled,referrals:x.referrals===true}
   }
   const [family,tier]=sku.split(':')
   const domain=family==='domain',future=family==='offer'
   const plan=Object.hasOwn(cartCatalog.plans,family)&&cartCatalog.plans[family]
   if(!x.name||!cleanField(x.name,55)||typeof x.enabled!=='boolean'||!Number.isInteger(x.margin)||x.margin<0||x.margin>95)return null
   const fields=domain?['annual','renewal','transfer']:future?['annual']:['monthly','annual','renewal']
-  const values={sku,name:x.name,enabled:x.enabled,margin:x.margin}
+  const values={sku,name:x.name,enabled:x.enabled,margin:x.margin,supplier:x.supplier??'',quote:x.quote??0,
+    gateway:x.gateway??0,infrastructure:x.infrastructure??0,supportCost:x.supportCost??0,reward:x.reward??30}
+  if(!validEconomics(values))return null
   if(future&&!/^[0-6]$/.test(tier))return null
   if(domain){
     if(!Object.hasOwn(sampleRates,tier)||!cleanField(x.product||'',55))return null
@@ -48,10 +50,12 @@ function validateProduct(sku,x,stage,env){
       Object.assign(values,{capacity:x.capacity,space:x.space,mail:x.mail})
     }
   }
+  if(!domain&&!future)x={...x,renewalCost:x.renewalCost??x.cost}
   for(const field of fields){
-    const cost=field==='monthly'?'monthlyCost':field==='transfer'?'transferCost':field==='renewal'&&domain?'renewalCost':'cost'
+    const cost=field==='monthly'?'monthlyCost':field==='transfer'?'transferCost':field==='renewal'?'renewalCost':'cost'
     if(!amountValid(x[field])||domain&&!validDomainRate(x[field])||!Number.isFinite(x[cost])||x[cost]<0||
       x[cost]>1000000||ready&&x.enabled&&((live&&!x[cost])||x[cost]*(10000+(env.book?.merchant.tax||0))>x[field]*100*(100-x.margin)))return null
+    if(ready&&x.enabled&&marginLine(values,x[field]*100,Math.round(x[cost]*100),env.book?.merchant.tax||0,false).below)return null
     values[field]=x[field]
     values[cost]=x[cost]
   }
@@ -74,7 +78,7 @@ async function loadBusiness(env,now){
     published.add(r.sku)
     if(r.sku==='business'){Object.assign(merchant,x);continue}
     if(r.sku==='promotion'){
-      if(x.enabled&&x.from<=now&&now<x.until)retail.promotion={code:x.code,percent:x.percent,until:x.until}
+      if(x.enabled&&x.from<=now&&now<x.until)retail.promotion={code:x.code,percent:x.percent,until:x.until,referrals:x.referrals===true}
       continue
     }
     if(family==='offer'){
@@ -135,6 +139,7 @@ async function editBook(env,q,now,data,viewer){
   if(stage==='Published'&&env.book?.mode==='Open')return fail('Pause checkout before publishing changes.',409)
   const x=validateProduct(sku,stage==='Draft'?data.item:JSON.parse(old.payload),stage,env)
   if(!x)return fail('Check the fields, costs, dates and minimum gross margin.')
+  if(stage!=='Draft'&&!await supplierMatch(q,channel,x))return fail('Select a current available supplier quote and use its costs.',409)
   if(stage==='Published'&&sku==='business'){
     const changed={...env,book:{merchant:x}}
     for(const item of Object.values(env.book?.costs||{}))
@@ -216,6 +221,15 @@ async function businessDesk(request,env,q,now,data,viewer){
   }else if(action==='mode'&&['Open','Staging','Maintenance'].includes(data.mode)&&data.confirm===data.mode){
     if(data.mode==='Open'){
       const latest=await q("SELECT max(recorded) stamp FROM book_versions WHERE channel=? AND stage='Published'",channel).first()
+      for(const product of Object.values(env.book?.costs||{})){
+        if(!await supplierMatch(q,channel,product))return fail('Refresh the supplier mapping for '+product.sku,409)
+        if(product.enabled&&product.method==='WHM'){
+          const [family,tier]=product.sku.split(':')
+          if(env.SERVICE_AUTOMATION!=='live'||whmSettings(env,'live',{key:family,tier:Number(tier)})?.plan!==product.mapping)
+            return fail('Check the authorised WHM mapping for '+product.sku,409)
+        }
+        if(product.enabled&&product.method==='ResellerClub'&&env.RC_MODE!=='live')return fail('Check domain provider settings.',409)
+      }
       const health=await list('SELECT * FROM operations_log')
       const config=readiness(env,now,health)
       if(!productionBuild||channel!=='live'||!env.book?.approved||env.PAYU_LIVE_ENABLED!=='true'||

@@ -2,12 +2,16 @@
 const enabledFor=(env,channel)=>env.SERVICE_AUTOMATION===channel && clientChannel(env)===channel
 const hostItem=cart=>cart.items.find(item=>['shared','business','wordpress'].includes(item.key))
 function hostingJob(env,q,id,channel,cart,host,now){
-  if(!enabledFor(env,channel)||!hostItem(cart)||!host)return []
+  const item=hostItem(cart)
+  if(!enabledFor(env,channel)||!item||!host)return []
+  const x=env.book?.costs[item.key+':'+item.tier]
+  if(x?.method==='Manual'||x?.method==='WHM'&&whmSettings(env,channel,item)?.plan!==x.mapping)return []
   return [q(`INSERT INTO service_jobs(id,source,kind,host,channel,challenge,username,updated)
     VALUES(?,?,'hosting',?,?,?,?,?)`,id,id,host,channel,cart.registration?null:key(16),'vh'+key(6),now)]
 }
 function extensionJob(env,q,b,order,kind,now){
   if(!enabledFor(env,order.channel)||!['domain','hosting'].includes(kind))return []
+  if(kind==='domain'&&env.book?.costs['domain:'+b.hostname.split('.').slice(1).join('.')]?.method==='Manual')return []
   return [q(`INSERT INTO service_jobs(id,source,kind,host,channel,updated)
     VALUES(?,?,?,?,?,?)`,b.id,order.id,kind,b.hostname,order.channel,now)]
 }

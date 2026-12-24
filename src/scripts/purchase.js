@@ -131,7 +131,7 @@ function suggestExtras(){
   const have=cart.items.map(itemService)
   const choices=have.includes('host')?['email','growth']:have.includes('web')?['host','branding']:have.includes('domains')?['host','email']:[]
   const useful=choices.filter(k=>!have.includes(k))
-  extras.hidden=!useful.length
+  extras.hidden=!useful.length&&!have.includes('host')
   extras.innerHTML='<summary>Optional services for this project</summary><p>Unpriced services require an enquiry. Remove them to continue to payment.</p>'
   for(const key of useful){
     const b=document.createElement('button')
@@ -144,6 +144,16 @@ function suggestExtras(){
     const p=document.createElement('p')
     p.append(b)
     extras.append(p)
+  }
+  if(have.includes('host')){
+    const options=document.createElement('button')
+    options.className='link'
+    options.textContent='Ask about backups, SSL or maintenance'
+    options.onclick=()=>{
+      const hosting=costOf(cart)?.lines.find(l=>l.service==='host')
+      prepare('host','Please confirm backup frequency, SSL coverage and optional maintenance costs for '+(hosting?.label||'my hosting plan')+'.')
+    }
+    extras.append(options)
   }
 }
 const paymentTitle=document.title

@@ -21,7 +21,7 @@
           <div class="actions">${serviceButtons||'Your services will appear after payment.'}</div></section>`:''}
           <section class="salesBox"><h2>${client?'My tickets':'Support queue'} · ${tickets.filter(x=>x.state==='Open').length} open</h2>
           <div class="fields"><label>Find a ticket<input type="search" placeholder="Reference, service or status"></label></div>
-          ${sorted.map(r=>`<button type="button" class="salesRow" data-ticket="${esc(r.id)}"><span>${esc(r.action)}<small>${esc(r.hostname||r.lead)} · ${esc(r.id)}</small></span>
+          ${sorted.map(r=>`<button type="button" class="salesRow" data-ticket="${esc(r.id)}"><span>${esc(r.action)} · ${esc(r.department)}<small>${esc(r.hostname||r.lead)} · ${esc(r.id)}</small></span>
           <span>${esc(r.state)}${client?'':' · '+esc(r.priority)+' · '+esc(r.assignee||'Unassigned')}<small>${date(r.created)}</small></span></button>`).join('')||'<p>No tickets yet.</p>'}</section>`
         node.querySelector('input').oninput=e=>{
           for(const b of node.querySelectorAll('[data-ticket]'))b.hidden=!b.textContent.toLowerCase().includes(e.target.value.trim().toLowerCase())
@@ -44,6 +44,8 @@
           <small>${date(p.created)}</small><p>${esc(p.body)}</p>
           ${p.attachment?`<details><summary>Attached text log</summary><pre>${esc(p.attachment)}</pre></details>`:''}</div>`).join('')}
         ${!open&&t.response&&posts.at(-1)?.kind!=='Resolve'?`<p>Resolution · ${esc(t.response)}</p>`:''}
+        <div data-files></div>
+        ${open&&client&&t.target&&!posts.some(p=>p.author==='Team')?'<p>First reply target · '+date(t.target)+' · Escalate an urgent issue below.</p>':''}
         ${open?`<div class="fields"><label>Message<textarea name="body" rows="4" maxlength="1500"></textarea></label>
           <label>Attach a plain text log to a reply (32 KB max)<input type="file" accept=".txt,text/plain"></label></div>
           <small>Remove credentials and personal information before sharing.</small>
@@ -51,9 +53,11 @@
           (t.action.startsWith('Renew')?'<small>Resolve renewals from Orders.</small>':btn('Resolve','Send resolution &amp; close'))}
           ${btn('Escalate','Escalate')}</div>
           ${manager?`<div class="fields"><label>Priority<select name="priority">${options(['Normal','High','Urgent'],t.priority)}</select></label>
+          <label>Department<select name="department">${options(['Support','Hosting','Domains','Billing','Design'],t.department)}</select></label>
           <label>Support agent<select name="assignee">${options(['',...staff],t.assignee)}</select></label></div>${btn('Route','Update assignment')}`:''}`:
           `<div class="actions">${btn('Reopen','Reopen ticket')}${client?`<label>Support rating<select name="rating">${options(['1','2','3','4','5'],String(t.rating||5))}</select> / 5</label>${btn('Rate',t.rating?'Update rating':'Submit rating')}`:esc(t.rating?'Rating · '+t.rating+'/5':'')}</div>`}
         <p role="alert"></p></section>`
+      filePanel(node.querySelector('[data-files]'),send,prefix,'ticket',t.id)
       const field=n=>node.querySelector('[name="'+n+'"]')?.value
       let busy=false
       node.onclick=async e=>{
@@ -61,15 +65,15 @@
         if(busy||!action)return
         if(action==='Back')return back()
         busy=true
-        const alert=node.querySelector('[role=alert]')
+        const alert=node.querySelector('.salesBox > [role=alert]')
         try{
-          const file=node.querySelector('[type=file]')?.files[0]
+          const file=node.querySelector('input[accept*="text/plain"]')?.files[0]
           if(file&&action==='Reply'&&(file.size>32768||!/\.txt$/i.test(file.name)))throw Error('Choose a .txt log up to 32 KB.')
           const attachment=action==='Reply'&&file?new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer()):''
           alert.textContent='Saving…'
           await send(prefix+'ticket',{request:t.id,version,action,attachment,
             body:['Note','Resolve','Reply'].includes(action)?field('body'):'',rating:Number(field('rating')),
-            priority:field('priority'),assignee:field('assignee')})
+            department:field('department'),priority:field('priority'),assignee:field('assignee')})
           if(sync)return sync(t.id)
           await ticketView(node,send,role,t.id,services,sync)
         }catch(error){alert.textContent=error.message}

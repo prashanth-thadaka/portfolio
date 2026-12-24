@@ -136,6 +136,9 @@ async function clientApi(op,request,env,q,now,data){
   if(account instanceof Response)return account
   const proof=!account && typeof data.ticket==='string' && /^[a-f0-9]{64}$/.test(data.ticket)?await digest(data.ticket):''
   if(!account && (!proof||productionBuild))return fail('Sign in to see your orders.',401)
+  if(account&&op==='client-projects')return projectDesk(request,env,q,now,data,account,true)
+  if(account&&op==='client-files')return privateFile(request,env,q,now,data,{...account,role:'Client'})
+  if(account&&op==='client-cart')return savedBasket(request,env,q,now,data,account)
   if(account&&op==='client-refund')return refundRequest(request,env,q,now,data,account)
   if(account&&op==='client-service')return serviceDesk(request,env,q,now,data,account)
   if(account&&op==='client-factor')return factorSettings(request,env,q,now,account,data)
@@ -171,7 +174,8 @@ async function clientApi(op,request,env,q,now,data){
     if(order.setup)delete order.setup.username
     for(const a of order.attempts)delete a.provider
   }
-  if(op==='client-dashboard')return reply({orders,channel,...account?{business:{...await clientBusiness(q,account,channel),sso:env.CLIENT_SSO===channel&&!!panelOrigin(env)}}:{},...account?{profile:await profileFor(q,account),inbox:await inboxState(q,account,env),targets:setupTargets(env,channel)}:{},limited:!account,panel:account?panelOrigin(env):''})
+  if(op==='client-dashboard')return reply({orders,channel,...account?{backups:(await q(`SELECT b.* FROM service_backups b JOIN inquiries i ON i.id=b.lead JOIN shop_orders o ON o.id=i.id WHERE i.email=? AND o.channel=? AND o.payment='Paid' ORDER BY stamp DESC`,account.email,channel).all()).results,
+    saved:(await q('SELECT expires,reminder,saved FROM recovery_carts WHERE account=? AND expires>?',account.id,now).first())||null}:{}, ...account?{business:{...await clientBusiness(q,account,channel),sso:env.CLIENT_SSO===channel&&!!panelOrigin(env)}}:{},...account?{profile:await profileFor(q,account),inbox:await inboxState(q,account,env),targets:setupTargets(env,channel)}:{},limited:!account,panel:account?panelOrigin(env):''})
   if(!account)return fail('Sign in to manage your services.',403)
   const order=orders.find(o=>o.id===data.id)
   if(!order)return fail('Order unavailable.',404)
@@ -201,8 +205,9 @@ async function clientApi(op,request,env,q,now,data){
       return fail('Check the action, details and permission to submit.')
     if(!await intakeLimit(request,q,now,'client-request',12))return fail('Too many requests. Try again later.',429)
     const id='S-'+key(6).toUpperCase()
-    const saved=await q(`INSERT OR IGNORE INTO client_requests(id,lead,kind,action,details,due,created)
-      VALUES(?,?,?,?,?,?,?)`,id,order.id,service.kind,data.action,details,service.renewal,now).run()
+    const department=/Renew|Cancel|Upgrade|Downgrade/.test(data.action)?'Billing':service.kind==='domain'||data.action.includes('DNS')?'Domains':'Hosting'
+    const saved=await q(`INSERT OR IGNORE INTO client_requests(id,lead,kind,action,details,due,created,department)
+      VALUES(?,?,?,?,?,?,?,?)`,id,order.id,service.kind,data.action,details,service.renewal,now,department).run()
     return saved.meta.changes?reply({id}):fail('This request is already open.',409)
   }
   return fail('Unknown action.',404)

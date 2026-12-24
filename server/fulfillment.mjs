@@ -47,6 +47,9 @@ async function runServiceJob(env,q,j,now){
   if(hosting){
     const original=extension?JSON.parse(j.original):cart
     const item=hostItem(original)
+    const source=item&&env.book?.costs[item.key+':'+item.tier]
+    if(!j.submitted&&(source?.method==='Manual'||source?.method==='WHM'&&whmSettings(env,j.channel,item)?.plan!==source.mapping))
+      return review('Review the current supplier plan before provisioning.')
     if(!item||!['monthly','annual'].includes(original.term))return review('Check the hosting plan.')
     term=original.term==='monthly'?1:12*(extension?1:original.prepaid||1)
     if(extension){

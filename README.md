@@ -1,4 +1,6 @@
-# Veehoster Studio v45
+# Veehoster Studio v46
+
+Start with the [v46 operator guide](docs/Go-Live.md). Migration 0017 pauses any open checkout for fresh acceptance. The GitHub root is a static preview. Private workflows require the Worker, authentication and a separate database. Earlier release notes below provide background.
 
 ## Production launch and business operations
 
@@ -8,11 +10,11 @@ Production checkout defaults to staging until the operator approves the catalogu
 
 ## Production readiness and customer experience
 
-See the [v44 release guide](docs/Production-Readiness.md) for the cart, payments, support queue, inbox, authenticator setup, owner operations and recovery drills. Run `npm run check:release` and `python3 tests/backup.py`. Back up the database, then apply migrations through `0016_business.sql` before updating the Worker. Live checkout remains blocked until pricing and the production configuration are approved.
+See the [v44 release guide](docs/Production-Readiness.md) for the cart, payments, support queue, inbox, authenticator setup, owner operations and recovery drills. Run `npm run check:release` and `python3 tests/backup.py`. Back up the database, then apply migrations through `0017_operations.sql` before updating the Worker. Live checkout remains blocked until pricing and the production configuration are approved.
 
 ## Customer onboarding and service management
 
-Open **Client Dashboard → Setup** to resume a hosting or domain checklist, check DNS and SSL, or request help. The [v43 setup guide](docs/Customer-Onboarding.md) covers provider settings, the client walkthrough and CRM follow-up. Apply pending migrations through `0016_business.sql` before updating the Worker.
+Open **Client Dashboard → Setup** to resume a hosting or domain checklist, check DNS and SSL, or request help. The [v43 setup guide](docs/Customer-Onboarding.md) covers provider settings, the client walkthrough and CRM follow-up. Apply pending migrations through `0017_operations.sql` before updating the Worker.
 
 Continue routine changes on `veehoster-development`. Record each version in the commit message and tag approved releases. Use a temporary branch when a change needs separate review or parallel work. The original static site remains on `veehoster-website`.
 
@@ -25,7 +27,7 @@ See the [v42 release guide](docs/Production-Foundation.md) for verified client r
 
 The private review build provides five sample workspaces at `/partners/dashboard/?demo=workspace`. Use the assigned login, then sign out to switch roles. Sessions expire after one hour. Owner links the CRM, orders and billing views. The dedicated CRM and Billing logins open their respective views. Partner and Client use separate sample records. Dashboard simulations do not contact customers or move money.
 
-Apply all migrations through `drizzle/0016_business.sql`. Only on the private preview Worker, configure `VH_DEMO_USERS` as a secret JSON object keyed by lowercase login ID. Each value contains `role` (Owner, CRM, Billing, Client or Partner), a unique random `salt` string and `hash` (32 bytes in lowercase hex from PBKDF2-HMAC-SHA256, 100000 iterations, UTF-8 password and salt). Use unique random passwords. Clear demo_sessions when rotating credentials. Leave this variable unset on production. The review login is disabled with live intake or non-preview payment mode. Production CRM and billing still require owner authorization.
+Apply all migrations through `drizzle/0017_operations.sql`. Only on the private preview Worker, configure `VH_DEMO_USERS` as a secret JSON object keyed by lowercase login ID. Each value contains `role` (Owner, CRM, Billing, Client or Partner), a unique random `salt` string and `hash` (32 bytes in lowercase hex from PBKDF2-HMAC-SHA256, 100000 iterations, UTF-8 password and salt). Use unique random passwords. Clear demo_sessions when rotating credentials. Leave this variable unset on production. The review login is disabled with live intake or non-preview payment mode. Production CRM and billing still require owner authorization.
 
 Enquiry forms now submit directly with consent. They show a reference for tracking and never open an email or WhatsApp draft. Existing opt-in reminder settings and support links remain separate.
 
@@ -47,7 +49,7 @@ Read the [suspension and reactivation guide](docs/Hosting-Access.md) before enab
 
 ## Domain registration and hosting renewals
 
-Open `/client-dashboard/?demo=1` to try registration, hosting setup and both renewal flows after simulated payment. For the standalone Worker, apply migrations through `0016_business.sql` and follow the [WHM and ResellerClub setup guide](docs/Fulfillment.md). Provider writes require explicit configuration.
+Open `/client-dashboard/?demo=1` to try registration, hosting setup and both renewal flows after simulated payment. For the standalone Worker, apply migrations through `0017_operations.sql` and follow the [WHM and ResellerClub setup guide](docs/Fulfillment.md). Provider writes require explicit configuration.
 
 ## Renewal reminders and payments
 
@@ -59,7 +61,7 @@ Open `/client-dashboard/?demo=1` for a sample account in the private preview. Fo
 
 ## PayU checkout and orders
 
-Choose a priced package, open **Proceed to checkout** and test the one-time payment simulation. Use **Track an order** in the cart or **Orders** in the owner CRM. The default preview uses fictional details and never moves money. See [PayU configuration, verification and release checks](docs/PayU.md) before connecting the standalone Worker. Apply all migrations through `drizzle/0016_business.sql`.
+Choose a priced package, open **Proceed to checkout** and test the one-time payment simulation. Use **Track an order** in the cart or **Orders** in the owner CRM. The default preview uses fictional details and never moves money. See [PayU configuration, verification and release checks](docs/PayU.md) before connecting the standalone Worker. Apply all migrations through `drizzle/0017_operations.sql`.
 
 ## ResellerClub and the Smart Cart
 
@@ -99,7 +101,7 @@ Communication history is private to the CRM owner. Lead deletion cascades to ass
 
 The private site remains in preview mode. For live operation, use a dedicated Worker deployment with the existing CRM database, production owner authentication and a public HTTPS origin for the two provider callbacks. Never commit credentials or include them in browser code.
 
-- Apply migrations in order through `drizzle/0016_business.sql`. Build with `npm run build`. Use `wrangler.example.toml` as a configuration example with the correct D1 database binding. Preserve any existing deployment configuration. Configure the Worker scheduled handler every minute. No public endpoint can invoke delivery. It checks at most five jobs per tick, revalidates the lead and claims each job before the provider request. Live jobs more than 30 minutes late or outside the contact window are cancelled.
+- Apply migrations in order through `drizzle/0017_operations.sql`. Build with `npm run build`. Use `wrangler.example.toml` as a configuration example with the correct D1 database binding. Preserve any existing deployment configuration. Configure the Worker scheduled handler every minute. No public endpoint can invoke delivery. It checks at most five jobs per tick, revalidates the lead and claims each job before the provider request. Live jobs more than 30 minutes late or outside the contact window are cancelled.
 - Email uses Resend. Configure `RESEND_API_KEY`, `FOLLOWUP_FROM` with a verified sender address, and `FOLLOWUP_ORIGIN` with the public Worker HTTPS origin and no trailing slash. Keep `/follow-up/unsubscribe/<token>` reachable. Opening a link displays a confirmation page. POST applies the opt-out. The email includes a one-click unsubscribe header.
 - WhatsApp uses Meta Cloud API. Set `WA_ACCESS_TOKEN`, `WA_PHONE_ID`, `WA_GRAPH_VERSION` (a supported version in vN.N format), `WA_APP_SECRET` and `WA_VERIFY_TOKEN`. Configure the webhook at `/api/whatsapp/events` and subscribe to messages and delivery status updates. Verify signed STOP handling and template approval before setting `WA_TEMPLATES_APPROVED=true`. Other inbound message contents are discarded.
 - Submit English (US) templates named `veehoster_enquiry_v1`, `veehoster_proposal_v1` and `veehoster_reminder_v1` to Meta. Copy the exact WhatsApp text from `src/scripts/messages-model.mjs`, substituting positional parameters `{{1}}` for `{name}` and `{{2}}` for `{service}`. Keep the approved wording in sync.

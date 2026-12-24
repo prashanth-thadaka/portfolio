@@ -54,3 +54,14 @@
 }
 #termYears .picks {display:flex;flex-wrap:wrap;max-width:100%;width:100%;gap:4px}
 #termYears .picks button {flex:1;min-width:0;padding-inline:4px;white-space:normal}
+#basketView .vhCompare {min-width:0;
+  input[type=checkbox]{width:auto;justify-self:start}
+  p,[role=status]{margin-block:10px}
+}
+.vhTools {
+  .salesBox form input[type=checkbox]{width:auto;justify-self:start}
+  [data-files] .actions {flex-wrap:wrap}
+  .salesBox>details,.salesBox>form {margin-block:12px}
+  .salesBox .link {white-space:normal;text-align:start}
+}
+.vhGuides h1 {overflow-wrap:anywhere}

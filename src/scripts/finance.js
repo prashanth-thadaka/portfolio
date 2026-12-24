@@ -7,7 +7,8 @@
       const ledger=kind=>sum(entries.filter(e=>e.kind===kind),'amount')
       const total=sum(invoices,'total'),cost=sum(invoices,'cost'),net=sum(invoices,'net')
       const missing=invoices.filter(i=>i.cost==null||i.net==null).length
-      const profit=net-cost-ledger('Expense')-ledger('Credit')-ledger('Refund')-ledger('Adjustment')-payouts
+      const operating=sum(invoices,'operating')
+      const profit=net-cost-operating-ledger('Expense')-ledger('Credit')-ledger('Refund')-ledger('Adjustment')-payouts
       const confirm=id=>bizHidden('id',id)+bizField('confirm','Type '+id+' to confirm')
       const reference=bizField('reference','Unique external reference')
       const note=bizField('note','Reason or evidence reference')
@@ -19,7 +20,7 @@
         <div class="salesColumns"><div>
         ${bizBox('Monthly report',`<label>Month · IST<input type="month" id="ledgerMonth" value="${month}"></label>
           <p>${invoices.length} invoices · ${cash(total)} paid · ${cash(cost)} known costs</p>
-          <p>Expenses ${cash(ledger('Expense'))} · Payouts ${cash(payouts)} · Credits ${cash(ledger('Credit'))} · Refunds ${cash(ledger('Refund'))} · Deductions ${cash(ledger('Adjustment'))}</p>
+          <p>Estimated service and gateway costs ${cash(operating)} · Expenses ${cash(ledger('Expense'))} · Payouts ${cash(payouts)} · Credits ${cash(ledger('Credit'))} · Refunds ${cash(ledger('Refund'))} · Deductions ${cash(ledger('Adjustment'))}</p>
           <p>${missing?missing+' invoices missing costs or tax breakdown. Profit unavailable.':'Estimated contribution after reported costs and deductions · '+cash(profit)}</p>
           <button id="exportLedger" class="btn outline">Download CSV</button>
           ${lines(invoices.map(i=>'<p>VH-'+String(i.number).padStart(6,'0')+' · '+esc(i.id)+' · '+cash(i.total)+'</p>'))}
@@ -40,7 +41,7 @@
         const csv=[['Record','Number','Order','Date UTC','Amount INR','Cost INR','Excluding tax INR'],
           ...invoices.map(i=>['Invoice',i.number,i.id,new Date(i.issued).toISOString(),i.total/100,i.cost==null?'':i.cost/100,i.net==null?'':i.net/100]),
           ...entries.map(e=>[e.kind,e.number,e.lead,new Date(e.recorded).toISOString(),e.amount/100,'','']),
-          ['Partner payouts','','','',payouts/100,'','']]
+          ['Partner payouts','','','',payouts/100,'',''],['Estimated service and gateway costs','','','',operating/100,'','']]
         const link=document.createElement('a')
         link.href=URL.createObjectURL(new Blob([csv.map(r=>r.join(',')).join('\r\n')],{type:'text/csv'}))
         link.download='Veehoster-'+month+'.csv'

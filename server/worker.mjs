@@ -24,6 +24,8 @@ export default {
           }catch{await operationSignal(env,'Supplier snapshot',false)}
         }
         if(new Date(now).getUTCMinutes()===0)
+          await env.DB.prepare('DELETE FROM recovery_carts WHERE expires<=?').bind(now).run()
+        if(new Date(now).getUTCMinutes()===0)
           await env.DB.prepare('DELETE FROM journey_counts WHERE day<?').bind(renewalDay(now-90*86400000)).run()
       }
     }catch(error){
@@ -53,6 +55,13 @@ export default {
           },
         })
       }
+      let article
+      const guide=path.match(/^\/guide-([a-z][a-z0-9-]{2,62})\/$/)
+      if(guide&&env.DB){
+        article=await env.DB.prepare('SELECT * FROM publications WHERE channel=? AND slug=? AND published<>0').bind(clientChannel(env),guide[1]).first()
+        if(article?.published===2)return new Response(null,{status:302,headers:{Location:article.destination,'Cache-Control':'no-store'}})
+        if(article)path='/help/'
+      }
       if (path.endsWith('/')) path += 'index.html'
       else if (Object.hasOwn(files, path + '/index.html')) {
         // Directory pages use relative URLs for assets and navigation.
@@ -65,6 +74,7 @@ export default {
       const [type, data] = files[found ? path : '/404.html']
       const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0))
       let stream = new Response(bytes).body.pipeThrough(new DecompressionStream('gzip'))
+      if(found&&env.DB&&['/company/blog/index.html','/help/index.html','/sitemap.xml'].includes(path))stream=await publishedPage(path,stream,env,article)
       if(path==='/assets/main.js'&&env.book?.revision){
         const code=await new Response(stream).text()
         stream=code.replace('/*PUBLIC_BOOK*/',()=> 'Object.assign(data.cart,'+JSON.stringify(env.book.public)+');')

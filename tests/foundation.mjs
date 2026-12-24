@@ -433,3 +433,132 @@ test('failed orders with external partial payments stay on hold and resist dupli
   assert.equal(report.open[0].collected,30000)
   assert.equal(report.invoices.length,0)
 })
+
+async function pilotOrder(ctx,cart,referrer='',status=200,totalBook=cartCatalog){
+  const result=cartEstimate(totalBook,cart,true)
+  const response=await ctx.call('checkout',{email,name:profile.name,phone:profile.phone,billing:profile,cart,summary:result.summary,context:'',
+    channel:'preview',hostingDomain:cart.items.some(i=>i.key==='shared')?'example.in':'',consent:true,
+    ticket:randomBytes(32).toString('hex'),total:Math.round(result.first*100),taxRate:0,referrer,industry:'education'},status)
+  if(status===200)await ctx.call('order-simulate',{id:response.id,attempt:1,outcome:'Paid'})
+  return response.id
+}
+test('v46 paid design milestones require the right actor and a current customer decision',async()=>{
+  const ctx=await businessFixture(),{owner,call,join,env,partner,browser,mail}=ctx
+  await join()
+  const cart={items:[{key:'design',tier:1}],term:'annual',code:''}
+  await call('client-cart',{action:'save',cart,reminder:true})
+  assert.deepEqual((await call('client-cart')).cart.items,cart.items)
+  assert.ok((await call('client-dashboard')).saved.reminder)
+  const id=await pilotOrder(ctx,cart)
+  assert.equal((await call('client-cart')).cart,null)
+  await partner('crm-projects',{},403)
+  const other=browser(),otherEmail='second@example.test'
+  await other('account-code',{email:otherEmail,purpose:'join'})
+  await other('client-complete',{email:otherEmail,password,purpose:'join',code:mail.at(-1).code})
+  assert.equal((await other('client-projects')).projects.length,0)
+  const post=(who,action,revision,status=200,link='https://preview.example.test/')=>who((who===call?'client':'crm')+'-projects',
+    {id,revision,action,body:'Milestone review',link,confirm:true},status)
+  await post(owner,'Submit brief',0,409)
+  await post(call,'Submit brief',0)
+  await post(call,'Confirm content',1)
+  await post(owner,'Share design',2,400,'http://example.test')
+  await post(owner,'Share design',2)
+  await post(call,'Request revision',3)
+  await post(call,'Approve design',3,409)
+  await post(owner,'Share design',4)
+  await post(call,'Approve design',5)
+  await post(owner,'Start testing',6)
+  await post(call,'Accept tests',7)
+  await post(owner,'Request final approval',8)
+  await post(call,'Approve launch',9)
+  await post(owner,'Confirm launch',10)
+  await post(call,'Accept handover',11)
+  await post(call,'Request maintenance',12)
+  assert.equal((await owner('crm-projects')).projects[0].stage,'Maintenance')
+  const scope={subject:id,scope:'project'}
+  const upload={...scope,action:'upload',label:'content.txt',content:btoa('Public copy')}
+  await call('client-files',upload,503)
+  env.VH_SCANNER={fetch:async()=>Response.json({clean:true,type:'text/plain',signatureAgeHours:105})}
+  await call('client-files',upload,422)
+  env.VH_SCANNER={fetch:async()=>Response.json({clean:true,type:'text/plain',signatureAgeHours:5})}
+  await call('client-files',{...upload,label:'content.png'},400)
+  await call('client-files',upload)
+  const file=(await owner('crm-files',scope)).files[0]
+  assert.ok(file&&!file.content)
+  const read={...scope,id:file.id,action:'download'}
+  await other('client-files',read,404)
+  assert.equal((await owner('crm-files',read)).content,upload.content)
+  await call('client-files',{...read,action:'remove'})
+  await owner('crm-files',read,404)
+  const d=await owner('crm-launch')
+  assert.equal(d.industries[0].label,'education')
+  assert.equal(d.work[0].lead,id)
+  assert.equal(d.mrr,0)
+})
+test('v46 supplier comparison, partner cost, settlement check and safe ticket files',async()=>{
+  const ctx=await businessFixture(),{owner,call,join,referrer,partner,env}=ctx
+  await join()
+  await partner('crm-suppliers',{},403)
+  await partner('crm-launch',{},403)
+  const quote={action:'save',sku:'shared:0',supplier:'Primary',mapping:'Basic',method:'Manual',monthly:60,annual:1000,
+    renewal:1100,available:true,balance:100,warning:300,revision:0,confirm:'Primary'}
+  await owner('crm-suppliers',quote)
+  await owner('crm-suppliers',quote,409)
+  const item={name:'Launch',monthly:199,annual:1990,renewal:1990,cost:1000,renewalCost:1100,monthlyCost:60,reward:30,
+    margin:20,gateway:2,supportCost:40,infrastructure:20,enabled:true,supplier:'Primary',quote:1}
+  const publish=async start=>{
+    for(const [i,stage] of ['Draft','Reviewed','Published'].entries())await owner('crm-business',
+      {action:'book',stage,version:start+i,sku:'shared:0',item,confirm:'shared:0'})
+  }
+  await publish(0)
+  const cart={items:[{key:'shared',tier:0}],term:'annual',code:''}
+  await pilotOrder(ctx,cart,referrer,409)
+  item.reward=10
+  await publish(3)
+  const id=await pilotOrder(ctx,cart,referrer)
+  assert.equal((await partner('partner-links')).orders[0].commission,19900)
+  const d=await owner('crm-launch')
+  assert.equal(d.products[0].expenses,9980)
+  assert.equal(d.suppliers[0].cost,100000)
+  assert.equal((await owner('crm-launch',{action:'reconcile',kind:'Payment',amount:5000,reference:'missing1'})).outcome,'No verified match')
+  await owner('crm-launch',{action:'retry',kind:'hosting',id,confirm:id},409)
+  assert.equal((await call('client-dashboard')).orders[0].payment,'Paid')
+  const ticket=await call('client-request',{id,kind:'hosting',action:'Backup request',details:'Please review',consent:true})
+  await owner('crm-ticket',{request:ticket.id,action:'Route',assignee:'',priority:'High',department:'Hosting',version:0})
+  const record=(await call('client-tickets')).tickets[0]
+  assert.equal(record.department,'Hosting')
+  assert.equal(record.target-record.created,8*3600000)
+  assert.equal((await call('client-files',{scope:'ticket',subject:ticket.id})).ready,false)
+  const code=await (await app.fetch(new Request('https://shop.test/assets/main.js'),env)).text()
+  assert.ok(!code.includes('"supplier":"Primary"'))
+})
+test('v46 guides use escaped copy, scoped redirects, canonical URLs and a current sitemap',async()=>{
+  const {owner,partner,env}=await businessFixture()
+  const read=path=>app.fetch(new Request('https://shop.test'+path),env)
+  const entry={slug:'setup-mail',action:'draft',revision:0,title:'Email & DNS',summary:'Configure a mailbox.',body:'Check your hosting account before you configure a mailbox.',destination:'/help/'}
+  await partner('crm-content',entry,403)
+  await owner('crm-content',{...entry,destination:'https://example.test/'},400)
+  await owner('crm-content',entry)
+  assert.equal((await read('/guide-setup-mail/')).status,404)
+  const action={action:'publish',slug:entry.slug,confirm:entry.slug,revision:1}
+  await owner('crm-content',action)
+  await owner('crm-content',action,409)
+  const html=await (await read('/guide-setup-mail/')).text()
+  assert.ok(html.includes('rel="canonical" href="https://www.veehoster.com/guide-setup-mail/"'))
+  assert.equal((html.match(/<h1/g)||[]).length,1)
+  assert.ok(html.includes('Email &#38; DNS'))
+  for(const path of ['/help/','/company/blog/','/sitemap.xml'])assert.ok((await (await read(path)).text()).includes('/guide-setup-mail/'))
+  await owner('crm-content',{...action,action:'redirect',revision:2})
+  assert.equal((await read('/guide-setup-mail/')).headers.get('location'),'/help/')
+  assert.ok(!(await (await read('/sitemap.xml')).text()).includes('/guide-setup-mail/'))
+})
+test('v46 partner-only promotions require an eligible referral at checkout',async()=>{
+  const ctx=await businessFixture()
+  await ctx.join()
+  const item={code:'ALLY10',percent:10,from:Date.now()-2000,until:Date.now()+100000,enabled:true,referrals:true}
+  for(const [version,stage] of ['Draft','Reviewed','Published'].entries())await ctx.owner('crm-business',
+    {action:'book',sku:'promotion',stage,item,version,confirm:'promotion'})
+  const catalog={...cartCatalog,promotion:item},cart={items:[{key:'shared',tier:0}],term:'annual',code:item.code}
+  await pilotOrder(ctx,cart,'',409,catalog)
+  await pilotOrder(ctx,cart,ctx.referrer,200,catalog)
+})

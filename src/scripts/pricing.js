@@ -38,6 +38,7 @@ if (pricingRoot) {
       i > current && !$('.moreFeatures', cards[current]).hidden && matchMedia('(max-width:740px)').matches
     const before = shift ? pin.getBoundingClientRect().top : 0
     current = i
+    if(manual)rememberPackage($('[data-category][aria-pressed=true]')?.dataset.key||'design',i)
     cards.forEach((card, index) => {
       const active = i === index
       card.classList.toggle('chosen', active)

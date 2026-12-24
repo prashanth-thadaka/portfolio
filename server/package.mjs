@@ -62,6 +62,10 @@ fs.writeFileSync(
     source('renewals') + '\n' +
     fs.readFileSync('src/scripts/setup-model.mjs','utf8').replace(/^export /gm,'')+'\n'+
     source('onboarding') + '\n' +
+    source('projects') + '\n' +
+    source('commercial') + '\n' +
+    source('launch') + '\n' +
+    source('editorial') + '\n' +
     source('business') + '\n' +
     source('finance') + '\n' +
     source('service-desk') + '\n' +

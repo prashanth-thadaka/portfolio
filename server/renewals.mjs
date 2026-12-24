@@ -8,6 +8,8 @@ async function issueRenewals(env,q,now,email=''){
   const {results}=await q(`SELECT s.*,o.cart ${renewalWindow}
     WHERE o.channel=? AND o.payment='Paid' AND s.renewal BETWEEN ? AND ?
     AND (s.kind='hosting' OR d.state=?) AND s.hostname<>''
+    AND NOT EXISTS(SELECT 1 FROM client_requests c WHERE c.lead=s.lead AND c.kind=s.kind AND c.due=s.renewal
+      AND c.action IN ('Cancel hosting','Cancel renewal') AND c.state='Completed')
     AND NOT EXISTS(SELECT 1 FROM renewal_bills b WHERE b.lead=s.lead AND b.kind=s.kind AND b.due=s.renewal)
     ${email?'AND i.email=?':''} ORDER BY s.renewal LIMIT 25`,
     channel,renewalDay(now),renewalDay(now+60*oneDay),channel==='preview'?'Simulated':'Registered',...(email?[email]:[])).all()
@@ -45,6 +47,9 @@ async function payRenewal(request,env,q,now,data,order,service){
   const config=await checkoutSettings(request,env,q)
   if(!config||config.channel!==order.channel||config.channel==='live'&&env.RENEWALS_ENABLED!=='true')
     return fail('Renewal checkout is unavailable. Contact support.',503)
+  if(b&&await q(`SELECT 1 FROM client_requests WHERE lead=? AND kind=? AND due=?
+    AND action IN ('Cancel hosting','Cancel renewal') AND state='Completed'`,order.id,service.kind,b.due).first())
+    return fail('Contact support before renewing this cancelled service.',409)
   if(!b || data.bill!==b.id || data.total!==b.total || data.confirm!==true ||
       (b.due<renewalDay(now)&&!b.latePayment) || !service.eligible || service.hostname!==b.hostname)
     return fail('Refresh the dashboard and review the current invoice.',409)

@@ -2,6 +2,15 @@
   const root = $('#websitePlanner')
   if (!root) return
   const model = JSON.parse($('#wpData').textContent)
+  model.examplePricing=data.cart.examplePricing
+  for(const [i,p] of model.design.entries()){
+    const source=data.cart.plans.design
+    Object.assign(p,{name:source.names[i],monthly:source.monthly[i],annual:source.annual[i]})
+  }
+  for(const i of [1,2]){
+    const source=data.cart.plans[i===1?'shared':'wordpress']
+    if(model.hosting[i])Object.assign(model.hosting[i],{name:source.label+' '+source.names[0],monthly:source.monthly[0],annual:source.annual[0]})
+  }
   const sector = $('#wpSector'), org = $('#wpName')
   const views = all('[data-wp-view]',root), steps = all('.wpIntro button',root)
   const pageInputs = all('#wpPages input').slice(1)
@@ -181,7 +190,7 @@
     form.elements.organisation.value=org.value.trim()
     // Respect “Arrange my own” even after a previous planner configuration.
     if(items.length===1 && cart.plannerHost)cart.items=cart.items.filter(item=>itemService(item)!=='host')
-    addProject(items,term,{planner,plannerHost:items.length>1,choice,domain:choice===2?'':cart.domain})
+    addProject(items,term,{industry:profile().id,planner,plannerHost:items.length>1,choice,domain:choice===2?'':cart.domain})
   }
   $('#wpEnquire').onclick = () => {
     prepare('web',message,'Discuss your website','Planner')

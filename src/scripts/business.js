@@ -20,22 +20,29 @@
         for(const input of f.querySelectorAll('input[type=number]'))item[input.name]=Number(input.value)
         for(const k of ['from','until'])if(item[k])item[k]=Date.parse(item[k]+'+05:30')
         item.enabled=!!item.enabled
+        item.referrals=!!item.referrals
         data={action,sku:selectedSku,stage,version:Number(version),confirm,item}
       }
+      if(apiName==='crm-suppliers'){
+        for(const key of ['monthly','annual','renewal','warning','revision'])data[key]=Number(data[key])
+        data.balance=data.balance===''?null:Number(data.balance)
+        data.available=!!fields.available
+      }
+      if(apiName==='crm-content')data.revision=Number(data.revision)
       if(action==='story')data.approved=!!fields.approved
       if(action==='withdraw')data.id=Number(data.id)
       if(fields.amount)data.amount=Math.round(Number(fields.amount)*100)
       out.textContent='Saving…'
       try{
-        await request(apiName,data)
-        if(node.isConnected)await refreshView(node,'Saved. Review the updated record.')
+        const result=await request(apiName,data)
+        if(node.isConnected)await refreshView(node,result.outcome||'Saved. Review the updated record.')
       }catch(error){out.textContent=error.message;b.disabled=false}
     }
   }
   async function businessView(node,notice=''){
     node.innerHTML='<p role="status">Loading business settings…</p>'
     try{
-      const data=await request('crm-business',{})
+      const [data,source]=await Promise.all([request('crm-business',{}),request('crm-suppliers',{})])
       if(!node.isConnected)return
       const {products,versions,domains,groups,supplier}=data
       const defaults={business:{name:'Veehoster',tax:0,minimum:500,warning:1000},promotion:{percent:10}}
@@ -91,13 +98,19 @@
         if(key==='business')fields=input('name','Business name')+input('address','Billing address')+input('gst','GSTIN')+
           num('tax','Inclusive tax · basis points (1800 = 18%)')+num('minimum','Minimum withdrawal')+num('warning','Low balance threshold')+
           input('support','Support hours and response expectations')+input('activation','Activation estimate')
-        else if(key==='promotion')fields=input('code','Coupon code')+num('percent','Discount %')+time('from','Start · IST')+time('until','End · IST')+enabled
+        else if(key==='promotion')fields=input('code','Coupon code')+num('percent','Discount %')+time('from','Start · IST')+time('until','End · IST')+enabled+
+          '<label><input type="checkbox" name="referrals" '+(x.referrals?'checked':'')+'> First paid order with an eligible partner link only</label>'
         else fields=input('name','Display name')+(domain?input('product','Provider product key'):'')+
           (domain||offer?'':num('monthly','Monthly retail')+num('monthlyCost','Monthly cost'))+
           num('annual',domain?'Registration retail':'Annual retail')+num('cost',domain?'Registration cost':'Annual cost')+
-          (offer?'':num('renewal','Annual renewal'))+(domain?num('renewalCost','Renewal cost')+num('transfer','Transfer price')+num('transferCost','Transfer cost'):'')+
+          (offer?'':num('renewal','Annual renewal')+num('renewalCost','Renewal cost',x.renewalCost??x.cost??0))+(domain?num('transfer','Transfer price')+num('transferCost','Transfer cost'):'')+
           (Number(key.split(':')[1])>=3&&!offer?num('capacity','Websites or accounts')+input('space','Storage')+input('mail','Email or management'):'')+
           num('margin','Minimum margin %')+enabled
+        const candidates=source.quotes.filter(v=>v.sku===key&&v.available)
+        if(!['business','promotion'].includes(key))fields+=num('gateway','Payment fee %',x.gateway||0)+num('reward','Referral commission %',x.reward??30)+
+          num('infrastructure','Infrastructure per term',x.infrastructure||0)+num('supportCost','Support per term',x.supportCost||0)+
+          bizPick('supplier','Supplier · blank uses existing settings',['',...new Set([...candidates.map(v=>v.supplier),x.supplier].filter(Boolean))],x.supplier)+
+          bizField('quote','Supplier revision',x.quote||0,'number','readonly')
         const editor=$('#bookEditor')
         editor.innerHTML=`<p>${esc(key)} · revision ${version}. Review saved values before approving. Changes in the form only take effect after saving a new draft.</p>
           ${stage('Draft',fields)}<p id="priceHint"></p>
@@ -106,12 +119,26 @@
           <details><summary>Version history</summary>${versions.filter(v=>v.sku===key).map(v=>`<p>${esc(v.stage)} · v${v.version} · ${day(v.recorded)}</p>
           <small>${esc(Object.entries(JSON.parse(v.payload)).map(([k,a])=>k+' '+a).join(' · '))}</small>`).join('')}</details>`
         const f=editor.querySelector('form'),hint=$('#priceHint')
+        if(f.elements.supplier)f.elements.supplier.onchange=()=>{
+          const v=candidates.find(r=>r.supplier===f.elements.supplier.value)
+          f.elements.quote.value=v?.revision||0
+          if(v){
+            f.elements.cost.value=v.annual
+            if(f.elements.monthlyCost)f.elements.monthlyCost.value=v.monthly
+            if(f.elements.renewalCost)f.elements.renewalCost.value=v.renewal
+          }
+          f.oninput()
+        }
         f.oninput=()=>{
           if(!f.elements.annual)return
           const gross=Number(f.elements.annual.value),cost=Number(f.elements.cost.value)
           const tax=JSON.parse(versions.find(v=>v.sku==='business'&&v.stage==='Published')?.payload||'{}').tax||0
           const net=gross*10000/(10000+tax)
-          hint.textContent=net&&cost?'First-term margin after tax · '+((net-cost)/net*100).toFixed(1)+'% · Markup '+((gross-cost)/cost*100).toFixed(1)+'%':'Enter costs and prices to calculate margin.'
+          const overhead=Number(f.elements.infrastructure.value)+Number(f.elements.supportCost.value)
+          const contribution=net*(1-Number(f.elements.reward.value)/100)-gross*Number(f.elements.gateway.value)/100-overhead-cost
+          const recurring=Number(f.elements.renewal?.value||gross)
+          const renewed=recurring*10000/(10000+tax)-recurring*Number(f.elements.gateway.value)/100-overhead-Number(f.elements.renewalCost?.value||cost)
+          hint.textContent=net&&cost?('Referred contribution '+cash(Math.round(contribution*100))+' · Renewal before referral '+cash(Math.round(renewed*100))+' · ')+'First-term margin after tax · '+((net-cost)/net*100).toFixed(1)+'% · Markup '+((gross-cost)/cost*100).toFixed(1)+'%':'Enter costs and prices to calculate margin.'
         }
         f.oninput()
         if($('#applyCost'))$('#applyCost').onclick=()=>{

@@ -290,7 +290,86 @@
       .querySelectorAll('select[data-enhance]:not([hidden])')
       .forEach((s) => s.dispatchEvent(new Event('studio-picker', { bubbles: true })))
   }
-    // Shared conversation controls. Authorisation and version checks live on the Worker.
+    // Shared owner, support and client controls. The server authorises each subject and action.
+  async function filePanel(node,send,prefix,scope,subject){
+    const apiFile=fields=>send(prefix+'files',{scope,subject,...fields})
+    try{
+      const {ready,files}=await apiFile({})
+      if(!node.isConnected)return
+      node.innerHTML=`<details><summary>Private attachments · ${files.length}</summary>
+        <p>Shared with the customer and authorised staff. Remove secrets and personal information first.</p>
+        ${files.map(f=>`<div class="vhPost"><b>${esc(f.label)}</b><div class="actions"><button type="button" class="link" data-get="${f.id}">Download</button>
+        <button type="button" class="link" data-remove="${f.id}">Remove</button></div></div>`).join('')}
+        ${ready?'<label>PNG, JPG or UTF-8 text · 512 KB maximum<input type="file" accept=".png,.jpg,.jpeg,.txt"></label><button type="button" class="btn outline" data-upload>Upload for scanning</button>':'<p>Uploads are paused until scanning is available.</p>'}
+        <p role="alert"></p></details>`
+      node.onclick=async e=>{
+        const b=e.target.closest('button')
+        if(!b)return
+        e.stopPropagation()
+        const notice=node.querySelector('[role=alert]')
+        b.disabled=true
+        try{
+          if(b.dataset.get){
+            const {label,content}=await apiFile({action:'download',id:b.dataset.get})
+            const link=document.createElement('a')
+            link.href=URL.createObjectURL(new Blob([Uint8Array.from(atob(content),c=>c.charCodeAt(0))],{type:'application/octet-stream'}))
+            link.download=label;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),6000)
+            return
+          }
+          if(b.dataset.remove){
+            if(!b.dataset.confirm){b.dataset.confirm='yes';b.textContent='Confirm permanent removal';return}
+            await apiFile({action:'remove',id:b.dataset.remove})
+          }else{
+            const file=node.querySelector('input').files[0]
+            if(!file||file.size>524288)throw Error('Choose a file up to 512 KB.')
+            notice.textContent='Checking file…'
+            const bytes=new Uint8Array(await file.arrayBuffer())
+            let binary=''
+            for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192))
+            await apiFile({action:'upload',label:file.name,content:btoa(binary)})
+          }
+          await filePanel(node,send,prefix,scope,subject)
+          node.querySelector('details').open=true
+        }catch(error){notice.textContent=error.message}
+        finally{b.disabled=false}
+      }
+    }catch(error){node.textContent=error.message}
+  }
+  async function projectView(node,send,client,selected='',message=''){
+    node.textContent='Loading design projects…'
+    const prefix=client?'client-':'crm-'
+    try{
+      const {projects,stages}=await send(prefix+'projects',{})
+      if(!node.isConnected)return
+      const p=projects.find(p=>p.id===selected)||projects[0]
+      if(!p){node.innerHTML='<section class="salesBox"><h2>Website projects</h2><p>Paid website design orders will appear here.</p>'+(client?'<a class="link" href="../website-planner/">Plan a website</a>':'')+'</section>';return}
+      const tips=['Provide your business name, audience, goals and desired pages.','Confirm your final page list, text, logo and images.','Review the design before development.','Add the test site once development is ready.','Test pages, forms and mobile layouts.','Review the exact version for publication.','Record the live address only after publication.','Confirm access and receipt of the handover materials.','Request ongoing website care. Agree on fees separately.']
+      node.innerHTML=`<div class="salesColumns"><div><section class="salesBox"><h2>Website projects</h2>
+        ${projects.map(r=>`<button class="salesRow" data-project="${esc(r.id)}" aria-pressed="${r===p}"><span>${esc(r.name)}<small>${esc(r.id)}</small></span><span>${esc(r.stage)}</span></button>`).join('')}</section>
+        <section class="salesBox"><h2>Milestones</h2>${stages.map((stage,i)=>`<p>${i+1}. ${esc(stage)} · ${i<p.index?'Completed':i===p.index?'Current':'Upcoming'}</p>`).join('')}</section></div>
+        <section class="salesBox"><h2>${esc(p.stage)}</h2><p>${tips[p.index]}</p><p role="status">${esc(message)}</p>
+        ${p.history.map(h=>`<div class="vhPost"><b>${esc(h.event)}</b><small>${new Date(h.recorded).toLocaleString('en-IN')}</small><p>${esc(h.body)}</p>
+        ${h.link?`<a class="link" target="_blank" rel="noopener noreferrer" href="${esc(h.link)}">Open ${esc(new URL(h.link).hostname)}</a>`:''}</div>`).join('')}
+        <div data-files></div>${p.actions.length?`<form><label>Next step<select name="action">${p.actions.map(a=>'<option>'+esc(a)+'</option>').join('')}</select></label>
+          ${!client&&[2,3,5,6].includes(p.index)?'<label>HTTPS preview or live address<input type="url" name="link" required></label>':''}
+          <label>Instructions or feedback<textarea name="body" required maxlength="2000" minlength="3" rows="5"></textarea></label>
+          <label><input type="checkbox" required> I confirm this step for ${esc(p.id)}. This records approval only and never deploys a website or starts billing.</label>
+          <button class="btn primary">Save update</button><p role="alert"></p></form>`:'<p>Waiting for '+(client?'the project team':'the customer')+'.</p>'}</section></div>`
+      for(const b of node.querySelectorAll('[data-project]'))b.onclick=()=>projectView(node,send,client,b.dataset.project)
+      filePanel(node.querySelector('[data-files]'),send,prefix,'project',p.id)
+      const f=node.querySelector('form')
+      if(f)f.onsubmit=async e=>{
+        e.preventDefault()
+        const b=f.querySelector('button');b.disabled=true
+        try{
+          await send(prefix+'projects',{id:p.id,revision:p.revision,...Object.fromEntries(new FormData(f)),confirm:true})
+          await projectView(node,send,client,p.id,'Milestone recorded.')
+        }catch(error){f.querySelector('[role=alert]').textContent=error.message;b.disabled=false}
+      }
+    }catch(error){node.textContent=error.message}
+  }
+
+  // Shared conversation controls. Authorisation and version checks live on the Worker.
   async function ticketView(node,send,role,selected='',services=[],sync=null){
     const client=role==='Client',manager=['Owner','Admin'].includes(role)
     const prefix=client?'client-':'crm-'
@@ -313,7 +392,7 @@
           <div class="actions">${serviceButtons||'Your services will appear after payment.'}</div></section>`:''}
           <section class="salesBox"><h2>${client?'My tickets':'Support queue'} · ${tickets.filter(x=>x.state==='Open').length} open</h2>
           <div class="fields"><label>Find a ticket<input type="search" placeholder="Reference, service or status"></label></div>
-          ${sorted.map(r=>`<button type="button" class="salesRow" data-ticket="${esc(r.id)}"><span>${esc(r.action)}<small>${esc(r.hostname||r.lead)} · ${esc(r.id)}</small></span>
+          ${sorted.map(r=>`<button type="button" class="salesRow" data-ticket="${esc(r.id)}"><span>${esc(r.action)} · ${esc(r.department)}<small>${esc(r.hostname||r.lead)} · ${esc(r.id)}</small></span>
           <span>${esc(r.state)}${client?'':' · '+esc(r.priority)+' · '+esc(r.assignee||'Unassigned')}<small>${date(r.created)}</small></span></button>`).join('')||'<p>No tickets yet.</p>'}</section>`
         node.querySelector('input').oninput=e=>{
           for(const b of node.querySelectorAll('[data-ticket]'))b.hidden=!b.textContent.toLowerCase().includes(e.target.value.trim().toLowerCase())
@@ -336,6 +415,8 @@
           <small>${date(p.created)}</small><p>${esc(p.body)}</p>
           ${p.attachment?`<details><summary>Attached text log</summary><pre>${esc(p.attachment)}</pre></details>`:''}</div>`).join('')}
         ${!open&&t.response&&posts.at(-1)?.kind!=='Resolve'?`<p>Resolution · ${esc(t.response)}</p>`:''}
+        <div data-files></div>
+        ${open&&client&&t.target&&!posts.some(p=>p.author==='Team')?'<p>First reply target · '+date(t.target)+' · Escalate an urgent issue below.</p>':''}
         ${open?`<div class="fields"><label>Message<textarea name="body" rows="4" maxlength="1500"></textarea></label>
           <label>Attach a plain text log to a reply (32 KB max)<input type="file" accept=".txt,text/plain"></label></div>
           <small>Remove credentials and personal information before sharing.</small>
@@ -343,9 +424,11 @@
           (t.action.startsWith('Renew')?'<small>Resolve renewals from Orders.</small>':btn('Resolve','Send resolution &amp; close'))}
           ${btn('Escalate','Escalate')}</div>
           ${manager?`<div class="fields"><label>Priority<select name="priority">${options(['Normal','High','Urgent'],t.priority)}</select></label>
+          <label>Department<select name="department">${options(['Support','Hosting','Domains','Billing','Design'],t.department)}</select></label>
           <label>Support agent<select name="assignee">${options(['',...staff],t.assignee)}</select></label></div>${btn('Route','Update assignment')}`:''}`:
           `<div class="actions">${btn('Reopen','Reopen ticket')}${client?`<label>Support rating<select name="rating">${options(['1','2','3','4','5'],String(t.rating||5))}</select> / 5</label>${btn('Rate',t.rating?'Update rating':'Submit rating')}`:esc(t.rating?'Rating · '+t.rating+'/5':'')}</div>`}
         <p role="alert"></p></section>`
+      filePanel(node.querySelector('[data-files]'),send,prefix,'ticket',t.id)
       const field=n=>node.querySelector('[name="'+n+'"]')?.value
       let busy=false
       node.onclick=async e=>{
@@ -353,15 +436,15 @@
         if(busy||!action)return
         if(action==='Back')return back()
         busy=true
-        const alert=node.querySelector('[role=alert]')
+        const alert=node.querySelector('.salesBox > [role=alert]')
         try{
-          const file=node.querySelector('[type=file]')?.files[0]
+          const file=node.querySelector('input[accept*="text/plain"]')?.files[0]
           if(file&&action==='Reply'&&(file.size>32768||!/\.txt$/i.test(file.name)))throw Error('Choose a .txt log up to 32 KB.')
           const attachment=action==='Reply'&&file?new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer()):''
           alert.textContent='Saving…'
           await send(prefix+'ticket',{request:t.id,version,action,attachment,
             body:['Note','Resolve','Reply'].includes(action)?field('body'):'',rating:Number(field('rating')),
-            priority:field('priority'),assignee:field('assignee')})
+            department:field('department'),priority:field('priority'),assignee:field('assignee')})
           if(sync)return sync(t.id)
           await ticketView(node,send,role,t.id,services,sync)
         }catch(error){alert.textContent=error.message}
@@ -789,6 +872,9 @@ function salesDesk(snapshot, request, current) {
     tabs.Tickets='MessageCircle'
     headings.Tickets='Support tickets'
     if(role==='Owner'){
+      for(const [k,title] of Object.entries({Today:'Daily actions and insights',Projects:'Website projects',Suppliers:'Supplier comparison',Guides:'Guide publishing'})){
+        tabs[k]=k==='Projects'?'Columns3':'ChartColumn';headings[k]=title
+      }
       tabs.Business='ChartColumn'
       headings.Business='Business settings'
       tabs.Finance='BadgeIndianRupee'
@@ -885,22 +971,29 @@ function salesDesk(snapshot, request, current) {
         for(const input of f.querySelectorAll('input[type=number]'))item[input.name]=Number(input.value)
         for(const k of ['from','until'])if(item[k])item[k]=Date.parse(item[k]+'+05:30')
         item.enabled=!!item.enabled
+        item.referrals=!!item.referrals
         data={action,sku:selectedSku,stage,version:Number(version),confirm,item}
       }
+      if(apiName==='crm-suppliers'){
+        for(const key of ['monthly','annual','renewal','warning','revision'])data[key]=Number(data[key])
+        data.balance=data.balance===''?null:Number(data.balance)
+        data.available=!!fields.available
+      }
+      if(apiName==='crm-content')data.revision=Number(data.revision)
       if(action==='story')data.approved=!!fields.approved
       if(action==='withdraw')data.id=Number(data.id)
       if(fields.amount)data.amount=Math.round(Number(fields.amount)*100)
       out.textContent='Saving…'
       try{
-        await request(apiName,data)
-        if(node.isConnected)await refreshView(node,'Saved. Review the updated record.')
+        const result=await request(apiName,data)
+        if(node.isConnected)await refreshView(node,result.outcome||'Saved. Review the updated record.')
       }catch(error){out.textContent=error.message;b.disabled=false}
     }
   }
   async function businessView(node,notice=''){
     node.innerHTML='<p role="status">Loading business settings…</p>'
     try{
-      const data=await request('crm-business',{})
+      const [data,source]=await Promise.all([request('crm-business',{}),request('crm-suppliers',{})])
       if(!node.isConnected)return
       const {products,versions,domains,groups,supplier}=data
       const defaults={business:{name:'Veehoster',tax:0,minimum:500,warning:1000},promotion:{percent:10}}
@@ -956,13 +1049,19 @@ function salesDesk(snapshot, request, current) {
         if(key==='business')fields=input('name','Business name')+input('address','Billing address')+input('gst','GSTIN')+
           num('tax','Inclusive tax · basis points (1800 = 18%)')+num('minimum','Minimum withdrawal')+num('warning','Low balance threshold')+
           input('support','Support hours and response expectations')+input('activation','Activation estimate')
-        else if(key==='promotion')fields=input('code','Coupon code')+num('percent','Discount %')+time('from','Start · IST')+time('until','End · IST')+enabled
+        else if(key==='promotion')fields=input('code','Coupon code')+num('percent','Discount %')+time('from','Start · IST')+time('until','End · IST')+enabled+
+          '<label><input type="checkbox" name="referrals" '+(x.referrals?'checked':'')+'> First paid order with an eligible partner link only</label>'
         else fields=input('name','Display name')+(domain?input('product','Provider product key'):'')+
           (domain||offer?'':num('monthly','Monthly retail')+num('monthlyCost','Monthly cost'))+
           num('annual',domain?'Registration retail':'Annual retail')+num('cost',domain?'Registration cost':'Annual cost')+
-          (offer?'':num('renewal','Annual renewal'))+(domain?num('renewalCost','Renewal cost')+num('transfer','Transfer price')+num('transferCost','Transfer cost'):'')+
+          (offer?'':num('renewal','Annual renewal')+num('renewalCost','Renewal cost',x.renewalCost??x.cost??0))+(domain?num('transfer','Transfer price')+num('transferCost','Transfer cost'):'')+
           (Number(key.split(':')[1])>=3&&!offer?num('capacity','Websites or accounts')+input('space','Storage')+input('mail','Email or management'):'')+
           num('margin','Minimum margin %')+enabled
+        const candidates=source.quotes.filter(v=>v.sku===key&&v.available)
+        if(!['business','promotion'].includes(key))fields+=num('gateway','Payment fee %',x.gateway||0)+num('reward','Referral commission %',x.reward??30)+
+          num('infrastructure','Infrastructure per term',x.infrastructure||0)+num('supportCost','Support per term',x.supportCost||0)+
+          bizPick('supplier','Supplier · blank uses existing settings',['',...new Set([...candidates.map(v=>v.supplier),x.supplier].filter(Boolean))],x.supplier)+
+          bizField('quote','Supplier revision',x.quote||0,'number','readonly')
         const editor=$('#bookEditor')
         editor.innerHTML=`<p>${esc(key)} · revision ${version}. Review saved values before approving. Changes in the form only take effect after saving a new draft.</p>
           ${stage('Draft',fields)}<p id="priceHint"></p>
@@ -971,12 +1070,26 @@ function salesDesk(snapshot, request, current) {
           <details><summary>Version history</summary>${versions.filter(v=>v.sku===key).map(v=>`<p>${esc(v.stage)} · v${v.version} · ${day(v.recorded)}</p>
           <small>${esc(Object.entries(JSON.parse(v.payload)).map(([k,a])=>k+' '+a).join(' · '))}</small>`).join('')}</details>`
         const f=editor.querySelector('form'),hint=$('#priceHint')
+        if(f.elements.supplier)f.elements.supplier.onchange=()=>{
+          const v=candidates.find(r=>r.supplier===f.elements.supplier.value)
+          f.elements.quote.value=v?.revision||0
+          if(v){
+            f.elements.cost.value=v.annual
+            if(f.elements.monthlyCost)f.elements.monthlyCost.value=v.monthly
+            if(f.elements.renewalCost)f.elements.renewalCost.value=v.renewal
+          }
+          f.oninput()
+        }
         f.oninput=()=>{
           if(!f.elements.annual)return
           const gross=Number(f.elements.annual.value),cost=Number(f.elements.cost.value)
           const tax=JSON.parse(versions.find(v=>v.sku==='business'&&v.stage==='Published')?.payload||'{}').tax||0
           const net=gross*10000/(10000+tax)
-          hint.textContent=net&&cost?'First-term margin after tax · '+((net-cost)/net*100).toFixed(1)+'% · Markup '+((gross-cost)/cost*100).toFixed(1)+'%':'Enter costs and prices to calculate margin.'
+          const overhead=Number(f.elements.infrastructure.value)+Number(f.elements.supportCost.value)
+          const contribution=net*(1-Number(f.elements.reward.value)/100)-gross*Number(f.elements.gateway.value)/100-overhead-cost
+          const recurring=Number(f.elements.renewal?.value||gross)
+          const renewed=recurring*10000/(10000+tax)-recurring*Number(f.elements.gateway.value)/100-overhead-Number(f.elements.renewalCost?.value||cost)
+          hint.textContent=net&&cost?('Referred contribution '+cash(Math.round(contribution*100))+' · Renewal before referral '+cash(Math.round(renewed*100))+' · ')+'First-term margin after tax · '+((net-cost)/net*100).toFixed(1)+'% · Markup '+((gross-cost)/cost*100).toFixed(1)+'%':'Enter costs and prices to calculate margin.'
         }
         f.oninput()
         if($('#applyCost'))$('#applyCost').onclick=()=>{
@@ -1001,7 +1114,8 @@ function salesDesk(snapshot, request, current) {
       const ledger=kind=>sum(entries.filter(e=>e.kind===kind),'amount')
       const total=sum(invoices,'total'),cost=sum(invoices,'cost'),net=sum(invoices,'net')
       const missing=invoices.filter(i=>i.cost==null||i.net==null).length
-      const profit=net-cost-ledger('Expense')-ledger('Credit')-ledger('Refund')-ledger('Adjustment')-payouts
+      const operating=sum(invoices,'operating')
+      const profit=net-cost-operating-ledger('Expense')-ledger('Credit')-ledger('Refund')-ledger('Adjustment')-payouts
       const confirm=id=>bizHidden('id',id)+bizField('confirm','Type '+id+' to confirm')
       const reference=bizField('reference','Unique external reference')
       const note=bizField('note','Reason or evidence reference')
@@ -1013,7 +1127,7 @@ function salesDesk(snapshot, request, current) {
         <div class="salesColumns"><div>
         ${bizBox('Monthly report',`<label>Month · IST<input type="month" id="ledgerMonth" value="${month}"></label>
           <p>${invoices.length} invoices · ${cash(total)} paid · ${cash(cost)} known costs</p>
-          <p>Expenses ${cash(ledger('Expense'))} · Payouts ${cash(payouts)} · Credits ${cash(ledger('Credit'))} · Refunds ${cash(ledger('Refund'))} · Deductions ${cash(ledger('Adjustment'))}</p>
+          <p>Estimated service and gateway costs ${cash(operating)} · Expenses ${cash(ledger('Expense'))} · Payouts ${cash(payouts)} · Credits ${cash(ledger('Credit'))} · Refunds ${cash(ledger('Refund'))} · Deductions ${cash(ledger('Adjustment'))}</p>
           <p>${missing?missing+' invoices missing costs or tax breakdown. Profit unavailable.':'Estimated contribution after reported costs and deductions · '+cash(profit)}</p>
           <button id="exportLedger" class="btn outline">Download CSV</button>
           ${lines(invoices.map(i=>'<p>VH-'+String(i.number).padStart(6,'0')+' · '+esc(i.id)+' · '+cash(i.total)+'</p>'))}
@@ -1034,7 +1148,7 @@ function salesDesk(snapshot, request, current) {
         const csv=[['Record','Number','Order','Date UTC','Amount INR','Cost INR','Excluding tax INR'],
           ...invoices.map(i=>['Invoice',i.number,i.id,new Date(i.issued).toISOString(),i.total/100,i.cost==null?'':i.cost/100,i.net==null?'':i.net/100]),
           ...entries.map(e=>[e.kind,e.number,e.lead,new Date(e.recorded).toISOString(),e.amount/100,'','']),
-          ['Partner payouts','','','',payouts/100,'','']]
+          ['Partner payouts','','','',payouts/100,'',''],['Estimated service and gateway costs','','','',operating/100,'','']]
         const link=document.createElement('a')
         link.href=URL.createObjectURL(new Blob([csv.map(r=>r.join(',')).join('\r\n')],{type:'text/csv'}))
         link.download='Veehoster-'+month+'.csv'
@@ -1043,6 +1157,124 @@ function salesDesk(snapshot, request, current) {
       }
       bindBiz(node,'crm-finance',financeView)
     }catch(error){node.textContent=error.message}
+  }
+
+  const reportLines=(items,format)=>items.map(x=>'<p>'+esc(format(x))+'</p>').join('')||'<p>No records.</p>'
+  const reportDetail=(title,contents)=>'<details><summary>'+esc(title)+'</summary>'+contents+'</details>'
+  async function dailyView(node,message=''){
+    node.textContent='Checking sales and operations…'
+    try{
+      const [d,s,op]=await Promise.all([request('crm-launch'),request('crm-suppliers'),request('crm-operations')])
+      if(!node.isConnected)return
+      const {customers:c,funnel:f,forecast,metrics}=d
+      const rate=(a,b)=>b?Math.round(100*(a||0)/b)+'%':'No data'
+      const stats=items=>reportLines(items,([k,v])=>k+' · '+v)
+      const margin=rows=>reportLines(rows,r=>(r.label||'Direct')+' · '+r.orders+' orders · net sales '+cash(r.net)+' · '+
+        (r.missing?'Missing costs for '+r.missing+' items':'cost '+cash(r.cost)+' · contribution '+cash(r.net-r.cost-r.expenses-r.rewards)))
+      const order=bizField('id','Order reference')+bizField('confirm','Repeat reference')
+      node.innerHTML=`<p role="status">${esc(message)}</p><div class="salesColumns"><div>
+        ${bizBox('Daily actions · '+d.channel,
+          reportDetail('Orders to check · '+d.queue.length,reportLines(d.queue,r=>r.id+' · '+r.payment+' · '+r.fulfillment))+
+          reportDetail('Overdue first replies · '+d.late.length,reportLines(d.late,r=>r.department+' · '+r.id+' · '+r.priority))+
+          reportDetail('Project updates',reportLines(d.work,r=>r.lead+' · '+r.event+' · '+day(r.recorded)))+
+          reportDetail('Cancellations',reportLines(d.cancellations,r=>r.lead+' · '+r.state+' · '+r.details))+
+          reportDetail('Low balances and unavailable products',reportLines(s.quotes.filter(x=>!x.available||x.balance!==null&&x.balance<x.warning),
+            x=>x.supplier+' · '+x.sku+' · '+(!x.available?'Unavailable':'Low balance'))) +
+          reportDetail('Failures and stalled jobs',reportLines(op.health.filter(h=>!h.ok),h=>h.area+' · '+day(h.recorded))+reportLines(op.jobs,j=>j.id+' · '+j.kind+' · '+j.state))+
+          '<p>Private upload scanner · '+(d.scanner?'Bound, check sample results':'Disabled')+'</p>')}
+        ${bizBox('Settlement checks','<p>Compare one INR statement entry against verified provider records. This does not change payment or refund status.</p>'+
+          bizForm('reconcile',bizPick('kind','Entry',['Payment','Refund'])+bizField('reference','PayU ID or external refund reference')+
+            bizField('amount','Statement amount · INR','','number','min="0.01" step="0.01" required'),'Compare')+
+          reportDetail('Awaiting comparison',reportLines(d.payments,x=>x.id+' · '+x.reference+' · '+cash(x.total)))+
+          reportDetail('Recorded comparisons',reportLines(d.settlements,x=>x.kind+' · '+x.reference+' · '+cash(x.amount)+' · '+x.outcome)))}
+        ${bizBox('Service follow-up',reportDetail('Record a verified hosting backup',bizForm('backup',order+bizField('stamp','Backup date','','date')+bizField('label','Client-visible description'),'Record backup'))+
+          reportDetail('Recheck an unsubmitted job','<p>Check the provider first. Only paid new orders without a prior submission qualify. The scheduler handles the next check.</p>'+
+            bizForm('retry',order+bizPick('kind','Service',['hosting','registration']),'Queue recheck')))}
+        </div><div>
+        ${bizBox('Recurring revenue estimate',stats([['Monthly',cash(d.mrr)],['Annual',cash(d.mrr*12)],['Issued renewals due in 30 days',cash(forecast.amount||0)],['Approved and requested commissions',cash(d.liability)]])+
+          '<p>Based on active v46 hosting and domain renewal prices at sale. Actual renewal collections may differ.</p>')}
+        ${bizBox('Customers',stats([['Paying customers',c.buyers],['First purchase in 30 days',c.recent||0],['Repeat purchase rate',rate(c.repeat,c.buyers)],
+          ['Average lifetime collections',cash(Math.round(c.lifetime||0))],['Enquiry emails later purchasing',rate(f.converted,f.leads)],
+          ['Renewal retention · 30 days',rate(op.renewals.paid,op.renewals.due)],['Checkout drop-off · opted in',rate(Math.max(0,metrics.starts-metrics.paid),metrics.starts)]]))}
+        ${bizBox('Contribution at sale','<p>Paid initial orders since v46. Excludes tax and deducts quoted supply, service costs, fees and estimated partner commission. See Finance for refunds, credits and actual costs.</p>'+
+          reportDetail('By product',margin(d.products))+reportDetail('By industry',margin(d.industries))+reportDetail('By supplier',margin(d.suppliers)))}
+        </div></div>`
+      bindBiz(node,'crm-launch',dailyView)
+    }catch(e){node.textContent=e.message}
+  }
+  async function supplierView(node,message=''){
+    node.textContent='Loading suppliers…'
+    try{
+      const {keys,quotes,active,tax}=await request('crm-suppliers')
+      if(!node.isConnected)return
+      const num=(key,label,x)=>bizField(key,label,x,'number','min="0" step="0.01"')
+      const names=[...new Set([...keys,...active.map(x=>x.sku)])]
+      node.innerHTML=`<p role="status">${esc(message)}</p><div class="salesColumns"><section class="salesBox"><h2>Supplier quotes</h2>
+        <p>Use INR costs before tax. Keep credentials in the deployment secret store. Updating a mapped quote pauses active checkout until reviewed.</p>
+        ${bizPick('product','Compare a product',names)}<div id="offers"></div><div id="quoteForm"></div></section>
+        ${bizBox('Margin calculator','<p>Use an invoice amount including tax. Commission applies to revenue excluding tax. Calculations are estimates only.</p>'+
+          '<div class="fields" id="calculator">'+num('gross','Retail',0)+num('wholesale','Supplier cost',0)+num('tax','Tax %',tax/100)+
+          num('gateway','Gateway %',0)+num('reward','Commission %',30)+num('supportCost','Support',0)+num('infrastructure','Infrastructure',0)+num('discount','Discount %',0)+num('floor','Minimum margin %',0)+
+          '</div><p id="scenario" role="status"></p>')+
+          bizBox('Products needing review',reportLines(active.filter(x=>x.enabled&&(x.annual*(1-x.gateway/100)-(x.cost+x.supportCost+x.infrastructure)-
+            x.annual*(tax/100+x.reward+x.margin)/(100+tax/100)<0||x.supplier&&!quotes.some(q=>q.sku===x.sku&&q.supplier===x.supplier&&q.revision===x.quote&&q.available))),
+            x=>x.sku+' · '+x.name+' · Check referred margin or supplier revision'))}
+        </div>`
+      const calc=node.querySelector('#calculator')
+      const scenario=()=>{
+        const v=Object.fromEntries([...calc.querySelectorAll('input')].map(i=>[i.name,Number(i.value)]))
+        const gross=v.gross*(1-v.discount/100),net=gross/(1+v.tax/100)
+        const result=net*(1-v.reward/100)-gross*v.gateway/100-v.wholesale-v.supportCost-v.infrastructure
+        node.querySelector('#scenario').textContent=net>0?'Contribution '+cash(Math.round(result*100))+' · '+(100*result/net).toFixed(2)+'% · '+(result*100<net*v.floor?'Below minimum':'Within target'):'Enter a positive retail price.'
+      }
+      calc.oninput=scenario
+      const picker=node.querySelector('[name=product]')
+      function display(row={}){
+        const sku=picker.value,live=active.find(x=>x.sku===sku),items=quotes.filter(x=>x.sku===sku)
+        for(const [name,value] of Object.entries({gross:live?.annual,wholesale:row.annual||live?.cost,gateway:live?.gateway,reward:live?.reward??30,
+          infrastructure:live?.infrastructure,supportCost:live?.supportCost,floor:live?.margin}))calc.querySelector('[name='+name+']').value=value||0
+        scenario()
+        node.querySelector('#offers').innerHTML=items.map((q,i)=>`<p>${esc(q.supplier)} · ${esc(q.method)} · ${q.available?'Available':'Unavailable'} · ${day(q.checked)}
+          <br>Annual ${cash(q.annual*100)} · Renewal ${cash(q.renewal*100)} · Balance ${q.balance===null?'Unknown':cash(q.balance*100)}
+          ${live?.supplier===q.supplier&&live.quote!==q.revision?' · Reapproval required':''}
+          <button class="link" data-compare="${i}">Compare or update</button></p>`).join('')+'<button type="button" class="link" id="newQuote">Add supplier</button>'
+        node.querySelector('#quoteForm').innerHTML=bizForm('save',bizHidden('sku',sku)+bizHidden('revision',row.revision||0)+bizField('supplier','Supplier name',row.supplier)+
+          bizField('mapping','Provider plan or product code',row.mapping)+bizPick('method','Fulfilment',sku.startsWith('domain:')?['Manual','ResellerClub']:/^(shared|wordpress|business):/.test(sku)?['Manual','WHM']:['Manual'],row.method)+
+          num('monthly','Monthly cost',row.monthly||0)+num('annual','First year',row.annual||0)+num('renewal','Renewal cost',row.renewal||0)+num('balance','Balance if known',row.balance??'')+num('warning','Low balance alert',row.warning||0)+
+          '<label><input type="checkbox" name="available" '+(row.available?'checked':'')+'> Availability confirmed</label>'+bizField('confirm','Repeat supplier name'),'Save quote')
+        for(const b of node.querySelectorAll('[data-compare]'))b.onclick=()=>display(items[b.dataset.compare])
+        node.querySelector('#newQuote').onclick=()=>display()
+      }
+      picker.onchange=()=>display()
+      display()
+      bindBiz(node,'crm-suppliers',supplierView)
+    }catch(e){node.textContent=e.message}
+  }
+  async function guideView(node,message=''){
+    node.textContent='Loading guides…'
+    try{
+      const {items,targets}=await request('crm-content')
+      if(!node.isConnected)return
+      node.innerHTML=`<p role="status">${esc(message)}</p><div class="salesColumns">${bizBox('Customer guides',
+        '<p>Choose a draft, publish a reviewed article or redirect an old guide address to its related page.</p><button class="link" id="createGuide">New guide</button>'+
+        items.map((r,i)=>`<p><button class="link" data-guide-edit="${i}">${esc(r.title)} · ${['Draft','Published','Redirect'][r.published]}</button></p>`).join(''))}
+        <section class="salesBox" id="guideEditor"></section></div>`
+      function edit(r={}){
+        const base=bizHidden('revision',r.revision||0)
+        const action=k=>bizForm(k,base+bizHidden('slug',r.slug)+bizField('confirm','Type '+r.slug+' to confirm'),k==='withdraw'?'Return to draft':k==='publish'?'Publish guide':'Redirect to related page')
+        node.querySelector('#guideEditor').innerHTML='<h2>'+esc(r.title||'New guide')+'</h2>'+
+          (r.published?'':bizForm('draft',base+bizField('slug','Address suffix · lowercase letters, digits and hyphens',r.slug)+bizField('title','Title',r.title)+
+            bizField('summary','Search description',r.summary)+'<label>Content<textarea rows="9" name="body" maxlength="3200">'+esc(r.body)+'</textarea></label>'+
+            bizPick('destination','Related page',targets,r.destination),'Save draft'))+
+          (r.slug?`<p>/guide-${esc(r.slug)}/ · ${esc(r.destination)}</p><p>${esc(r.summary)}</p><p>${esc(r.body)}</p>`+
+            (r.published===1?'<a class="link" href="/guide-'+r.slug+'/">Open published guide</a>':action('publish'))+
+            (r.published?action('withdraw'):'')+(r.published===2?'':action('redirect')):'')
+      }
+      node.querySelector('#createGuide').onclick=()=>edit()
+      for(const b of node.querySelectorAll('[data-guide-edit]'))b.onclick=()=>edit(items[b.dataset.guideEdit])
+      edit()
+      bindBiz(node,'crm-content',guideView)
+    }catch(e){node.textContent=e.message}
   }
 
   const labels={Home:'Overview',Overview:'CRM',Billing:'Billing',Analytics:'Analytics'}
@@ -1716,12 +1948,16 @@ function salesDesk(snapshot, request, current) {
     })
     $('#deskTitle').textContent=headings[tab]
     $('#deskSub').textContent=day(focusDay)+' · India time'+(snapshot.example?' · Sample data':live?'':' · Private preview')
-    for(const selector of ['#salesFilterToggle','#salesFilters'])$(selector).hidden=['Home','Billing','Tickets','Operations','Business','Finance'].includes(tab)||role==='Billing'
-    $('#salesAdd').hidden=['Billing','Operations','Tickets','Business','Finance'].includes(tab)||!canSell
+    for(const selector of ['#salesFilterToggle','#salesFilters'])$(selector).hidden=['Home','Billing','Tickets','Operations','Business','Finance','Today','Suppliers','Projects','Guides'].includes(tab)||role==='Billing'
+    $('#salesAdd').hidden=['Billing','Operations','Tickets','Business','Finance','Today','Suppliers','Projects','Guides'].includes(tab)||!canSell
     bindSales()
-    if(['Tickets','Operations','Business','Finance'].includes(tab)){
+    if(['Tickets','Operations','Business','Finance','Today','Suppliers','Projects','Guides'].includes(tab)){
       $('#salesMain').innerHTML='<div id="deskTools" class="vhTools" aria-live="polite"></div>'
       const node=$('#deskTools')
+      if(tab==='Projects')return projectView(node,request,false)
+      if(tab==='Suppliers')return supplierView(node)
+      if(tab==='Guides')return guideView(node)
+      if(tab==='Today')return dailyView(node)
       if(tab==='Business')return businessView(node)
       if(tab==='Finance')return financeView(node)
       return tab==='Tickets'?ticketView(node,request,role):operationsView(node)

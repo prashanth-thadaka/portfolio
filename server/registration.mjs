@@ -35,6 +35,7 @@ async function resolveContact(config,email,r){
   return {customer,contact,label,proof,email}
 }
 async function checkoutContact(request,env,q,now,r){
+  if(typeof r?.domain==='string'&&env.book?.costs['domain:'+r.domain.split('.').slice(1).join('.')]?.method==='Manual')return null
   const config=automaticRegistrar(env,r.channel)
   if(!config||!r.domain||typeof r.domain!=='string'||parseDomain(r.domain).name!==r.domain||
       ![1,2,3].includes(r.years)||!validDomainRate(r.price)||!validDomainRate(r.renewal)||

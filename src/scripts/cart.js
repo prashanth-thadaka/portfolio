@@ -33,7 +33,7 @@ function readCart(){
       if(value.registration && value.registration.domain===value.domain && value.choice===1)
         cart.registration=value.registration
       if([0,1,2,3].includes(value.choice))cart.choice=value.choice
-      for(const field of ['domain','planner','toolkit','guide','guideService','toolkitService']){
+      for(const field of ['industry','domain','planner','toolkit','guide','guideService','toolkitService']){
         if(typeof value[field]==='string')cart[field]=value[field].slice(0,900)
       }
     }
@@ -65,8 +65,9 @@ function syncCart(){
 }
 function putItem(item){
   const service=itemService(item)
+  if(item.tier!==undefined)rememberPackage(item.key,item.tier)
   const index=cart.items.findIndex(i=>itemService(i)===service)
-  if(service==='host'){cart.plannerHost=false;cart.prepaid=1}
+  if(service==='host'){cart.plannerHost=false;if(item.tier===undefined)cart.prepaid=1}
   if(cart.guideService===service){cart.guide='';cart.guideService=''}
   if(index<0)cart.items.push(item)
   else cart.items[index]=item
@@ -308,6 +309,10 @@ click('[data-cycle]',b=>{
 })
 click('#applyPromo',()=>{
   const code=cart.code?'':$('#promoInput').value.trim().toUpperCase()
+  if(code&&code===data.cart.promotion?.code&&data.cart.promotion.referrals&&!readReferral()){
+    $('#promoError').textContent='Use an eligible partner link for this first-order discount.'
+    return
+  }
   if((!cart.code&&!code)||!costOf({...cart,code})){
     $('#promoError').textContent=data.preview?'Unknown code. Try PREVIEW10.':'Code unavailable for this selection.'
     return

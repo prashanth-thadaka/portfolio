@@ -10,7 +10,8 @@ import tempfile
 from cryptography.fernet import Fernet
 
 REQUIRED = {'shop_orders', 'client_accounts', 'ticket_posts', 'service_setup', 'access_events', 'client_factors',
-            'book_versions', 'ledger_entries', 'business_documents', 'launch_modes', 'referred_orders'}
+            'book_versions', 'ledger_entries', 'business_documents', 'launch_modes', 'referred_orders',
+            'project_events', 'private_files', 'sale_lines', 'supplier_quotes', 'settlement_checks', 'publications'}
 
 
 def verify(sql):

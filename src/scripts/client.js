@@ -79,10 +79,11 @@
     const open=orders.reduce((n,o)=>n+o.requests.filter(r=>r.state==='Open').length,0)
     const list=(rows,render,msg)=>rows.map(render).join('')||empty(msg)
     if(tab==='Tickets'&&!account.limited)return '<div id="ticketList" class="vhTools" aria-live="polite"></div>'
+    if(tab==='Projects'&&!account.limited)return '<div class="vhTools" id="myProjects" aria-live="polite"></div>'
     if(tab==='Inbox'&&!account.limited)return inboxPage()
     if(tab==='Setup')return setupPage()
     if(tab==='Profile'&&account.profile)return accountSettings()
-    if(tab==='Orders')return section('Order history',list(orders,orderRow,'No orders yet.'))
+    if(tab==='Orders')return section('Order history',(account.business?'<button class="link" id="statement">Download service statement</button>':'')+list(orders,orderRow,'No orders yet.'))
     if(tab==='Hosting'||tab==='Domains')return section(tab==='Hosting'?'Hosting plans':'Domain names',
       list(services.filter(r=>r.s.kind===(tab==='Hosting'?'hosting':'domain')),serviceRow,'No matching services yet.'))
     const due=renewals.filter(({s})=>s.bill&&s.bill.payment!=='Paid')
@@ -121,7 +122,7 @@
   function render(message=''){
     const {limited,orders,channel}=account
     const name=account.profile?.name||orders[0]?.name||'Client'
-    const menu=limited?tabs:{Overview:tabs.Overview,Setup:'CircleCheck',...tabs,Tickets:'Headset',Inbox:'Bell',...(account.profile?{Profile:'Shield'}:{})}
+    const menu=limited?tabs:{Overview:tabs.Overview,Setup:'CircleCheck',...tabs,...account.business?{Projects:'CircleCheck'}:{},Tickets:'Headset',Inbox:'Bell',...(account.profile?{Profile:'Shield'}:{})}
     const nav=Object.entries(menu).map(([key,icon])=>
       `<button data-tab="${key}" aria-pressed="${key===tab}">${ico(icon)} ${key}</button>`).join('')
     if(account.inbox?.recovered)message='Recovery key used. Open Profile and set up your authenticator again before signing out.'
@@ -131,10 +132,14 @@
       actions:button('refresh','Refresh','RefreshCw','btn outline')+links[0],
       exit:button('exit',demo?'Exit demo':limited?'Sign in':'Sign out',limited?'LogIn':'LogOut'),
       links:links[1],content:`<div id="salesNotice" role="status">${esc(message)}</div><div class="portalError" role="alert"></div>
+      ${account.saved&&tab==='Overview'?'<section class="salesBox"><h2>Continue your purchase</h2><p>Saved until '+day(account.saved.expires)+'. Prices and availability will be checked again.</p><a class="link" href="../pricing/?resume=1">Review saved cart</a> <button class="link" id="forgetBasket">Remove saved cart</button></section>':''}
       ${content()}<dialog id="salesDialog" aria-labelledby="dialogTitle"></dialog>`})
+    if(tab==='Projects'&&!limited)projectView($('#myProjects'),api,true)
     if(tab==='Profile'&&account.profile)setupAccount()
     if(tab==='Tickets'&&!limited)clientTickets()
     if(tab==='Inbox'&&!limited)bindInbox()
+    if($('#statement'))$('#statement').onclick=statement
+    if($('#forgetBasket'))$('#forgetBasket').onclick=()=>run(async()=>{await api('client-cart',{action:'forget'});await refresh()})
     const serviceRecords=orders.flatMap(o=>o.services.map(s=>[s.hostname||s.label,s.kind+' · '+o.id,()=>show(o,s.kind)]))
     const notices=orders.flatMap(o=>o.services.filter(s=>s.bill&&s.bill.payment!=='Paid').map(s=>
       [s.hostname,'Renewal · '+day(s.renewal),()=>show(o,s.kind)]))
@@ -196,7 +201,7 @@
       <p>${({Pending:'Awaiting confirmation. Check the status before paying again.',Review:'Your payment needs review. Contact support with the order reference.',
         Paid:o.fulfillment==='Completed'?'Service setup completed.':'Payment confirmed. Follow the service setup details below.',
         Failed:'Payment failed. A retry keeps the same order reference.'})[o.payment]||''}</p>
-      ${refundView(o)}${setupView(o)}<div class="salesDetail"><b>Payment timeline</b>
+      ${orderProgress(o)}${refundView(o)}${setupView(o)}<div class="salesDetail"><b>Payment timeline</b>
       ${o.attempts.map(a=>`<p>${day(a.created)} · Attempt ${a.attempt} · ${esc(a.state)}<br>
       ${esc(a.txn)}${a.provider?' · '+esc(a.provider):''}</p>`).join('')}</div>
       <div class="actions">${o.invoice?button('invoice','View invoice','ReceiptText','btn primary'):''}
@@ -298,6 +303,7 @@
         <p>${esc(r.details)}</p>${r.response?`<p>Veehoster · ${esc(r.response)}</p>`:''}</li>`).join('')}</ol></div>`:''}
       ${actions.length?`<form id="serviceRequest"><div class="fields"><label>Service request<select name="action">
         ${actions.map(a=>`<option>${esc(a)}</option>`).join('')}</select></label>
+        <a class="link" href="../help/#guide-${s.kind}">Check common issues first</a>
         <label>Details<input name="details" maxlength="400" placeholder="Describe your request"></label></div>
         <p>Leave out passwords and payment details. Requests require review and never charge your card automatically.</p>
         <label class="salesCheck"><input type="checkbox" required>${demo?'Save a sample request in this tab':'Send this request to Veehoster for review'}</label>

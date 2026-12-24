@@ -38,6 +38,7 @@ if(readReferral()){
   remove.textContent='Remove attribution'
   remove.onclick=()=>{
     sessionStorage.removeItem(referralSlot)
+    if(data.cart.promotion?.referrals&&cart.code===data.cart.promotion.code){cart.code='';saveCart();renderCart()}
     const url=new URL(location.href)
     url.searchParams.delete('ref')
     history.replaceState(null,'',url)

@@ -615,6 +615,12 @@ async function cartJourneys(){
           assert(get('#cartBill').textContent.includes('2 years hosting'),'hosting term')
           hit('[data-prepaid="1"]')
         }
+        hit('#bundleGuide summary')
+        change('#bundleType','education')
+        change('#bundleBudget','500','input')
+        assert(get('#bundleAdvice').textContent.includes('School Digital')&&get('#bundleAdvice').textContent.includes('Above budget'),'recommendation')
+        fits()
+        hit('#bundleGuide summary')
         hit('.vhCompare summary')
         hit('[data-fit=wordpress]')
         change('.vhCompare input','3','input')
@@ -784,6 +790,12 @@ async function orderDeskJourney(){
       if(url==='/api/partner/crm-tickets')return Response.json({staff:[],tickets:[{id:'S-0123456789AB',version:0,state:'Open',lead:row.id,
         action:'Hosting support',details:'Check DNS',priority:'Normal',created:billingNow}]})
       if(url==='/api/partner/crm-ticket')return Response.json({version:0,posts:[]})
+      if(url==='/api/partner/crm-suppliers')return Response.json({keys:['shared:0'],quotes:[],active:[],tax:0})
+      if(url==='/api/partner/crm-launch')return Response.json({channel:'preview',customers:{},funnel:{},forecast:{},metrics:{},queue:[],late:[],cancellations:[],work:[],payments:[],settlements:[],products:[],industries:[],suppliers:[]})
+      if(url==='/api/partner/crm-content')return Response.json({items:[],targets:['/help/']})
+      if(url==='/api/partner/crm-projects')return Response.json({projects:[{id:row.id,name:row.name,stage:'Design',actions:['Share design'],index:2,history:[]}],stages:['Brief','Content','Design']})
+      if(url==='/api/partner/crm-files')return Response.json({ready:false,files:[]})
+      if(url==='/api/partner/crm-business')return Response.json({channel:'preview',products:[],versions:[],domains:{},groups:[],checks:[],stories:[],services:['Hosting'],votes:[],incidents:[]})
       if(url==='/api/partner/crm-billing'){
         const days=JSON.parse(options.body).days
         const service={lead:row.id,hostname:'sample.example.test',kind:'hosting',bill:'R-0123456789AB',
@@ -818,6 +830,11 @@ async function orderDeskJourney(){
     }
     win.location.hash='crm'
     await until(()=>get('[data-tab="Orders"]'))
+    for(const [label,selector] of Object.entries({Today:'[data-op="backup"]',Projects:'[data-project]',Suppliers:'#scenario',Guides:'#guideEditor',Business:'#bookEditor'})){
+      get('[data-tab="'+label+'"]').click()
+      await until(()=>get(selector))
+      if(d.documentElement.scrollWidth>width+1)throw Error(label+' overflow '+width)
+    }
     get('[data-tab="Operations"]').click()
     await until(()=>get('[data-cost]'))
     if(d.documentElement.scrollWidth>width+1)throw Error('Operations overflow '+width)
@@ -980,4 +997,20 @@ const review = new URLSearchParams(location.search)
 if (paths.includes(review.get('page'))) {
   frame.width = Math.max(320, Math.min(1920, Number(review.get('w')) || 390))
   frame.src = review.get('page')
-} else (review.has("clients") ? clientJourney() : review.has("orderDesk") ? orderDeskJourney() : review.has("cart") || review.has("registration") || review.has("checkout") ? cartJourneys() : review.has("hub") ? kitJourneys() : review.has("industry") ? industryJourneys() : run()).catch((e) => (log.innerText += e.message + e.stack))
+} else (review.has("pilot") ? pilotPages() : review.has("clients") ? clientJourney() : review.has("orderDesk") ? orderDeskJourney() : review.has("cart") || review.has("registration") || review.has("checkout") ? cartJourneys() : review.has("hub") ? kitJourneys() : review.has("industry") ? industryJourneys() : run()).catch((e) => (log.innerText += e.message + e.stack))
+async function pilotPages(){
+  for(const width of [320,1440]){
+    const errors=[]
+    for(const path of paths){
+      frame.width=width
+      await new Promise(done=>{frame.onload=done;frame.src=path||'/'})
+      const d=frame.contentDocument
+      await d.fonts.ready
+      if(d.documentElement.scrollWidth>width+1)errors.push(path+' overflow')
+      if(d.querySelectorAll('h1').length!==1||!d.querySelector('main')||!d.querySelector('a[href="#main"]'))errors.push(path+' structure')
+      if(!d.querySelector('.basket')||!d.querySelector('#bundleGuide'))errors.push(path+' cart')
+      if(d.querySelector('img:not([alt])'))errors.push(path+' image')
+    }
+    log.innerText+=width+'px · '+paths.length+' pages · '+(errors.join(', ')||'passed')+'\n'
+  }
+}

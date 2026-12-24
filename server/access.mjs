@@ -29,6 +29,7 @@ const unpaidHosting=`EXISTS(SELECT 1 ${accessSource}
     (p.payment<>'Failed' OR p.channel<>o.channel OR p.total<>b.total OR p.fulfillment<>'Awaiting payment'
       OR NOT EXISTS(SELECT 1 FROM service_jobs j WHERE j.id=p.id AND j.source=b.lead AND j.channel=o.channel
         AND j.kind='hosting' AND j.host=b.hostname AND j.state='Awaiting payment')))
+  AND NOT EXISTS(SELECT 1 FROM client_requests c WHERE c.lead=b.lead AND c.kind='hosting' AND c.due=b.due AND c.action='Cancel hosting' AND c.state='Completed')
   AND NOT EXISTS(SELECT 1 FROM ledger_entries l WHERE l.lead=b.id AND l.kind='Partial')
   AND NOT EXISTS(SELECT 1 FROM payment_attempts a WHERE a.lead=b.id AND a.state<>'Failed')
   AND COALESCE((SELECT stage FROM crm_sales WHERE lead=b.id ORDER BY revision DESC LIMIT 1),'New')<>'Lost')`
