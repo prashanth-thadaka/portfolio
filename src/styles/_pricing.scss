@@ -91,7 +91,7 @@
   margin: 0;
   text-align: center;
   color: var(--muted);
-  font-size: 0.97rem;
+  font-size: 1rem;
   max-width: 740px;
   text-wrap: balance;
 }
@@ -250,9 +250,6 @@
   }
   .priceIntro {
     margin-bottom: 22px;
-  }
-  #rateGuide {
-    font-size: 0.93rem;
   }
 }
 // Resource pairs, billing and decision support
@@ -489,9 +486,7 @@
   height: 24px;
 }
 .tierTop h3 {
-  font-size: clamp(1.28rem, 1.65vw, 1.56rem);
   margin: 0;
-  letter-spacing: -0.036em;
 }
 .chosenNote {
   display: none;
@@ -510,23 +505,25 @@
 }
 .tierTag {
   margin: 12px 0 0;
-  font-size: 0.97rem;
+  font-size: 1rem;
   line-height: 1.45;
   color: var(--muted);
 }
 .cost {
   margin: 20px 0 8px;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: 5px;
 }
 .cost strong {
-  font: 760 clamp(2.25rem, 3vw, 2.8rem) / 1.12 var(--heading);
-  letter-spacing: -0.055em;
+  font: 700 clamp(2rem, 1.75rem + .9vw, 2.5rem) / 1.15 var(--heading);
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
 }
 .cost span,
 .invoiceRow .invoice {
   color: var(--muted);
-  font-size: 0.91rem;
+  font-size: .9375rem;
   margin: 0;
 }
 .invoiceRow {
@@ -541,7 +538,7 @@
   background: #dcf7ef;
   color: #05604c;
   border-radius: 7px;
-  font-size: 0.8rem;
+  font-size: .8125rem;
   line-height: 1.5;
   font-weight: 600;
 }
@@ -581,7 +578,7 @@
   border-left: 1px solid #d6e2f5;
 }
 .capacityPair small {
-  font-size: 0.84rem;
+  font-size: .875rem;
   color: var(--muted);
 }
 .capacityPair b {
@@ -597,7 +594,7 @@
   padding: 10px 0;
   gap: 6px;
   justify-content: space-between;
-  font-size: 0.92rem;
+  font-size: .9375rem;
   line-height: 1.42;
 }
 .tierMain li + li {
@@ -694,14 +691,21 @@
   }
 }
 @media (min-width: 741px) and (max-width: 975px), (max-width: 375px) {
-  .tierTop h3 {
-    font-size: 1.13rem;
-  }
   .tierSwitch {
     width: 30px;
   }
+  // Three narrow cards must still fit the currency, billing unit and help button.
+  .cost {
+    column-gap: 3px;
+  }
   .cost strong {
     font-size: 1.95rem;
+    @media (min-width: 741px) {
+      font-size: clamp(1.5rem, 7vw - 1.75rem, 1.95rem);
+    }
+  }
+  .cost span {
+    font-size: .875rem;
   }
   .capacityPair {
     grid-template-columns: 1fr;

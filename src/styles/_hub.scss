@@ -3,11 +3,10 @@
   background:radial-gradient(ellipse at 84% 0%,#dbeaff,transparent 52%),linear-gradient(#f2f7ff,#f9fbff);
   padding:clamp(30px,4vw,58px) 0 clamp(50px,6vw,90px);
   .wrap {max-width:1176px}
-  h1 {font-size:clamp(2.15rem,3.8vw,3.35rem);letter-spacing:-.055em}
   h1 span {color:var(--blue)}
   h2 {font-size:clamp(1.35rem,2vw,1.72rem)}
   h3 {font-size:1.22rem}
-  .lead {font-size:1.08rem;max-width:610px;margin:12px 0 0}
+  .lead {max-width:610px;margin:12px 0 0}
   .kitIntro {display:flex;align-items:center;justify-content:space-between;gap:20px}
   .vx-scene {width:26%;max-width:285px;flex:none}
   .kitNav,.kitGrid {display:grid;gap:20px;align-items:start}
