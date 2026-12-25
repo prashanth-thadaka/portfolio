@@ -1,0 +1,24 @@
+Veehoster v49 • 25 December 2026
+Disposable Git bundle clone, Node 24.24.0, Python 3.12.16
+Selected output of npm run check:release and npm run check:backup
+
+✔ v41 private demo sessions expire and cannot open customer or owner APIs (1176.40389ms)
+ℹ pass 130
+ℹ fail 0
+ℹ skipped 0
+36 domain cases passed
+20 industry profiles and 1440 package combinations passed.
+ℹ pass 4
+ℹ fail 0
+ℹ skipped 0
+100 concurrent simulated journeys, 300 responses, local p95 1110 ms
+dist 60 documents 17242 references raw upper bound 1023032 bytes 0 issues
+build/production 60 documents 17193 references raw upper bound 957102 bytes 0 issues
+Ran 3 tests in 0.006s
+Restore drill passed for 79 tables
+Restore drill passed for 79 tables
+Recovery and wrong-key rejection passed
+
+Git fsck passed. Review Worker output matched the privately deployed build.
+Fresh demo schema matched the development schema on empty databases.
+No real providers, customer data or hosted credentials are part of this test.

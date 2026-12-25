@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.DS_Store
+node_modules/
+.sites-runtime/
+*.log
+build/
+*.sqlite*
+*.sql.enc
+*.backup
+.dev.vars*
+.env*
+dist/

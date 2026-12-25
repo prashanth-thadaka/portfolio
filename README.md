@@ -1,5 +1,7 @@
 # Veehoster Studio v49
 
+**Resuming development?** Open [CONTINUE.md](CONTINUE.md) on [veehoster-development](https://github.com/prashanth-thadaka/portfolio/tree/veehoster-development) for the latest checkpoint, project instructions and next tasks.
+
 Start with the [v49 pilot guide](docs/Customer-Success.md) and [v48 prerequisites](docs/Release-Candidate.md). Migration 0020 pauses any open checkout for fresh acceptance. The GitHub root is a static preview. Private workflows require the Worker, authentication and a separate database. Earlier release notes below provide background.
 
 ## Production launch and business operations
