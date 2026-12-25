@@ -102,9 +102,9 @@
         else if(key==='promotion')fields=input('code','Coupon code')+num('percent','Discount %')+time('from','Start · IST')+time('until','End · IST')+enabled+
           '<label><input type="checkbox" name="referrals" '+(x.referrals?'checked':'')+'> First paid order with an eligible partner link only</label>'
         else fields=input('name','Display name')+(domain?input('product','Provider product key'):'')+
-          (domain||offer?'':num('monthly','Monthly retail')+num('monthlyCost','Monthly cost'))+
+          (domain?'':num('monthly','Monthly retail')+num('monthlyCost','Monthly cost'))+
           num('annual',domain?'Registration retail':'Annual retail')+num('cost',domain?'Registration cost':'Annual cost')+
-          (offer?'':num('renewal','Annual renewal')+num('renewalCost','Renewal cost',x.renewalCost??x.cost??0))+(domain?num('transfer','Transfer price')+num('transferCost','Transfer cost'):'')+
+          (num('renewal','Annual renewal')+num('renewalCost','Renewal cost',x.renewalCost??x.cost??0))+(domain?num('transfer','Transfer price')+num('transferCost','Transfer cost'):'')+
           (Number(key.split(':')[1])>=3&&!offer?num('capacity','Websites or accounts')+input('space','Storage')+input('mail','Email or management'):'')+
           num('margin','Minimum margin %')+enabled
         const candidates=source.quotes.filter(v=>v.sku===key&&v.available)

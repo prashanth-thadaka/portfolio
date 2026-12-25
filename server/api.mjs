@@ -190,6 +190,8 @@ export async function handle(request, env, ctx) {
       return ticketDesk(op,request,env,q,now,data,{...grant,id:viewer.id})
     if(viewer&&grant&&['Owner','Admin','Support'].includes(grant.role)&&op==='crm-files')return privateFile(request,env,q,now,data,{...grant,id:viewer.id})
     if(viewer&&grant?.role==='Owner'){
+      if(op==='crm-documents')return ownerDocuments(env,q,now,data,viewer)
+      if(op==='crm-monitor')return monitorAction(env,q,now,data,viewer,false)
       if(op==='crm-care')return careDesk(request,env,q,now,data,viewer,false)
       if(op==='crm-projects')return projectDesk(request,env,q,now,data,viewer)
       if(op==='crm-launch')return launchDesk(request,env,q,now,data,viewer)

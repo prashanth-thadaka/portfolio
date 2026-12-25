@@ -28,7 +28,7 @@ function validSiteList(book,c,host){
   return !!(host&&item&&(!c.migrate||c.migrate===true&&!c.registration)&&Array.isArray(sites)&&sites.length<=19&&
     capacity>sites.length&&new Set([host,...sites]).size===sites.length+1&&sites.every(n=>typeof n==='string'&&cartHost({},n)===n&&n))
 }
-const siteProviders=['WHM/cPanel','Cloudflare Pages','AWS Amplify','Firebase','Netlify','Vercel','VPS']
+const siteProviders=['WHM/cPanel','Cloudflare Pages','AWS Amplify','Firebase','Netlify','Vercel','VPS','ResellerClub']
 const moveStages={
   Start:['Assessment requested'], 'Assessment requested':['Eligible','Needs changes'],
   'Needs changes':['Assessment requested'],Eligible:['Access arranged'],

@@ -3,7 +3,7 @@ import { plannerData as data } from '../src/components/website-planner.mjs'
 import { websiteEstimate } from '../src/scripts/planner-model.mjs'
 import { catalogue } from '../src/pricing.mjs'
 
-assert.equal(new Set(data.industries.map(p => p.id)).size,14)
+assert.equal(new Set(data.industries.map(p => p.id)).size,20)
 for (const p of data.industries) {
   assert.equal(new Set(p.pages).size,5)
   assert.ok(data.goals[p.goal] && p.advice && p.action && p.extra)
@@ -29,4 +29,4 @@ for (const domain of [0,1,2]) {
   assert.ok(r.separate.includes('Copywriting'))
   count++
 }
-console.log('14 industry profiles and '+count+' package combinations passed.')
+console.log('20 industry profiles and '+count+' package combinations passed.')

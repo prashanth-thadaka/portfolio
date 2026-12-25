@@ -58,3 +58,40 @@ export function assurance(){
     section('Service information','Support and customer experience','<div class="vhGuides" id="verifiedStories" role="status">Checking published service information…</div>')+
     section('Catalogue','Additional services','<div class="vhGuides" id="publishedOffers"></div>')
 }
+
+const paths=[
+  ['websiteplanner','Plan a new website','PanelsTopLeft'],['host','Host my website','Server'],
+  ['domains','Find a domain','Globe'],['migrate','Move my website','ArrowRightLeft'],
+  ['maintenance','Maintain my site','ShieldCheck'],['growth','Reach more customers','ChartNoAxesCombined'],
+  ['help','Get support','Headset']
+]
+export function serviceFinder(k){
+  if(!['home','assurance','migrate','host','help'].includes(k))return ''
+  const links=['home','assurance'].includes(k)?paths:[
+    ['managed','Explore managed hosting','Server'],['maintenance','Choose website care','ShieldCheck'],
+    k==='migrate'?['hub','Check migration readiness','ArrowRightLeft']:['migrate','Plan a migration','ArrowRightLeft']]
+  return `<section class="landDirectory wrap"><div><h2>What would you like to do?</h2>
+    ${href('assurance#publishedOffers','Service catalogue','link')}</div>
+    <nav aria-label="Service goals">${links.map(([key,label,icon])=>href(key,'[i:'+icon+']<span>'+label+'</span>[i:ArrowUpRight]','landDirectoryItem','data-goal="'+key+'"')).join('')}</nav>
+    <p id="recentGoal" hidden></p></section>`
+}
+export function managed(){
+  return intro('managed','Managed hosting |for your website.','Choose hosting resources first. Agree who will handle updates, backups and technical issues before adding managed support.',true,
+    btn('pricing','Compare plans')+btn('migrate','Move an existing site','outline'))+
+    section('Service scope','Who looks after what?',featuresGrid([
+      ['Server','Hosting resources','Count sites and mailboxes, measure storage and confirm application requirements before selecting a plan.','host','Check hosting options'],
+      ['ShieldCheck','Monitoring with permission','A site needs ownership review and your consent before connected monitoring can start. Check the latest report time in Websites.','client','View my websites'],
+      ['CircleCheck','Updates and recovery','Agree on the update window, backup retention, restore responsibilities and costs separately.','maintenance','Review maintenance'],
+      ['MessagesSquare','Confirm the service','Send your site count, support needs and migration deadline. Leave out passwords and private keys.','contact','Discuss managed hosting']
+    ]))
+}
+export function maintenance(){
+  return intro('maintenance','Website maintenance |with a recovery plan.','Agree on update frequency, responsibilities and a rollback plan before changing a working site.',true,
+    btn('contact','Discuss website care')+btn('assurance#publishedOffers','Check service options','outline'))+
+    section('Website care','Before, during and after an update',featuresGrid([
+      ['BookOpen','Set the scope','List the pages, forms and integrations to check. Confirm which content edits and software licences are covered.','assurance','Review service terms'],
+      ['ShieldCheck','Prepare a restore point','Confirm the most recent recoverable copy and test it separately before the maintenance window.','help','Read the guides'],
+      ['CircleCheck','Test the changes','Check mobile navigation, HTTPS, enquiry forms and checkout using test records. Agree when to roll back.','status','Check service status'],
+      ['MessagesSquare','Review the handover','Review the maintenance record and report issues against the affected service from your dashboard.','client','Open my account']
+    ]))
+}

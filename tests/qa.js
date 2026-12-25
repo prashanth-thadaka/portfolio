@@ -263,7 +263,7 @@ async function run() {
           if (many('.wpEmblem > .ico:not([hidden])').length !== 1) errors.push('sector icon')
           widthCheck(i)
         }
-        if (advice.size !== 14) errors.push('industry coverage')
+        if (advice.size !== 20) errors.push('industry coverage')
         select('#wpSector',4)
         go(1)
         if (!wp('#wpSeparate').textContent.includes('checkout') || wp('#wpAmount').textContent!=='₹41,988') errors.push('retail package')
@@ -459,7 +459,7 @@ async function industryJourneys() {
     frame.src = url
   })
   const pages = paths.filter(path=>/^industries\/.+\/$/.test(path))
-  if (pages.length !== 5) throw Error('Expected five industry websites')
+  if (pages.length !== 11) throw Error('Expected eleven industry websites')
   for (const path of pages) {
     const checks = []
     frame.width = 375
@@ -509,7 +509,7 @@ async function industryJourneys() {
     }
     log.innerText += path+' · '+checks.length+' passed\n'
   }
-  log.innerText += '60 industry journeys passed\n'
+  log.innerText += '132 industry journeys passed\n'
 }
 async function kitJourneys() {
   for (const w of [320,375,768,920,1100,1440]) {
@@ -796,6 +796,8 @@ async function orderDeskJourney(){
       if(url==='/api/partner/crm-tickets')return Response.json({staff:[],tickets:[{id:'S-0123456789AB',version:0,state:'Open',lead:row.id,
         action:'Hosting support',details:'Check DNS',priority:'Normal',created:billingNow}]})
       if(url==='/api/partner/crm-ticket')return Response.json({version:0,posts:[]})
+      if(url==='/api/partner/crm-monitor')return Response.json({sites:[]})
+      if(url==='/api/partner/crm-documents')return Response.json({documents:[],categories:['Agreement']})
       if(url==='/api/partner/crm-care'){
         const member={id:'member',name:row.name,email:row.email,sites:1}
         const site={hostname:'customer.example',provider:'WHM/cPanel',project:'project-123',capacity:100,used:92,

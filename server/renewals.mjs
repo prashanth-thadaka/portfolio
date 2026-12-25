@@ -142,7 +142,7 @@ async function processRenewals(env,now){
       ${renewalWindow} JOIN renewal_bills b ON b.lead=s.lead AND b.kind=s.kind AND s.renewal=b.due AND b.hostname=s.hostname
       JOIN client_accounts c ON c.email=i.email AND c.channel=o.channel
       LEFT JOIN shop_orders p ON p.id=b.id
-      WHERE o.channel=? AND o.payment='Paid' AND c.password_hash IS NOT NULL
+      WHERE o.channel=? AND o.payment='Paid' AND c.password_hash IS NOT NULL AND ${windowFilter(now,'c.id')}
         ${live?"AND i.email NOT LIKE '%.test'":''} AND s.${permission} IS NOT NULL
         AND s.notice>0 AND b.due BETWEEN ? AND date(?, '+' || s.notice || ' days')
         AND (s.kind='hosting' OR d.state=?) AND (p.id IS NULL OR p.payment='Failed')

@@ -24,11 +24,7 @@ async function careView(node,send,client,id='',message='',orders=[]){
         ${sites.map(s=>`<button class="salesRow" data-account="${esc(s.account)}"><span>${esc(s.hostname)}<small>${esc(s.provider)} · ${esc(s.status)}${warning(s)} · SSL ${esc(s.ssl)}</small></span><span>${s.renewal<=today?'Renewal due':'Renews'} ${esc(s.renewal)}<small>${s.maintenance<=today?'Maintenance due':'Maintenance'} ${esc(s.maintenance)}</small></span></button>`).join('')}`)
       const rows=node.querySelectorAll('[data-account]')
       rows.forEach(b=>b.onclick=()=>careView(node,send,false,b.dataset.account))
-      node.querySelector('[data-find]').oninput=e=>{
-        const query=e.target.value.trim().toLowerCase()
-        const matches=new Set([...d.customers,...sites].filter(r=>[r.email,r.name,r.company,r.hostname,r.provider].join(' ').toLowerCase().includes(query)).map(r=>r.account||r.id))
-        rows.forEach(b=>b.hidden=!matches.has(b.dataset.account))
-      }
+      inventoryTools(node,d.customers,sites,rows,today)
       return
     }
     const siteForm=s=>`<details><summary>${esc(s.hostname||'Add a managed website')}</summary>
@@ -70,6 +66,16 @@ async function careView(node,send,client,id='',message='',orders=[]){
       <p>Never enter passwords or transfer codes. Arrange temporary access through a verified private handoff. Preserve existing DNS and email until the preview is approved.</p>
       ${confirm('I confirm this step. Recording it does not change DNS or move any files.')}${submit('Record step')}</form>`:m.stage==='Verified'?'<p>Migration complete.</p>':'<p>Waiting for the next authorised update.</p>'}</details>`).join('')||'<p>Available for paid hosting orders.</p>')
     node.innerHTML='<p role="status">'+esc(message)+'</p><div class="salesColumns"><div>'+(client?inventory:summary)+'</div><div>'+(!client?inventory:bulk)+migration+'</div></div>'
+    const health=document.createElement('section')
+    health.className='salesBox'
+    node.querySelector('.salesColumns>div:last-child').prepend(health)
+    healthPanel(health,send,client,id)
+    if(!client){
+      const docs=document.createElement('section')
+      docs.className='salesBox'
+      node.querySelector('.salesColumns>div').append(docs)
+      documentEditor(docs,send,id)
+    }
     const back=node.querySelector('[data-back]')
     if(back)back.onclick=()=>careView(node,send,false)
     node.querySelectorAll('[data-vault]').forEach(b=>b.onclick=async()=>{

@@ -436,7 +436,7 @@ test('failed orders with external partial payments stay on hold and resist dupli
 
 async function pilotOrder(ctx,cart,referrer='',status=200,totalBook=cartCatalog){
   const result=cartEstimate(totalBook,cart,true)
-  const response=await ctx.call('checkout',{email,name:profile.name,phone:profile.phone,billing:profile,cart,summary:result.summary,context:'',
+  const response=await ctx.call('checkout',{email,name:profile.name,phone:profile.phone,billing:profile,edition:(await ctx.call('checkout-options')).edition,cart,summary:result.summary,context:'',
     channel:'preview',hostingDomain:cart.items.some(i=>i.key==='shared')?'example.in':'',consent:true,
     ticket:randomBytes(32).toString('hex'),total:Math.round(result.first*100),taxRate:0,referrer,industry:'education'},status)
   if(status===200)await ctx.call('order-simulate',{id:response.id,attempt:1,outcome:'Paid'})
@@ -639,4 +639,129 @@ test('v47 page revisions remain customer scoped and preserve earlier copy',async
   await ctx.call('client-projects',{...page,revision:1,body:'Revised copy'})
   const {projects}=await ctx.owner('crm-projects')
   assert.deepEqual(projects[0].pages.map(p=>p.body),['Revised copy','Visiting times'])
+})
+
+test('v48 private documents, receipts and delegation enforce scope, address, expiry and revocation',async()=>{
+  const ctx=await businessFixture(),{call,owner,env,browser,partner,mail}=ctx
+  await ctx.join()
+  const lead=await pilotOrder(ctx,{items:[{key:'shared',tier:1}],term:'annual',code:''})
+  const account=(await owner('crm-care')).customers[0].id
+  const doc={action:'publish',account,title:'Annual invoice',category:'Billing',body:'Payment received.\nThank you.',version:0,confirm:true}
+  await partner('crm-documents',doc,403)
+  await owner('crm-documents',{...doc,body:'password: x'},400)
+  await owner('crm-documents',doc)
+  await owner('crm-documents',doc,409)
+  await owner('crm-documents',{...doc,version:1,body:'Updated receipt'})
+  const desk=await call('client-team')
+  assert.equal(desk.docs.length,2)
+  assert.equal(desk.invoices[0].edition,'VH-48.1')
+  assert.equal(JSON.parse(desk.invoices[0].summary).length,11)
+  const id=desk.docs.find(d=>d.version===1).id
+  const member=browser(),addr='member2@example.test'
+  await member('account-code',{email:addr,purpose:'join'})
+  await member('client-complete',{email:addr,password,purpose:'join',code:mail.at(-1).code})
+  await member('client-team',{action:'download',id},404)
+  const invite={action:'invite',email:addr,days:7}
+  await call('client-team',{...invite,role:'Owner'},400)
+  for(const role of desk.roles){
+    const {secret}=await call('client-team',{...invite,role})
+    await call('client-team',{action:'accept',secret},403)
+    await member('client-team',{action:'accept',secret})
+    await member('client-team',{action:'accept',secret},403)
+    const grant=(await member('client-team')).shared[0].id
+    const view=await member('client-team',{grant})
+    assert.equal(view.role,role)
+    assert.equal(view.grants,undefined)
+    if(role==='Billing Manager'){
+      assert.equal((await member('client-team',{grant,action:'download',id})).body,doc.body)
+      await member('client-team',{grant,action:'request',lead,details:'Please review billing'})
+    }else{
+      assert.deepEqual(view.docs,[])
+      assert.deepEqual(view.invoices,[])
+      await member('client-team',{grant,action:'download',id},404)
+      await member('client-team',{grant,action:'request',lead,details:'Help with domain'},role==='Technical Manager'?200:role==='Viewer'?403:404)
+    }
+    if(role==='Viewer')await env.DB.prepare('UPDATE team_grants SET expires=1 WHERE id=?').bind(grant).run()
+    else await call('client-team',{action:'revoke',id:grant})
+    await member('client-team',{grant},403)
+  }
+  await call('client-team',{action:'preferences',start:15,end:10,mute:true},400)
+  await call('client-team',{action:'preferences',start:10,end:15,mute:true})
+  assert.equal((await call('client-team')).preferences.mute_sales,1)
+})
+test('v48 read-only inventory and monitoring require fresh proof, consent and matching reports',async()=>{
+  const ctx=await businessFixture(),{call,owner,env}=ctx
+  await ctx.join()
+  await pilotOrder(ctx,{items:[{key:'shared',tier:1}],term:'annual',code:''})
+  const account=(await owner('crm-care')).customers[0].id,hostname='example.in'
+  const site={account,action:'site',hostname,provider:'Vercel',project:'internal-4',price:20000,cost:10000,used:220,capacity:250,
+    maintenance:'2027-01-15',renewal:'2027-09-05',status:'Online',ssl:'Valid',php:'8.3',confirm:hostname,revision:0}
+  await owner('crm-care',site)
+  const check={action:'check',account,hostname,confirm:true}
+  const verify={...site,action:'verify',confirm:true,proof:'QA review'}
+  await call('client-monitor',verify,403)
+  await owner('crm-monitor',verify)
+  await owner('crm-monitor',check,403)
+  const {verified}=(await call('client-monitor')).sites[0]
+  const consent={hostname,action:'enable',verified,confirm:true}
+  await call('client-monitor',consent)
+  await owner('crm-monitor',check,503)
+  env.VH_VERCEL_READ={fetch:async(url,opt)=>opt.method==='GET'&&url==='https://inventory.internal/projects?id=internal-4'?
+    Response.json({id:site.project,latestDeployments:[{readyState:'READY'}]}):Response.error()}
+  const report={account,hostname,observed:Date.now()-500,status:'Online',dns:'Matched',ms:168,broken:0,ssl:null,domain:null,backup:null}
+  env.VH_MONITOR={fetch:async(url,opt)=>opt.method==='GET'?Response.json(report):Response.error()}
+  assert.ok((await owner('crm-monitor',check)).ok)
+  const view=(await call('client-monitor')).sites[0]
+  assert.equal(view.report.provider,'READY')
+  assert.equal(view.report.health.ms,168)
+  assert.equal(view.project,undefined)
+  await owner('crm-monitor',check,429)
+  await env.DB.prepare('UPDATE site_authority SET checked=1').bind().run()
+  report.account='another'
+  assert.ok((await owner('crm-monitor',check)).partial)
+  assert.equal((await call('client-monitor')).sites[0].report.health,null)
+  await call('client-monitor',{...consent,action:'disable'})
+  await owner('crm-monitor',check,403)
+  assert.equal((await call('client-monitor')).sites[0].report,null)
+  await owner('crm-care',{...site,revision:1,project:'replacement'})
+  await call('client-monitor',consent,403)
+  let revision=2
+  report.account=account
+  for(const [provider,binding,path,source,result] of [
+    ['Cloudflare Pages','PAGES','pages',{result:{name:'abc',latest_deployment:{latest_stage:{status:'success'}}}},'success'],
+    ['WHM/cPanel','WHM','whm',{user:'abc',suspended:0},'Active'],
+    ['ResellerClub','RC','domains',{orderid:'abc',currentstatus:'Active'},'Active'],
+    ['Netlify','NETLIFY','sites',{id:'abc',published_deploy:{state:'ready'}},'ready'],
+    ['Firebase','FIREBASE','hosting',{name:'projects/proj/sites/abc',defaultUrl:'https://site.test'},'Configured'],
+    ['AWS Amplify','AMPLIFY','apps',{app:{appId:'abc',productionBranch:{status:'SUCCEED'}}},'SUCCEED'],
+    ['VPS','VPS','instances',{id:'abc',state:'running'},'running'],
+    ['Vercel','VERCEL','projects',{id:'wrong',latestDeployments:[{readyState:'READY'}]},'Read failed']
+  ]){
+    env['VH_'+binding+'_READ']={fetch:async(url,opt)=>opt.method==='GET'&&url==='https://inventory.internal/'+path+'?id=abc'?Response.json(source):Response.error()}
+    await owner('crm-care',{...site,provider,project:'abc',revision:revision++})
+    await owner('crm-monitor',{...verify,provider,project:'abc'})
+    const record=(await call('client-monitor')).sites[0]
+    assert.equal(record.consent,null)
+    await call('client-monitor',{...consent,verified:record.verified})
+    report.observed=Date.now()-500
+    await owner('crm-monitor',check)
+    assert.equal((await call('client-monitor')).sites[0].report.provider,result)
+  }
+})
+
+
+test('v48 manual maintenance and SEO price revisions preserve independent renewal and monthly rates',async()=>{
+  const {owner}=await businessFixture()
+  const desk=await owner('crm-business')
+  assert.equal(desk.checks.length,30)
+  for(const i of [7,8]){
+    const sku='offer:'+i,item={name:desk.groups[i],annual:6000,cost:2500,margin:10,enabled:true,renewal:6500,renewalCost:2600}
+    if(i===8)Object.assign(item,{monthly:600,monthlyCost:280})
+    for(const [version,stage] of ['Draft','Reviewed','Published'].entries())
+      await owner('crm-business',{action:'book',sku,item,stage,version,confirm:sku})
+    const entry=(await owner('crm-business')).versions.find(r=>r.sku===sku&&r.stage==='Published')
+    assert.ok(entry)
+    assert.equal(JSON.parse(entry.payload).renewal,item.renewal)
+    assert.equal(JSON.parse(entry.payload).monthly,item.monthly)
+  }
 })

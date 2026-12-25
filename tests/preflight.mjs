@@ -2,6 +2,7 @@
 const e=process.env,missing=[]
 const need=(label,test)=>{if(!test)missing.push(label)}
 need('approved catalogue enabled (owner review also required)',e.VH_APPROVED_BOOK==='true')
+need('VH_ENVIRONMENT production',e.VH_ENVIRONMENT==='production')
 need('HUB_LIVE',e.HUB_LIVE==='true')
 need('PAYU_MODE',e.PAYU_MODE==='live')
 need('production HTTPS origin',/^https:\/\/[a-z0-9.-]+$/.test(e.PAYU_PUBLIC_ORIGIN||''))

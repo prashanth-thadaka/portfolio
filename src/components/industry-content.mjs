@@ -1,3 +1,4 @@
+import { additions } from './extended.mjs'
 // Paths are stable public identifiers. Package IDs are scoped to their industry.
 const pack = (id, title, goal, action, detail, extra = false) =>
   ({ id, title, goal, action, detail, extra, single: goal === 0 })
@@ -128,6 +129,17 @@ export const sectorsByPage = {
       ['What if we have more than 40 products?', 'Include your product count and variant structure in the editable enquiry. We’ll review import, search and inventory requirements separately.'],
     ],
   },
+}
+
+for(const p of additions){
+  const [first,second]=p.pages.split('|')
+  sectorsByPage[p.key]={...p,slug:p.key==='localbusiness'?'local-business':p.key,
+    profile:p.key,title:p.name+' Website Design',description:p.lead,
+    cta:'Plan my website',default:1,art:[first,p.action,p.icon,second],
+    journey:'How visitors decide what to do next',
+    packages:[pack('intro',first+' overview',0,'Get in touch','A single page with key information and contact details.'),
+      pack('full',p.name+' website',1,p.action,p.pages.split('|').join(', ')+' and a request form.'),
+      pack('extended',p.extra,1,p.action,'The full website with a separate estimate for '+p.extra.toLowerCase()+'.',true)]}
 }
 
 export const industryRoutes = Object.fromEntries(Object.entries(sectorsByPage).map(([key,p]) =>

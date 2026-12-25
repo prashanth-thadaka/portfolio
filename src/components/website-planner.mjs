@@ -1,3 +1,4 @@
+import { additions } from './extended.mjs'
 import { recommendations } from './industry-content.mjs'
 import { sectors } from '../config.mjs'
 import { catalogue, examplePricing } from '../pricing.mjs'
@@ -46,6 +47,7 @@ export const industries = [
   profile('nonprofit', 'Nonprofits & community', 'HeartHandshake', 0, 'Get involved',
     'Our mission|Programmes|Impact|Volunteer',
     'Show what each programme achieves and give volunteers a clear first task. Use only approved stories and images.', 'Donation integration'),
+  ...additions.map(p=>profile(p.key,p.name,p.icon,1,p.action,p.pages,p.lead,p.extra)),
   profile('other', 'Other industry', 'Sparkles', 0, 'Get in touch',
     'About|Services|Our work|FAQs',
     'Lead with the problem you solve, show a recent example and give visitors one clear next step.', 'Custom integration'),

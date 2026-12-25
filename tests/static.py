@@ -14,19 +14,27 @@ class Parse(HTMLParser):
   self.h1=0
   self.meta={}
   self.aria=[]
+  self.goals={}
+  self.actions=0
+  self.in_main=False
   self.feed(self.src)
   self.aria+=re.findall(r'url\(#([A-Za-z][\w:-]*)\)',self.src)
  def handle_starttag(self,t,a):
   d=dict(a)
   if 'id' in d:self.ids.append(d['id'])
   if t=='meta':self.meta[d.get('name',d.get('property'))]=d.get('content')
+  if t=='main':self.in_main=True
   if t=='h1':self.h1+=1
+  if 'data-goal' in d:self.goals[d['data-goal']]=d['href']
+  if self.in_main and (t=='button' or (t=='a' and d.get('href'))):self.actions+=1
   for k in ['aria-labelledby','aria-controls','aria-describedby']:
    if k in d:self.aria+=d[k].split()
   if t=='img':assert 'alt' in d and 'width' in d and 'height' in d
   for k in ['src','href']:
    if k in d:self.links.append(d[k])
   if 'srcset' in d:self.links.extend(u.strip().split(' ')[0] for u in d['srcset'].split(','))
+ def handle_endtag(self,t):
+  if t=='main':self.in_main=False
 def check(folder):
  root=Path(folder).resolve()
  pages={p:Parse(p) for p in root.rglob('*.html') if p.name!='qa.html'}
@@ -37,6 +45,12 @@ def check(folder):
  for p,html in pages.items():
   local=str(p.relative_to(root));total=p.stat().st_size;assets=set()
   assert html.h1==1 and html.meta['description'] and html.meta['og:image'] and 'rel="canonical"' in html.src
+  assert html.actions or 'page-dashboard ' in html.src or 'page-client ' in html.src,local
+  if local=='index.html':
+   assert set(html.goals)=={'websiteplanner','host','domains','migrate','maintenance','growth','help'}
+   assert len(set(html.goals.values()))==7
+  if local.startswith('industries/') and local.count('/')==2:
+   assert 'id="landData"' in html.src and 'data-land-start' in html.src and 'id="landPlan"' in html.src,local
   titles.append(re.search('<title>(.*?)</title>',html.src)[1]);descriptions.append(html.meta['description'])
   graph=json.loads(re.search('<script type="application/ld\\+json">(.*?)</script>',html.src)[1])['@graph']
   canonical=re.findall('<link rel="canonical" href="([^"]+)">',html.src)

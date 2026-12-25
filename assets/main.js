@@ -1457,11 +1457,23 @@ const statusList=$('#serviceStatus'),proofList=$('#verifiedStories')
 if(statusList||proofList){
   const add=(target,title,text)=>{
     const row=document.createElement('article'),h=document.createElement('h3'),p=document.createElement('p')
-    h.textContent=title;p.textContent=text;row.append(h,p);target.append(row)
+    h.textContent=title;p.textContent=text;row.append(h,p);target.append(row);return row
   }
   if(proofList){
     const target=$('#publishedOffers')
-    for(const x of data.cart.offers||[])add(target,x.group+' · '+x.name,cartINR(x.annual)+' / year · Ask support to confirm availability before ordering.')
+    for(const x of data.cart.offers||[]){
+      const title=x.group+' · '+x.name
+      const price=(x.monthly?cartINR(x.monthly)+' / month · ':'')+cartINR(x.annual)+' / year'+(x.renewal?' · Renewal '+cartINR(x.renewal)+' / year':'')
+      const row=add(target,title,price+' · Confirm availability before ordering.')
+      const ask=document.createElement('button')
+      ask.className='link'
+      ask.type='button'
+      ask.textContent='Check availability'
+      ask.setAttribute('aria-label','Check availability for '+title)
+      ask.onclick=()=>prepare(({'Website maintenance':'web','SEO':'growth','Business email':'email','SSL':'email','Google Workspace':'email','Reseller hosting':'host'})[x.group]||'vps',
+        title+' · '+price+'\nPlease confirm availability, service limits, setup and renewal charges.')
+      row.append(ask)
+    }
     for(const [key,d] of Object.entries(data.cart.domains||{}))add(target,'.'+key,'Register '+cartINR(d.first)+' · Renew '+cartINR(d.renewal)+' · Transfer '+cartINR(d.transfer)+' subject to eligibility')
     if(!target.children.length)target.textContent='Contact us to confirm product availability and current domain rates.'
   }
@@ -1483,6 +1495,21 @@ if(statusList||proofList){
     }
   }).catch(()=>{(proofList||statusList).textContent='Updates are unavailable. Contact support for confirmation.'})
 }
+
+// Remember only a public route key. Never restore arbitrary URLs or form contents.
+if($('#recentGoal'))try{
+  const prior=sessionStorage.getItem('vee.service.goal'),out=$('#recentGoal')
+  const match=all('[data-goal]').find(link=>link.dataset.goal===prior)
+  if(match&&match.pathname!==location.pathname){
+    const resume=document.createElement('a')
+    resume.className='link'
+    resume.href=match.href
+    resume.textContent='Continue · '+match.textContent.trim()
+    out.append(resume)
+    out.hidden=false
+  }
+  click('[data-goal]',link=>{try{sessionStorage.setItem('vee.service.goal',link.dataset.goal)}catch{}})
+}catch{}
 
 // No visitor identifiers. One event per stage per tab and only after an explicit choice.
 const metricsChoice='vh.metrics.choice'
@@ -2461,7 +2488,7 @@ click('#reviewPayment',async()=>{
   view($('#checkoutView'),'Review checkout')
   try {
     const hostingDomain=[0,4].includes(cart.choice) && cart.domain && result.lines.some(line=>line.service==='host')?parseDomain(cart.domain).name:''
-    const {channel,requireLogin,profile:client,prices,resume}=await requestAPI('checkout-options',{cart:cartSelection(),hostingDomain})
+    const {channel,requireLogin,profile:client,prices,resume,edition,terms}=await requestAPI('checkout-options',{cart:cartSelection(),hostingDomain})
     if(rev!==viewNumber || !panel.open || $('#checkoutView').hidden)return
     if(!['preview','sandbox','live'].includes(channel))throw Error()
     const stamp=await cartStamp(), saved=sessionOrder()
@@ -2494,12 +2521,27 @@ click('#reviewPayment',async()=>{
       mode.textContent='Check the domain again or remove the preview discount before continuing.'
       return
     }
+    $('#policyReview')?.remove()
+    if(edition&&terms){
+      const policy=document.createElement('details')
+      policy.id='policyReview'
+      const label=document.createElement('summary')
+      label.textContent='Service terms · '+edition
+      policy.append(label)
+      for(const [topic,body] of terms){
+        const line=document.createElement('p')
+        line.textContent=topic+' · '+body
+        policy.append(line)
+      }
+      consentLine.before(policy)
+    }
     const simulation=channel==='preview'
     mode.textContent=simulation?'Simulation only. Use a fictional name, ten digits and a .test email. No money moves.':
       channel==='sandbox'?'PayU sandbox. Use test details, a .test email and PayU test instruments only.':
       'Enter your contact details here. Enter payment details only on PayU. Hosting setup requires verified payment and domain ownership.'
     $('#paymentConsent').textContent=simulation?'Save my fictional order in the private preview.':
       'I agree to Veehoster saving this order and sharing my contact details and payment amount with PayU for this transaction.'
+    if(edition)$('#paymentConsent').textContent+=' I accept the service terms ('+edition+').'
     $('#payNow span').textContent=simulation?'Start payment simulation':'Continue to PayU · '+formatINR(result.first)
     if(client){
       const f=checkoutForm.elements
@@ -2546,7 +2588,7 @@ click('#reviewPayment',async()=>{
       }
       checkoutForm.querySelector('.requestPermission').before(choice)
     }
-    checkoutDraft={stamp,channel,authenticated:!!client,revision:client?.revision,taxRate:prices.rate,total:prices.total,proof:profile?.proof,cart:cartSelection(),summary:result.summary,context:note,hostingDomain}
+    checkoutDraft={stamp,channel,edition,authenticated:!!client,revision:client?.revision,taxRate:prices.rate,total:prices.total,proof:profile?.proof,cart:cartSelection(),summary:result.summary,context:note,hostingDomain}
     const previous=draftFields.get(client?.email||'guest')
     if(previous)for(const [name,value] of Object.entries(previous)){
       const field=checkoutForm.elements.namedItem(name)

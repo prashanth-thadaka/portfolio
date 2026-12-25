@@ -9,6 +9,7 @@
     "check:security:fresh": "VH_REQUIRE_FRESH_SCAN=true python3 scripts/security.py",
     "check:security": "python3 scripts/security.py",
     "check:backup": "python3 tests/backup.py",
+    "check:rc": "npm run check:release && npm run check:backup && npm run check:security:fresh",
     "check:launch": "node tests/preflight.mjs",
     "test": "node server/package.mjs test && node --test tests/referrals.mjs tests/foundation.mjs && node tests/prices.mjs && node tests/domain.mjs && node tests/planner.mjs",
     "refresh:static": "npm run build && node server/static-preview.mjs"

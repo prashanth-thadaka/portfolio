@@ -95,7 +95,7 @@ click('#reviewPayment',async()=>{
   view($('#checkoutView'),'Review checkout')
   try {
     const hostingDomain=[0,4].includes(cart.choice) && cart.domain && result.lines.some(line=>line.service==='host')?parseDomain(cart.domain).name:''
-    const {channel,requireLogin,profile:client,prices,resume}=await requestAPI('checkout-options',{cart:cartSelection(),hostingDomain})
+    const {channel,requireLogin,profile:client,prices,resume,edition,terms}=await requestAPI('checkout-options',{cart:cartSelection(),hostingDomain})
     if(rev!==viewNumber || !panel.open || $('#checkoutView').hidden)return
     if(!['preview','sandbox','live'].includes(channel))throw Error()
     const stamp=await cartStamp(), saved=sessionOrder()
@@ -128,12 +128,27 @@ click('#reviewPayment',async()=>{
       mode.textContent='Check the domain again or remove the preview discount before continuing.'
       return
     }
+    $('#policyReview')?.remove()
+    if(edition&&terms){
+      const policy=document.createElement('details')
+      policy.id='policyReview'
+      const label=document.createElement('summary')
+      label.textContent='Service terms · '+edition
+      policy.append(label)
+      for(const [topic,body] of terms){
+        const line=document.createElement('p')
+        line.textContent=topic+' · '+body
+        policy.append(line)
+      }
+      consentLine.before(policy)
+    }
     const simulation=channel==='preview'
     mode.textContent=simulation?'Simulation only. Use a fictional name, ten digits and a .test email. No money moves.':
       channel==='sandbox'?'PayU sandbox. Use test details, a .test email and PayU test instruments only.':
       'Enter your contact details here. Enter payment details only on PayU. Hosting setup requires verified payment and domain ownership.'
     $('#paymentConsent').textContent=simulation?'Save my fictional order in the private preview.':
       'I agree to Veehoster saving this order and sharing my contact details and payment amount with PayU for this transaction.'
+    if(edition)$('#paymentConsent').textContent+=' I accept the service terms ('+edition+').'
     $('#payNow span').textContent=simulation?'Start payment simulation':'Continue to PayU · '+formatINR(result.first)
     if(client){
       const f=checkoutForm.elements
@@ -180,7 +195,7 @@ click('#reviewPayment',async()=>{
       }
       checkoutForm.querySelector('.requestPermission').before(choice)
     }
-    checkoutDraft={stamp,channel,authenticated:!!client,revision:client?.revision,taxRate:prices.rate,total:prices.total,proof:profile?.proof,cart:cartSelection(),summary:result.summary,context:note,hostingDomain}
+    checkoutDraft={stamp,channel,edition,authenticated:!!client,revision:client?.revision,taxRate:prices.rate,total:prices.total,proof:profile?.proof,cart:cartSelection(),summary:result.summary,context:note,hostingDomain}
     const previous=draftFields.get(client?.email||'guest')
     if(previous)for(const [name,value] of Object.entries(previous)){
       const field=checkoutForm.elements.namedItem(name)

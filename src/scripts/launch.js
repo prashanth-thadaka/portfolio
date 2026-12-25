@@ -54,7 +54,8 @@
         ${bizPick('product','Compare a product',names)}<div id="offers"></div><div id="quoteForm"></div></section>
         ${bizBox('Margin calculator','<p>Use an invoice amount including tax. Commission applies to revenue excluding tax. Calculations are estimates only.</p>'+
           '<div class="fields" id="calculator">'+num('gross','Retail',0)+num('wholesale','Supplier cost',0)+num('tax','Tax %',tax/100)+
-          num('gateway','Gateway %',0)+num('reward','Commission %',30)+num('supportCost','Support',0)+num('infrastructure','Infrastructure',0)+num('discount','Discount %',0)+num('floor','Minimum margin %',0)+
+          num('gateway','Gateway %',0)+num('reward','Commission %',30)+num('supportCost','Support',0)+num('infrastructure','Infrastructure',0)+num('discount','Discount %',0)+num('floor','Minimum margin %',0)+num('volume','New annual orders per month',1)+
+          num('renew','Renewal retail',0)+num('nextCost','Renewal supplier cost',0)+
           '</div><p id="scenario" role="status"></p>')+
           bizBox('Products needing review',reportLines(active.filter(x=>x.enabled&&(x.annual*(1-x.gateway/100)-(x.cost+x.supportCost+x.infrastructure)-
             x.annual*(tax/100+x.reward+x.margin)/(100+tax/100)<0||x.supplier&&!quotes.some(q=>q.sku===x.sku&&q.supplier===x.supplier&&q.revision===x.quote&&q.available))),
@@ -65,13 +66,25 @@
         const v=Object.fromEntries([...calc.querySelectorAll('input')].map(i=>[i.name,Number(i.value)]))
         const gross=v.gross*(1-v.discount/100),net=gross/(1+v.tax/100)
         const result=net*(1-v.reward/100)-gross*v.gateway/100-v.wholesale-v.supportCost-v.infrastructure
-        node.querySelector('#scenario').textContent=net>0?'Contribution '+cash(Math.round(result*100))+' · '+(100*result/net).toFixed(2)+'% · '+(result*100<net*v.floor?'Below minimum':'Within target'):'Enter a positive retail price.'
+        const target=floor=>{
+          const keep=(1-v.discount/100)*((1-v.reward/100-floor/100)/(1+v.tax/100)-v.gateway/100)
+          return keep>0?cash(Math.ceil((v.wholesale+v.supportCost+v.infrastructure)/keep)*100):'Unreachable'
+        }
+        const renewal=v.renew/(1+v.tax/100)-v.renew*v.gateway/100-v.nextCost-v.supportCost-v.infrastructure
+        const report=node.querySelector('#scenario')
+        if(!Number.isInteger(v.volume)||Object.values(v).some(n=>!Number.isFinite(n)||n<0)||[v.reward,v.gateway,v.discount,v.floor].some(n=>n>100)){
+          report.textContent='Review quantities and percentages.';return
+        }
+        report.textContent=net>0?'Contribution '+cash(Math.round(result*100))+' · '+(100*result/net).toFixed(2)+'% · '+(result*100<net*v.floor?'Below minimum':'Within target'):'Enter a positive retail price.'
+        if(net>0)report.textContent+=' · Break-even list price '+target(0)+' · Minimum list price '+target(v.floor)+
+          ' · Monthly contribution '+cash(Math.round(result*v.volume*100))+' · Annual contribution '+cash(Math.round(result*v.volume*1200))+
+          (v.renew?' · Renewal contribution per order '+cash(Math.round(renewal*100)):'')
       }
       calc.oninput=scenario
       const picker=node.querySelector('[name=product]')
       function display(row={}){
         const sku=picker.value,live=active.find(x=>x.sku===sku),items=quotes.filter(x=>x.sku===sku)
-        for(const [name,value] of Object.entries({gross:live?.annual,wholesale:row.annual||live?.cost,gateway:live?.gateway,reward:live?.reward??30,
+        for(const [name,value] of Object.entries({renew:live?.renewal,nextCost:row.renewal||live?.renewalCost,gross:live?.annual,wholesale:row.annual||live?.cost,gateway:live?.gateway,reward:live?.reward??30,
           infrastructure:live?.infrastructure,supportCost:live?.supportCost,floor:live?.margin}))calc.querySelector('[name='+name+']').value=value||0
         scenario()
         node.querySelector('#offers').innerHTML=items.map((q,i)=>`<p>${esc(q.supplier)} · ${esc(q.method)} · ${q.available?'Available':'Unavailable'} · ${day(q.checked)}

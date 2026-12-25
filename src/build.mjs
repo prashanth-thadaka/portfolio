@@ -40,7 +40,7 @@ for(const k of keys){
  const root=k==='lost'&&web?'/':solo?'':route.split('/').slice(1).map(()=> '../').join('')
  const title=k==='home'?'Web Design, Hosting & Software Development | Veehoster':(k==='partners'?'Referral & Agency Partner Programme':sectorsByPage[k]?.title||n)+' | '+brand.name
  const symbols=new Set()
- const body=shell(k,enrich(k,expandPage(k,pages[k]())),advisor)
+ const body=shell(k,enrich(k,expandPage(k,pages[k]()+care.serviceFinder(k))),advisor)
  .replace(/href="~([a-z]+)([^"]*)"/g,(_,key,fragment)=>{
    if(!keys.includes(key))throw Error(k+' unknowable link '+key)
    return 'href="'+((root+target(key))||'./')+fragment+'"'
@@ -61,7 +61,7 @@ for(const k of keys){
  collectSymbols(body,symbols)
  const sprite=[...symbols].map(n=>{if(!icons[n])throw Error(n);return `<symbol id="i-${n}" viewBox="0 0 24 24">${icons[n].map(([tag,props])=>`<${tag} ${Object.entries(props).map(([a,b])=>a+'="'+b+'"').join(' ')}/>`).join('')}</symbol>`}).join('')
  const graph=[{'@type':'Organization',name:brand.name,url:brand.url,email:brand.mail,telephone:brand.phone,logo:brand.url+'assets/veehoster.svg'},{'@type':'WebPage',name:title,url:canonical,description}]
- if(sectorsByPage[k]||[...groups.Hosting,...groups.Services,'domains'].includes(k))
+ if(sectorsByPage[k]||[...groups.Hosting,...groups.Services,'domains','managed','maintenance','migrate'].includes(k))
    graph.push({'@type':'Service',name:sectorsByPage[k]?.title||n,description:desc,url:canonical,provider:{'@type':'Organization',name:brand.name,url:brand.url}})
  if(!noindex){
    graph.push({'@type':'WebSite','@id':site+'#website',name:brand.name,url:site,inLanguage:'en-IN'})
@@ -109,7 +109,7 @@ const app=read('src/scripts/app.js').replace('/*READERS*/',()=>read('src/scripts
   .replace('/*ADVISOR*/',()=>solo?'':read('src/scripts/advisor.js'))
 write('assets/main.js',app)
 const setupModel=read('src/scripts/setup-model.mjs').replace(/^export /gm,'')
-const workspace=read('src/scripts/care.js')+'\n'+read('src/scripts/projects.js')+'\n'+read('src/scripts/tickets.js')+'\n'+setupModel+'\nconst reviewBuild='+review+'\n'+read('src/scripts/workspace.js')+'\n'+(review?read('src/scripts/demo-entry.js'):'')
+const workspace=read('src/scripts/organisation.js')+'\n'+read('src/scripts/care.js')+'\n'+read('src/scripts/projects.js')+'\n'+read('src/scripts/tickets.js')+'\n'+setupModel+'\nconst reviewBuild='+review+'\n'+read('src/scripts/workspace.js')+'\n'+(review?read('src/scripts/demo-entry.js'):'')
 if(!solo)write('assets/client.js',read('src/scripts/client.js').replace('/*ACCOUNT*/',()=>read('src/scripts/account-ui.js')+'\n'+read('src/scripts/client-business.js')+'\n'+read('src/scripts/inbox.js')+'\n'+read('src/scripts/profile.js')+'\n'+read('src/scripts/onboarding.js')).replace('/*WORKSPACE*/',()=>workspace).replace('/*DEMO*/',()=>review?read('src/scripts/client-demo.js'):''))
 write('assets/partner.js',read('src/scripts/partner.js').replace('/*LINKS*/',()=>read('src/scripts/links.js')).replace('/*WORKSPACE*/',()=>workspace+'\n'+(review?read('src/scripts/desk-demo.js'):'' )).replace('/*CRM*/',()=>
   read('src/scripts/crm-model.mjs').replace(/^export /gm,'')+'\n'+read('src/scripts/messages-model.mjs').replace(/^export /gm,'')+'\n'+

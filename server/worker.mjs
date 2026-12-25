@@ -1,4 +1,5 @@
 function runtimeReady(env){
+  if(env.VH_ENVIRONMENT&&env.VH_ENVIRONMENT!==(productionBuild?'production':fixtureBuild?'fixture':'preview'))return false
   if(fixtureBuild)return true
   if(!productionBuild)return env.HUB_LIVE!=='true'&&env.PAYU_MODE!=='live'&&env.RC_MODE!=='live'&&
     env.SERVICE_AUTOMATION!=='live'&&env.MESSAGING_MODE!=='live'&&env.HOSTING_ACCESS!=='live'
@@ -17,6 +18,7 @@ export default {
         .then(()=>processServices(env,now)).then(()=>processRenewals(env,Date.now()))])
       if(productionBuild){
         await operationSignal(env,'Scheduler',true)
+        await reviewDueSites(env,now)
         if(env.RC_DAILY_READ==='true'&&env.RC_READS==='live'&&new Date(now).toISOString().slice(11,16)==='01:00'){
           try{
             const snapshot=await supplierRead(env,messageQuery(env),now,'live')

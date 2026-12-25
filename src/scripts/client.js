@@ -79,6 +79,7 @@
     const open=orders.reduce((n,o)=>n+o.requests.filter(r=>r.state==='Open').length,0)
     const list=(rows,render,msg)=>rows.map(render).join('')||empty(msg)
     if(tab==='Tickets'&&!account.limited)return '<div id="ticketList" class="vhTools" aria-live="polite"></div>'
+    if(tab==='Team'&&!account.limited)return '<div class="vhTools" id="teamDesk" aria-live="polite"></div>'
     if(tab==='Websites'&&!account.limited)return '<div class="vhTools" id="mySites" aria-live="polite"></div>'
     if(tab==='Projects'&&!account.limited)return '<div class="vhTools" id="myProjects" aria-live="polite"></div>'
     if(tab==='Inbox'&&!account.limited)return inboxPage()
@@ -115,6 +116,7 @@
       `<article><span>${ico(icon)} ${title}</span><strong>${n}</strong><small>${esc(hint)}</small></article>`).join('')}</div>
       ${account.business&&orders.some(o=>o.migrate&&o.payment==='Paid'&&!(account.care||[]).some(e=>e.lead===o.id))?section('Start your migration','<p>Tell us about your existing host before you change DNS.</p><button class="link" data-tab="Websites">Complete migration brief</button>'):''}
       ${setupOverview()}
+      ${account.business?section('Account access and documents',`<p>${account.inbox?.enrolled?'Authenticator enabled':'Review sign-in protection under Profile.'}</p><div class="actions"><button class="link" data-tab="Team">Team and documents</button><button class="link" data-tab="Websites">Website health</button><button class="link" data-tab="Tickets">Support · ${open} open</button></div>`):''}
       <section class="deskSpot"><div><span>${ico('CalendarClock')} ${next?'Next renewal':'Services'}</span>
         <h2>${next?wrap(next.s.hostname):'Explore new services'}</h2>
         <p>${next?(next.s.kind==='domain'?'Domain':'Hosting')+' · '+cash(next.s.bill.total)+' · Due '+day(next.s.renewal):'Add hosting or register a domain.'}</p></div>${action}</section>
@@ -126,7 +128,7 @@
   function render(message=''){
     const {limited,orders,channel}=account
     const name=account.profile?.name||orders[0]?.name||'Client'
-    const menu=limited?tabs:{Overview:tabs.Overview,Setup:'CircleCheck',...tabs,...account.business?{Websites:'Globe',Projects:'CircleCheck'}:{},Tickets:'Headset',Inbox:'Bell',...(account.profile?{Profile:'Shield'}:{})}
+    const menu=limited?tabs:{Overview:tabs.Overview,Setup:'CircleCheck',...tabs,...account.business?{Team:'Shield',Websites:'Globe',Projects:'CircleCheck'}:{},Tickets:'Headset',Inbox:'Bell',...(account.profile?{Profile:'Shield'}:{})}
     const nav=Object.entries(menu).map(([key,icon])=>
       `<button data-tab="${key}" aria-pressed="${key===tab}">${ico(icon)} ${key}</button>`).join('')
     if(account.inbox?.recovered)message='Recovery key used. Open Profile and set up your authenticator again before signing out.'
@@ -138,6 +140,7 @@
       links:links[1],content:`<div id="salesNotice" role="status">${esc(message)}</div><div class="portalError" role="alert"></div>
       ${account.saved&&tab==='Overview'?'<section class="salesBox"><h2>Continue your purchase</h2><p>Saved until '+day(account.saved.expires)+'. Prices and availability will be checked again.</p><a class="link" href="../pricing/?resume=1">Review saved cart</a> <button class="link" id="forgetBasket">Remove saved cart</button></section>':''}
       ${content()}<dialog id="salesDialog" aria-labelledby="dialogTitle"></dialog>`})
+    if(tab==='Team'&&!limited)memberView($('#teamDesk'),api)
     if(tab==='Websites'&&!limited)careView($('#mySites'),api,true,'','',account.orders)
     if(tab==='Projects'&&!limited)projectView($('#myProjects'),api,true)
     if(tab==='Profile'&&account.profile)setupAccount()

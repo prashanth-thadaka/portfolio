@@ -132,6 +132,7 @@ async function processMessages(env,now,previewOnly=false) {
     let reason=''
     if(!lead||!salesOpen(lead)||lead.revision!==row.revision||lead.profileVersion!==row.profile_version)
       reason='Lead changed or closed'
+    else if(!await salesAllowed(q,clientChannel(env),lead.email,now))reason='Account delivery preferences'
     else if(row.mode!==messagingMode(env,row.channel)) reason='Delivery configuration changed'
     else if(row.mode==='Live' && (!contactHours(now)||now-row.scheduled>1800000)) reason='Delivery window expired'
     else if(row.mode==='Live' && !await q('SELECT id FROM partners WHERE id=?',env.OWNER_PARTNER_ID).first()) reason='Owner unavailable'

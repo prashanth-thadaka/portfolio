@@ -50,7 +50,7 @@ const store = `<circle cx="240" cy="130" r="117" fill="#e0ddff"/><circle cx="240
 <path fill="#ff9d64" d="m353 63 5-13 6 13 13 6-13 6-6 14-5-14-13-6zM110 77l4-9 4 9 8 4-8 4-4 8-4-8-8-4z"/>`
 
 export function sectorArt(key) {
-  const artwork={schools:school,healthcare:clinic,realestate:villa,restaurants:cafe,ecommerce:store}[key]
+  const artwork={schools:school,healthcare:clinic,realestate:villa,restaurants:cafe,ecommerce:store,colleges:school,coaching:school,clinics:clinic,localbusiness:store,hotels:villa,consultants:school}[key]
   return `<svg class="vx-scene" data-scene="${key}" viewBox="0 0 480 260" aria-hidden="true">
   <defs><linearGradient id="landGlass" x2=".55" y2="1"><stop stop-color="#264f85"/><stop offset="1" stop-color="#7fc9ee"/></linearGradient></defs>
   ${key==='ecommerce'?'':`<circle cx="383" cy="56" r="30" fill="#ffdb87"/><path d="M-20 198Q70 92 233 190Q370 95 500 149V260H-20" fill="#acdcd8"/>

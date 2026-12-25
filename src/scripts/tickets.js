@@ -17,17 +17,38 @@
       if(!t){
         const sorted=tickets.sort((a,b)=>Number(b.state==='Open')-Number(a.state==='Open')||
           ['Urgent','High','Normal'].indexOf(a.priority)-['Urgent','High','Normal'].indexOf(b.priority))
+        const overdue=r=>r.state==='Open'&&!r.firstReply&&r.target<Date.now()
+        const rated=tickets.filter(t=>t.rating>0)
+        const topics=new Map()
+        for(const r of tickets)topics.set(r.action,(topics.get(r.action)||0)+1)
+        const summary=Array.from(topics).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k,n])=>esc(k)+' · '+n).join(', ')
         node.innerHTML=`${client?`<section class="salesBox"><h2>New support ticket</h2><p>Choose a paid service, select your request and describe the issue. Never share passwords, codes or card details.</p>
           <div class="actions">${serviceButtons||'Your services will appear after payment.'}</div></section>`:''}
           <section class="salesBox"><h2>${client?'My tickets':'Support queue'} · ${tickets.filter(x=>x.state==='Open').length} open</h2>
-          <div class="fields"><label>Find a ticket<input type="search" placeholder="Reference, service or status"></label></div>
+          <div class="fields"><label>Find a ticket<input type="search" placeholder="Reference, service or status"></label>
+            <label>Show<select data-filter><option>All</option><option>Open</option><option>Awaiting first reply</option><option>Overdue</option><option>Closed</option></select></label></div>
+          ${client?'':`<p>First replies overdue · ${tickets.filter(overdue).length} · ${rated.length?'Satisfaction '+(rated.reduce((s,r)=>s+r.rating,0)/rated.length).toFixed(1)+'/5 ('+rated.length+' ratings)':'No ratings yet'}</p>
+            <small>Frequent requests · ${summary||'None yet'}</small>${manager?btn('Export','Export filtered tickets'):''}`}
+          <p data-count role="status"></p>
           ${sorted.map(r=>`<button type="button" class="salesRow" data-ticket="${esc(r.id)}"><span>${esc(r.action)} · ${esc(r.department)}<small>${esc(r.hostname||r.lead)} · ${esc(r.id)}</small></span>
-          <span>${esc(r.state)}${client?'':' · '+esc(r.priority)+' · '+esc(r.assignee||'Unassigned')}<small>${date(r.created)}</small></span></button>`).join('')||'<p>No tickets yet.</p>'}</section>`
-        node.querySelector('input').oninput=e=>{
-          for(const b of node.querySelectorAll('[data-ticket]'))b.hidden=!b.textContent.toLowerCase().includes(e.target.value.trim().toLowerCase())
+          <span>${esc(r.state)}${client?'':' · '+esc(r.priority)+' · '+esc(r.assignee||'Unassigned')}<small>${date(r.created)}${r.state==='Open'&&!r.firstReply&&r.target?' · '+(overdue(r)?'Overdue':'First reply by')+' '+date(r.target):''}</small></span></button>`).join('')||'<p>No tickets yet.</p>'}</section>`
+        let matches=[]
+        const filter=()=>{
+          const query=node.querySelector('input').value.trim().toLowerCase(),mode=node.querySelector('[data-filter]').value
+          const rows=node.querySelectorAll('[data-ticket]')
+          matches=sorted.filter((r,i)=>{
+            const ok=(mode==='All'||mode==='Open'&&r.state==='Open'||mode==='Closed'&&r.state!=='Open'||
+              mode==='Awaiting first reply'&&r.state==='Open'&&!r.firstReply||mode==='Overdue'&&overdue(r))&&rows[i].textContent.toLowerCase().includes(query)
+            rows[i].hidden=!ok
+            return ok
+          })
+          node.querySelector('[data-count]').textContent=matches.length+' matching tickets'
         }
+        node.querySelector('input').oninput=node.querySelector('[data-filter]').onchange=filter
+        filter()
         node.onclick=e=>{
           const b=e.target.closest('button')
+          if(manager&&b?.dataset.act==='Export')orgCSV('support',[['Ticket','Department','State','Priority','First reply due','First reply'],...matches.map(r=>[r.id,r.department,r.state,r.priority,date(r.target),r.firstReply?date(r.firstReply):''])])
           if(b?.dataset.ticket)ticketView(node,send,role,b.dataset.ticket,services,sync)
           if(b?.dataset.help)services[Number(b.dataset.help)].open()
         }

@@ -5,7 +5,7 @@ function billingCandidates(env,channel,medium,now){
   const warn=accessEnabled(env,channel)&&env.HOSTING_RESTORE_ONLY!=='true'
   const permission=medium==='Email'?'email_at':'whatsapp_at'
   const destination=medium==='Email'?'i.email':'s.verified_phone'
-  const sql=`SELECT b.id,b.kind,b.hostname,b.total,b.due,s.renewal,hosting_access.suspend_on,
+  const sql=`SELECT c.id AS customer,b.id,b.kind,b.hostname,b.total,b.due,s.renewal,hosting_access.suspend_on,
     ${destination} destination,MAX(s.billing_at,s.${permission}) permission,
     CASE
       WHEN hosting_access.state='Restored' AND b.kind='hosting'
@@ -74,6 +74,7 @@ async function dispatchBilling(env,q,channel,medium,now){
       OR NOT EXISTS(SELECT 1 FROM (${sql}) x WHERE x.id=billing_alerts.bill AND x.event=billing_alerts.event
         AND x.permission=billing_alerts.permission))`,now,medium,channel,...args).run()
   const {results}=await q(`SELECT * FROM (${sql}) x WHERE x.event IS NOT NULL
+    AND ${windowFilter(now,'x.customer')}
     AND NOT EXISTS(SELECT 1 FROM billing_alerts a WHERE a.bill=x.id AND a.channel=? AND a.event=x.event
       AND (a.state<>'Deferred' OR a.updated>?))
     ORDER BY CASE x.event WHEN 'Reactivation' THEN 0 WHEN 'Suspension warning' THEN 1 ELSE 2 END,x.due,x.id

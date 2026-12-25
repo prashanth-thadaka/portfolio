@@ -87,11 +87,23 @@ const statusList=$('#serviceStatus'),proofList=$('#verifiedStories')
 if(statusList||proofList){
   const add=(target,title,text)=>{
     const row=document.createElement('article'),h=document.createElement('h3'),p=document.createElement('p')
-    h.textContent=title;p.textContent=text;row.append(h,p);target.append(row)
+    h.textContent=title;p.textContent=text;row.append(h,p);target.append(row);return row
   }
   if(proofList){
     const target=$('#publishedOffers')
-    for(const x of data.cart.offers||[])add(target,x.group+' · '+x.name,cartINR(x.annual)+' / year · Ask support to confirm availability before ordering.')
+    for(const x of data.cart.offers||[]){
+      const title=x.group+' · '+x.name
+      const price=(x.monthly?cartINR(x.monthly)+' / month · ':'')+cartINR(x.annual)+' / year'+(x.renewal?' · Renewal '+cartINR(x.renewal)+' / year':'')
+      const row=add(target,title,price+' · Confirm availability before ordering.')
+      const ask=document.createElement('button')
+      ask.className='link'
+      ask.type='button'
+      ask.textContent='Check availability'
+      ask.setAttribute('aria-label','Check availability for '+title)
+      ask.onclick=()=>prepare(({'Website maintenance':'web','SEO':'growth','Business email':'email','SSL':'email','Google Workspace':'email','Reseller hosting':'host'})[x.group]||'vps',
+        title+' · '+price+'\nPlease confirm availability, service limits, setup and renewal charges.')
+      row.append(ask)
+    }
     for(const [key,d] of Object.entries(data.cart.domains||{}))add(target,'.'+key,'Register '+cartINR(d.first)+' · Renew '+cartINR(d.renewal)+' · Transfer '+cartINR(d.transfer)+' subject to eligibility')
     if(!target.children.length)target.textContent='Contact us to confirm product availability and current domain rates.'
   }
@@ -113,3 +125,18 @@ if(statusList||proofList){
     }
   }).catch(()=>{(proofList||statusList).textContent='Updates are unavailable. Contact support for confirmation.'})
 }
+
+// Remember only a public route key. Never restore arbitrary URLs or form contents.
+if($('#recentGoal'))try{
+  const prior=sessionStorage.getItem('vee.service.goal'),out=$('#recentGoal')
+  const match=all('[data-goal]').find(link=>link.dataset.goal===prior)
+  if(match&&match.pathname!==location.pathname){
+    const resume=document.createElement('a')
+    resume.className='link'
+    resume.href=match.href
+    resume.textContent='Continue · '+match.textContent.trim()
+    out.append(resume)
+    out.hidden=false
+  }
+  click('[data-goal]',link=>{try{sessionStorage.setItem('vee.service.goal',link.dataset.goal)}catch{}})
+}catch{}

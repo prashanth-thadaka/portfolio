@@ -11,6 +11,7 @@ from cryptography.fernet import Fernet
 
 REQUIRED = {'shop_orders', 'client_accounts', 'ticket_posts', 'service_setup', 'access_events', 'client_factors',
             'book_versions', 'ledger_entries', 'business_documents', 'launch_modes', 'referred_orders',
+            'team_grants','customer_documents','policy_receipts','delivery_choices','site_authority',
             'shared_plans','managed_sites','migration_events','project_pages','service_backups','project_events','recovery_carts', 'private_files', 'sale_lines', 'supplier_quotes', 'settlement_checks', 'publications'}
 
 

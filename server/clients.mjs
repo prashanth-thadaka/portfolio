@@ -136,6 +136,8 @@ async function clientApi(op,request,env,q,now,data){
   if(account instanceof Response)return account
   const proof=!account && typeof data.ticket==='string' && /^[a-f0-9]{64}$/.test(data.ticket)?await digest(data.ticket):''
   if(!account && (!proof||productionBuild))return fail('Sign in to see your orders.',401)
+  if(account&&op==='client-team')return teamDesk(request,env,q,now,data,account)
+  if(account&&op==='client-monitor')return monitorAction(env,q,now,data,account,true)
   if(account&&op==='client-care')return careDesk(request,env,q,now,data,account,true)
   if(account&&op==='client-projects')return projectDesk(request,env,q,now,data,account,true)
   if(account&&op==='client-files')return privateFile(request,env,q,now,data,{...account,role:'Client'})

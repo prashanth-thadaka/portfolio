@@ -21,6 +21,8 @@ export const sectors=[
  ['Professional services','Connect visitors with the right advisor.','Practice areas and consultation forms','Lead assignment','Expert articles']
 ]
 export const routes={
+ managed:['hosting/managed/','Managed Website Hosting','Server','Choose managed website hosting with agreed maintenance, monitoring and backup responsibilities.'],
+ maintenance:['services/website-maintenance/','Website Maintenance','ShieldCheck','Plan website updates, backups, testing and recovery with a clear maintenance schedule.'],
  help:['help/','Help Centre','BookOpen','Find answers about hosting, domains, billing and site setup.'],
  status:['status/','Service Status','Activity','Check service updates and maintenance history.'],
  assurance:['why-veehoster/','Before You Order','ShieldCheck','Review service terms and support before placing an order.'],
@@ -70,7 +72,7 @@ export const routes={
  impact:['impactwebs/','ImpactWebs','HeartHandshake','Website support for nonprofits and community organisations'],
  lost:['404.html','Page not found','Map','Return to Veehoster']
 }
-export const groups={'Hosting':['host','vps','email'],'Services':['web','software','growth','branding','ai'],'Industries':['industries',...Object.keys(industryRoutes),'edu','impact'],'Company':['about','brands','portfolio','cases','careers','blog','contact','faq']}
+export const groups={'Hosting':['host','vps','email'],'Services':['web','software','growth','branding','ai'],'Industries':['industries',...Object.keys(industryRoutes).slice(0,5),'edu','impact'],'Company':['about','brands','portfolio','cases','careers','blog','contact','faq']}
 export const enquiries={general:'General enquiry',domains:'Domain registration or transfer',host:'Web hosting',vps:'VPS & cloud',email:'Email & security',web:'Website development',software:'Software development',growth:'Digital marketing',branding:'Branding & creative',ai:'AI & automation',edu:'EduWebs · Education',impact:'ImpactWebs · Nonprofits',partners:'Partnership',portfolio:'Project walkthrough',careers:'Career interest',registration:'New hosting account',access:'Account access help',support:'Existing customer support'}
 
 

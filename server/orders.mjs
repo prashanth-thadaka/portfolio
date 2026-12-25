@@ -41,6 +41,7 @@ async function startOrder(request,env,q,now,data,ticketHash) {
       return fail('The checkout changed. Check your existing order before starting again.',409)
     return orderResponse(config,existing)
   }
+  if((channel==='live'||data.edition!==undefined)&&data.edition!==policyEdition)return fail('Please reopen checkout to review the latest service terms.',409)
   const estimate=await payableCart(cart,env,channel)
   if (!estimate || data.summary!==estimate.summary)
     return fail('Review your selection, prices and domain availability before paying.',409)
@@ -84,6 +85,7 @@ async function startOrder(request,env,q,now,data,ticketHash) {
     q('INSERT INTO payment_attempts(txn,lead,attempt,created) VALUES(?,?,1,?)',txnId(),id,now),
     ...hostingJob(env,q,id,channel,cart,host,now)
   ]
+  if(account&&data.edition===policyEdition)statements.push(q('INSERT INTO policy_receipts VALUES(?,?,?,?,?)',id,account.id,policyEdition,JSON.stringify(serviceTerms),now))
   for(const line of sales)statements.push(q('INSERT INTO sale_lines VALUES(?,?,?,?,?,?,?,?,?)',id,line.sku,line.industry,line.net,
     line.cost,line.operations,eligible?line.commission:0,line.recurring,line.supplier))
   if(sales.every(line=>line.cost!==null))
@@ -242,7 +244,7 @@ async function checkoutOptions(request,env,q,now,data){
   if(!config)return reply({channel:'disabled'})
   const {channel}=config
   const account=await clientAuth('client-profile',request,q,now,{},channel)
-  const result={channel,requireLogin:channel==='live'||env.VH_REQUIRE_ACCOUNT==='true'}
+  const result={channel,edition:policyEdition,terms:serviceTerms,requireLogin:channel==='live'||env.VH_REQUIRE_ACCOUNT==='true'}
   if(account)result.profile=await profileFor(q,account)
   if(!data.cart)return reply(result)
   const estimate=cartEstimate(baseBook(env),data.cart,channel==='preview')

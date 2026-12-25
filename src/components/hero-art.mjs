@@ -423,6 +423,7 @@ function workspace(key) {
     ],
     help: ['Help centre', ['Search articles', 'Check your setup', 'Open a ticket'], 'BookOpen', 'Find an answer'],
     status: ['Service updates', ['Hosting', 'Domain services', 'Email and billing'], 'Activity', 'Incident history'],
+    maintenance: ['Website care', ['Check the backup', 'Test the update', 'Review changes'], 'ShieldCheck', 'Recovery plan'],
     assurance: ['Before you order', ['Review the price', 'Check renewal terms', 'Confirm activation'], 'ShieldCheck', 'Your checklist'],
     faq: [
       'Help centre',
@@ -515,6 +516,7 @@ const scenes = {
   web: website,
   portfolio: website,
   host: servers,
+  managed: servers,
   vps: servers,
   migrate: servers,
   domains: earth,

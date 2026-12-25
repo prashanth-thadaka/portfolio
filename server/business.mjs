@@ -1,7 +1,7 @@
 // Per-request immutable commercial configuration. Published values never mutate the build or other tenants.
 const baseBook=env=>env.book?.catalog||cartCatalog
-const productGroups=['VPS','Cloud','Business email','SSL','Google Workspace','Reseller hosting','Dedicated server']
-const releaseItems=['Customer journey and checkout','Domain and migration approvals','Provider inventory isolation','Privacy and notification preferences','Owner pilot acceptance','Supplier balances and mappings','Refund and settlement drill','Project approvals and uploads','Support routing','Fresh malware scan','SEO and redirects','Accessibility and mobile performance','Alerts and recovery','Catalogue and margins','Taxes and invoices','Payment callbacks','Domain registration and renewal','Hosting lifecycle','Sender delivery','WhatsApp tested or disabled','Restore drill','Permissions and security','Policy approval','Performance and mobile','Monitoring and rollback']
+const productGroups=['VPS','Cloud','Business email','SSL','Google Workspace','Reseller hosting','Dedicated server','Website maintenance','SEO']
+const releaseItems=['Team access and revocation','Document privacy','Site monitoring consent','Backup and rollback rehearsal','Pilot cohort approval','Customer journey and checkout','Domain and migration approvals','Provider inventory isolation','Privacy and notification preferences','Owner pilot acceptance','Supplier balances and mappings','Refund and settlement drill','Project approvals and uploads','Support routing','Fresh malware scan','SEO and redirects','Accessibility and mobile performance','Alerts and recovery','Catalogue and margins','Taxes and invoices','Payment callbacks','Domain registration and renewal','Hosting lifecycle','Sender delivery','WhatsApp tested or disabled','Restore drill','Permissions and security','Policy approval','Performance and mobile','Monitoring and rollback']
 const publicServices=['Website','Hosting','Domains','Payments','Email']
 function defaultProducts(){
   const items=[]
@@ -32,11 +32,11 @@ function validateProduct(sku,x,stage,env){
   const domain=family==='domain',future=family==='offer'
   const plan=Object.hasOwn(cartCatalog.plans,family)&&cartCatalog.plans[family]
   if(!x.name||!cleanField(x.name,55)||typeof x.enabled!=='boolean'||!Number.isInteger(x.margin)||x.margin<0||x.margin>95)return null
-  const fields=domain?['annual','renewal','transfer']:future?['annual']:['monthly','annual','renewal']
+  const fields=domain?['annual','renewal','transfer']:future?['annual',...(x.monthly?['monthly']:[]),...(x.renewal?['renewal']:[])]:['monthly','annual','renewal']
   const values={sku,name:x.name,enabled:x.enabled,margin:x.margin,supplier:x.supplier??'',quote:x.quote??0,
     gateway:x.gateway??0,infrastructure:x.infrastructure??0,supportCost:x.supportCost??0,reward:x.reward??30}
   if(!validEconomics(values))return null
-  if(future&&!/^[0-6]$/.test(tier))return null
+  if(future&&!/^[0-8]$/.test(tier))return null
   if(domain){
     if(!Object.hasOwn(sampleRates,tier)||!cleanField(x.product||'',55))return null
     values.product=x.product||''
@@ -83,7 +83,7 @@ async function loadBusiness(env,now){
     }
     if(family==='offer'){
       costs[x.sku]=x
-      if(x.enabled)offers.push({group:x.group,name:x.name,annual:x.annual})
+      if(x.enabled)offers.push({group:x.group,name:x.name,annual:x.annual,monthly:x.monthly,renewal:x.renewal})
       continue
     }
     if(family==='domain'){

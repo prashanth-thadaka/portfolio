@@ -3,7 +3,8 @@ async function ticketDesk(op,request,env,q,now,data,viewer){
   const client=viewer.role==='Client',manager=['Owner','Admin'].includes(viewer.role)
   const channel=clientChannel(env)
   if(!channel)return fail('Support unavailable.',503)
-  const fields=`SELECT r.*,s.hostname FROM client_requests r JOIN shop_orders o ON o.id=r.lead
+  const fields=`SELECT r.*,s.hostname,
+    (SELECT MIN(p.created) FROM ticket_posts p WHERE p.request=r.id AND p.author='Team' AND p.kind IN ('Reply','Resolve')) AS firstReply FROM client_requests r JOIN shop_orders o ON o.id=r.lead
     JOIN inquiries i ON i.id=o.id LEFT JOIN client_services s ON s.lead=r.lead AND s.kind=r.kind
     WHERE o.channel=?`
   const allowed=r=>manager||client||r.assignee===viewer.id||(!r.assignee&&Array.isArray(viewer.orders)&&viewer.orders.includes(r.lead))
@@ -13,7 +14,7 @@ async function ticketDesk(op,request,env,q,now,data,viewer){
     channel,...client?[viewer.email]:[],...list?[]:[data.request]).all()).results.filter(allowed)
   const staff=manager?Object.entries(JSON.parse(env.VH_STAFF||'{}')).filter(([,v])=>v.role==='Support').map(([id])=>id):[]
   if(list){
-    const tickets=rows.map(({assignee,priority,...r})=>client?{...r,target:r.created+3600000*({Urgent:2,High:8,Normal:24}[priority])}:{...r,assignee,priority})
+    const tickets=rows.map(({assignee,priority,...r})=>({...r,target:r.created+3600000*({Urgent:2,High:8,Normal:24}[priority]),...(client?{}:{assignee,priority})}))
     return reply({tickets,staff})
   }
   const r=rows[0]

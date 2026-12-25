@@ -68,7 +68,7 @@
         ${i.key.startsWith('care:')?`<button class="link" data-tab="${account.care.find(a=>a.lead===i.order)?.kind==='migration'?'Websites':'Projects'}">Review progress</button>`:i.key==='welcome'?'<button class="link" data-tab="Profile">Billing profile</button>':i.group==='Support'?'<button class="link" data-tab="Tickets">Open tickets</button>':i.order?`<button class="link" data-order="${esc(i.order)}" data-view="${i.view}">View details</button>`:''}</div></div>`).join('')||empty('You’re up to date.') }`)+
       section('In-dashboard updates',`<form id="inboxEdit">${['Payments','Services','Support','Renewals'].map(k=>
         `<label class="salesCheck"><input name="${k}" type="checkbox" ${muted.includes(k)?'':'checked'}>${k}</label>`).join('')}
-        <p>Security events always appear here. Manage email and WhatsApp reminders separately under each service.</p>
+        <p>Security events always appear here. Manage email and WhatsApp reminders separately under each service. Delivery hours and sales preferences are under Team.</p>
         <button class="btn outline">Save preferences</button></form>`)
   }
   function bindInbox(){
