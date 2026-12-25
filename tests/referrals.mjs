@@ -1457,11 +1457,11 @@ for(const scenario of ['monthly','annual','suspended','wrong owner'])test('hosti
 
 test('two captured carts for one domain share a single registrar claim',async t=>{
   const {f,input,tick,capture,writes,view}=await registrationFixture(t)
-  // Block a duplicate unresolved checkout, then exercise registrar deduplication
-  // for separate paid orders after the first charge has settled.
+  // Two distinct checkouts are already in flight when the first payment settles.
   await f.visitor.call('checkout',{...input,ticket:randomBytes(32).toString('hex')},409)
+  const other=await f.visitor.call('checkout',{...checkoutInput('sandbox',{...input.cart,term:'monthly'}),registrationApproval:input.registrationApproval})
   await capture()
-  const other=await f.visitor.call('checkout',{...input,ticket:randomBytes(32).toString('hex')})
+  await f.visitor.call('checkout',{...input,ticket:randomBytes(32).toString('hex')},409)
   const amt=other.gateway.fields.amount
   f.set({status:'success',unmappedstatus:'captured',amt,transaction_amount:amt,mihpayid:'7003'})
   await f.callback(other.gateway.fields,{mihpayid:'7003'})
@@ -2120,4 +2120,47 @@ test('v41 direct enquiries cover contact and partner topics without outbound del
   const snapshot=await owner.call('crm')
   assert.equal(snapshot.rows.length,4)
   assert.equal(snapshot.messages.entries.length,0)
+})
+
+test('v49 explicit email rate rejection permits only one delayed attempt and rechecks consent',async t=>{
+  const {schedule,tick,history,owner,id,requests}=await messagingTest(t,true)
+  globalThis.fetch.mock.mockImplementation(async()=>new Response('',{status:429}))
+  await schedule()
+  await tick(15)
+  assert.equal((await history())[0].state,'Scheduled')
+  await tick(19)
+  assert.equal(globalThis.fetch.mock.callCount(),1)
+  await tick(20)
+  await tick(26)
+  assert.equal(globalThis.fetch.mock.callCount(),2)
+  assert.equal((await history())[0].state,'Failed')
+  await schedule({when:'2027-01-09T10:00'})
+  await tick(2880)
+  await owner.call('login',owner.details)
+  const message=(await history())[0]
+  await owner.call('crm-cancel',{id,message:message.id})
+  await tick(2886)
+  assert.equal((await history())[0].state,'Cancelled')
+  assert.equal(globalThis.fetch.mock.callCount(),3)
+  assert.equal(requests.length,0)
+})
+
+test('v49 nameserver and DNS review cannot initiate registrar writes',async t=>{
+  const {f,view,tick,capture,writes}=await registrationFixture(t)
+  await capture()
+  await tick()
+  const order=await view()
+  const ns={id:order.id,kind:'domain',type:'Nameservers',action:'estimate',ns1:'ns1.sample.in',ns2:'ns2.sample.in'}
+  const send=(body,status=200)=>f.visitor.call('client-change',body,status)
+  await send({...ns,ns2:ns.ns1},400)
+  await send({...ns,ns2:'https://ns2.sample.in'},400)
+  const {review}=await send(ns)
+  const submit={...ns,action:'submit',confirm:order.id,review,consent:true}
+  await send({...submit,ns2:'ns3.sample.in'},409)
+  await send(submit)
+  const dns={...ns,type:'DNS',record:'CNAME',name:'www',value:'origin.sample.in',ttl:300}
+  await send({...dns,name:'@'},400)
+  await send(dns)
+  assert.equal((await send({id:order.id,kind:'domain'})).history[0].phase,'Requested')
+  assert.equal(writes.length,1)
 })

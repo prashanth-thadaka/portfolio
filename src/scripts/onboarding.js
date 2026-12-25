@@ -82,6 +82,13 @@
         This records your review. It makes no changes to your website or DNS.</p>
         <div class="actions">${siteLink}${done?save(task,'false','Reopen checklist'):state.ready?save(task,'true',state.hosting?'Confirm website is live':'Finish setup','primary'):'<small>Complete the earlier steps first.</small>'}</div>`
     }
+    const evidence=`<details><summary>Launch verification</summary>${state.steps.map(([id,label,done])=>{
+      const manual=id==='dns'&&p.dnsManual||id==='ssl'&&p.sslManual
+      const proof=['dns','ssl'].includes(id)
+      const status=!done?'Pending':manual?'Confirmed manually':proof?sample?'Simulated':state.fresh?'Checked in the last day':'Recheck before publishing':
+        ['site','email','launch'].includes(id)?'Customer confirmed':'Recorded'
+      return '<p>'+esc(label)+' · '+status+'</p>'
+    }).join('')}<p>Before publishing, test the public address, mobile layout, forms and email. Completing setup records your review only.</p></details>`
     const selected=expandedTask||state.next||'launch'
     const steps=state.steps.map(([id,label,done],i)=>`<details class="vhStep" data-task="${id}" ${selected===id?'open':''}>
       <summary><span class="vhNumber ${done?'isDone':''}">${done?ico('Check'):i+1}</span>${esc(label)}
@@ -90,7 +97,7 @@
     const requests=o.requests.filter(r=>r.kind===s.kind)
     return `<div class="salesColumns vhSetup"><div class="salesBox">
       <div class="vhHead"><small>${state.hosting?'Hosting':'Domain'} · ${esc(o.id)}</small><h2>${wrap(title)}</h2>
-      ${setupMeter(item)}</div>${steps}</div>
+      ${setupMeter(item)}</div>${evidence}${steps}</div>
       <aside><section class="salesBox"><h2>My services</h2>${others}</section>
       <section class="salesBox"><h2>Service management</h2>${manage}
       ${state.hosting?`<div class="actions">${panel}${help('Change plan')}</div>`:''}

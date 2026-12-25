@@ -90,6 +90,7 @@ async function runRegistration(env,q,now,config,j){
       r.price!==j.price||r.renewal!==j.renewal||config.channel!==j.domain_channel)
     return review('Check the original domain order.')
   if(!j.submitted){
+    if(await supplierHold(env,q,j.channel,'domain:'+r.domain.split('.').slice(1).join('.'),now,r.years))return review('Check supplier funds and mapping before registration.')
     if(!j.active||j.domain_state!=='Requested')return review('Check the registrant and domain request.')
     const p=await resolveContact(config,j.email,r)
     if(!p||p.proof!==j.proof)return review('Review the registrant details and approval before proceeding.')

@@ -625,6 +625,11 @@ async function cartJourneys(){
         hit('[data-fit=wordpress]')
         change('.vhCompare input','3','input')
         assert(get('.vhCompare').textContent.includes('Recommended for this capacity · Grow'),'capacity recommendation')
+        change('#fitBudget','2000','input')
+        assert(get('.vhCompare').textContent.includes('No matching package'),'budget mismatch')
+        change('#fitBudget','10000','input')
+        change('#fitSpace','60','input')
+        assert(get('.vhCompare').textContent.includes('Recommended for this capacity · Scale'),'storage fit')
         fits()
         hit('.vhCompare summary')
         const choice=get('#basketDomain select')
@@ -791,6 +796,8 @@ async function orderDeskJourney(){
     const billingNow=Date.parse('2027-02-10T05:00Z')
     win.fetch=async(url,options)=>{
       if(url==='/api/partner/crm')return Response.json({rows:[row],hosted:false,live:false,services:['Hosting'],messages:{entries:[]}})
+      if(url==='/api/partner/crm-success')return Response.json({sites:[{hostname:'test.in',email:'qa@example.test',price:12000,cost:6000,used:1,capacity:10,provider:'VPS'}],
+        customers:[],integrations:[],holds:[],events:[],changes:[],disputes:[]})
       if(url==='/api/partner/crm-operations')return Response.json({checks:{Pricing:false,Policies:null},channel:'preview',
         reviews:[],health:[],jobs:[],costs:[{id:row.id,total:199000,net:199000,paise:50000}],events:[],audit:[],customers:{},renewals:{},tickets:{open:1}})
       if(url==='/api/partner/crm-tickets')return Response.json({staff:[],tickets:[{id:'S-0123456789AB',version:0,state:'Open',lead:row.id,
@@ -859,6 +866,12 @@ async function orderDeskJourney(){
     }
     get('[data-tab="Operations"]').click()
     await until(()=>get('[data-cost]'))
+    get('[data-success]').open=true
+    await until(()=>get('[data-profit]'))
+    get('[data-profit]').closest('details').open=true
+    get('[name=overhead]').value='10'
+    get('[name=overhead]').dispatchEvent(new win.Event('input'))
+    if(!get('[data-profit]').textContent.includes('50 gross profit'))throw Error('Shared hosting allocation')
     if(d.documentElement.scrollWidth>width+1)throw Error('Operations overflow '+width)
     get('[data-tab="Tickets"]').click()
     await until(()=>get('[data-ticket]'))
@@ -1021,7 +1034,7 @@ if (paths.includes(review.get('page'))) {
   frame.src = review.get('page')
 } else (review.has("pilot") ? pilotPages() : review.has("clients") ? clientJourney() : review.has("orderDesk") ? orderDeskJourney() : review.has("cart") || review.has("registration") || review.has("checkout") ? cartJourneys() : review.has("hub") ? kitJourneys() : review.has("industry") ? industryJourneys() : run()).catch((e) => (log.innerText += e.message + e.stack))
 async function pilotPages(){
-  for(const width of [320,1440]){
+  for(const width of [320,390,768,1024,1440,1920]){
     const errors=[]
     for(const path of paths){
       frame.width=width

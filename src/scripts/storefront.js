@@ -27,6 +27,7 @@ if(resource){
   }
 }
 const referralSlot='vee.partner.link'
+function readCampaign(){try{return sessionStorage.getItem(referralSlot+'.campaign')||''}catch{return ''}}
 function readReferral(){
   try{return sessionStorage.getItem(referralSlot)||''}catch{return ''}
 }
@@ -34,7 +35,9 @@ const refCode=new URLSearchParams(location.search).get('ref')
 if(/^VH-[0-9A-F]{12}$/.test(refCode||'')&&!readReferral()){
   try{
     sessionStorage.setItem(referralSlot,refCode)
-    requestAPI('partner-click',{partner:refCode}).catch(()=>{})
+    const campaign=new URLSearchParams(location.search).get('campaign')||''
+    sessionStorage.setItem(referralSlot+'.campaign',/^[a-z0-9][a-z0-9_-]{0,29}$/.test(campaign)?campaign:'direct')
+    requestAPI('partner-click',{partner:refCode,campaign:readCampaign()}).catch(()=>{})
   }catch{}
 }
 if(readReferral()){
@@ -46,9 +49,11 @@ if(readReferral()){
   remove.textContent='Remove attribution'
   remove.onclick=()=>{
     sessionStorage.removeItem(referralSlot)
+    sessionStorage.removeItem(referralSlot+'.campaign')
     if(data.cart.promotion?.referrals&&cart.code===data.cart.promotion.code){cart.code='';saveCart();renderCart()}
     const url=new URL(location.href)
     url.searchParams.delete('ref')
+    url.searchParams.delete('campaign')
     history.replaceState(null,'',url)
     message.remove()
   }

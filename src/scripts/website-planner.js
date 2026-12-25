@@ -222,4 +222,25 @@
     if (['0','1','2'].includes(params.get('site'))) chooseValue($('#wpDomain'),params.get('site')==='0'?1:0)
   }
   show(0,false)
+  draftTools('planner',$('.wpIntro',root),()=>({
+    industry:profile().id,name:org.value.trim(),pages:pageInputs.map(x=>x.checked),custom:custom.value.trim(),
+    extras:all('#wpExtras input').map(x=>x.checked),goal:checked('purpose'),tier:checked('designTier'),billing:checked('billing'),
+    host:$('#wpHost').selectedIndex,domain:$('#wpDomain').selectedIndex,stage:$('#wpStage').selectedIndex,step,focus:startingPackage?.id||''
+  }),p=>{
+    const i=model.industries.findIndex(x=>x.id===p.industry)
+    if(i<0)throw Error('Select an industry to restart this plan.')
+    sector.selectedIndex=i
+    selects.get(sector)?.()
+    selectIndustry()
+    startingPackage=(model.recommendations[p.industry]||[]).find(x=>x.id===p.focus)
+    org.value=p.name
+    custom.value=p.custom
+    pageInputs.forEach((x,i)=>x.checked=!!p.pages[i])
+    all('#wpExtras input').forEach((x,i)=>x.checked=!!p.extras[i])
+    all('[name=purpose]',root)[p.goal].checked=true
+    all('[name=billing]',root)[p.billing].checked=true
+    manualTier=p.tier
+    for(const k of ['Host','Domain','Stage'])chooseValue($('#wp'+k),p[k.toLowerCase()])
+    show(p.step,false)
+  })
 })()

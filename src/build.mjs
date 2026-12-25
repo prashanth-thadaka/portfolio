@@ -91,14 +91,14 @@ write('assets/site.css',publicCSS)
 if(split)write('assets/dashboard.css',css)
 const planning=read('src/scripts/planner-model.mjs').replace('export function','function')+'\n'+read('src/scripts/website-planner.js')+'\n'+
  read('src/scripts/industry-sites.js')+'\n'+read('src/scripts/hub-model.mjs').replace(/^export /gm,'')+'\n'+read('src/scripts/hub.js')
-const dependencies='$,all,on,click,press,circle,data,form,selects,chooseValue,parseDomain,prepare,downloadLocal,addProject,itemService'
+const dependencies='draftTools,$,all,on,click,press,circle,data,form,selects,chooseValue,parseDomain,prepare,downloadLocal,addProject,itemService'
 if(split)write('assets/planning.js',`'use strict'\nwindow.vhPlanning=({${dependencies},getCart})=>{\n${planning}\n}`)
 const servicesMap=Object.fromEntries([...groups.Hosting,...groups.Services,'domains'].map(k=>[k,routes[k][1]]))
 const config={cart:mode==='production'?{...cartCatalog,mode:'Staging'}:cartCatalog,preview:review,mail:brand.mail,wa:brand.whatsapp,services:servicesMap,advisor:solo?undefined:advisor}
 const app=read('src/scripts/app.js').replace('/*READERS*/',()=>read('src/scripts/readers.js')) .replace('/*STUDIO*/',()=>read('src/scripts/studio.js')).replace('/*DATA*/',JSON.stringify(config))
   .replace('/*NAVIGATION*/',()=>read('src/scripts/navigation.js'))
   .replace('/*DOMAIN_NAME*/',()=>read('src/scripts/domain-name.mjs').replace('export function','function'))
-  .replace('/*DISCOVER*/',()=>read('src/scripts/discover.js'))
+  .replace('/*DISCOVER*/',()=>read('src/scripts/drafts.js')+'\n'+read('src/scripts/discover.js'))
   .replace('/*TOOLS*/',()=>read('src/scripts/tools.js')+'\n'+read('src/scripts/formats.js'))
   .replace('/*PICKERS*/',()=>read('src/scripts/dropdowns.js'))
   .replace('/*EXPERIENCES*/',()=>read('src/scripts/experiences.js'))

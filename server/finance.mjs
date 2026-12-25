@@ -21,6 +21,14 @@ async function refundRequest(request,env,q,now,data,account){
 }
 async function partnerLinks(request,env,q,now,data,viewer){
   const channel=clientChannel(env),minimum=(env.book?.merchant.minimum||500)*100
+  if(data.action==='question'){
+    if(!await intakeLimit(request,q,now,'commission-question',8))return fail('Try later.',429)
+    if(!data.question||!careNote(data.question,240))return fail('Add a question without credentials.')
+    const result=await q(`INSERT OR IGNORE INTO commission_cases(lead,question,opened)
+      SELECT r.lead,?,? FROM referred_orders r JOIN shop_orders o ON o.id=r.lead WHERE r.partner=? AND o.channel=? AND o.payment='Paid' AND r.lead=?`,
+      data.question,now,viewer.id,channel,text(data.id,20)).run()
+    return result.meta.changes?reply({ok:true}):fail('Check the order or existing question.',409)
+  }
   if(data.action==='request'){
     if(!await intakeLimit(request,q,now,'payout',5))return fail('Try later.',429)
     const result=await q(`UPDATE referred_orders SET state='Requested',recorded=? WHERE partner=? AND state='Approved'
@@ -34,11 +42,14 @@ async function partnerLinks(request,env,q,now,data,viewer){
     return result.meta.changes?reply({ok:true}):fail('No eligible balance above the withdrawal minimum.',409)
   }
   const clicks=(await q('SELECT clicks FROM partner_clicks WHERE partner=?',viewer.id).first())?.clicks||0
-  const orders=(await q(`SELECT r.commission,r.recorded,
+  const orders=(await q(`SELECT r.commission,r.recorded,r.lead,
+    COALESCE((SELECT campaign FROM campaign_sales WHERE lead=r.lead),'direct') campaign,
+    (SELECT question FROM commission_cases WHERE lead=r.lead) question,(SELECT answer FROM commission_cases WHERE lead=r.lead) answer,
     CASE WHEN r.state<>'Paid' AND (o.payment<>'Paid' OR EXISTS(SELECT 1 FROM ledger_entries WHERE lead=r.lead AND kind='Credit') OR EXISTS(SELECT 1 FROM refund_cases f WHERE f.lead=r.lead AND f.state<>'Declined')) THEN 'On hold' ELSE r.state END state
     FROM referred_orders r JOIN shop_orders o ON o.id=r.lead WHERE partner=? AND o.channel=? AND o.payment='Paid'
     ORDER BY r.recorded DESC`,viewer.id,channel).all()).results
-  return reply({clicks,orders,minimum})
+  const campaigns=(await q('SELECT campaign,clicks FROM campaign_clicks WHERE partner=? AND channel=?',viewer.id,channel).all()).results
+  return reply({clicks,orders,minimum,campaigns})
 }
 async function financeDesk(request,env,q,now,data,viewer){
   const channel=clientChannel(env),{action,id,amount}=data

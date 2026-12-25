@@ -34,6 +34,8 @@ async function ticketDesk(op,request,env,q,now,data,viewer){
   if(['Reply','Note','Resolve'].includes(action)&&(!body||/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(body)))return fail('Write a message up to 1,500 characters.')
   let change='',params=[]
   const open=r.state==='Open'
+  if(['Resolve','Reopen'].includes(action)&&await q('SELECT request FROM service_changes WHERE request=?',r.id).first())
+    return fail('Managed service changes require a separate owner decision in Operations.',409)
   if(action==='Reply'&&open||action==='Note'&&!client&&open){
     change='rating=NULL'
   }else if(action==='Route'&&manager&&open&&['Normal','High','Urgent'].includes(data.priority)&&

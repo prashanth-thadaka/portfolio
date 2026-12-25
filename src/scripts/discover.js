@@ -204,6 +204,11 @@ if(domain){
      if(results.getBoundingClientRect().bottom>innerHeight-24)results.scrollIntoView({block:'start'})
    }
  }
+ draftTools('domain',$('#domainSearch'),()=>({name:parseDomain(domain.value.trim(),own?'':choice).name}),p=>{
+   domain.value=p.name
+   domain.dispatchEvent(new Event('input',{bubbles:true}))
+   hint.textContent='Review the saved name and search again for availability.'
+ })
  $('#domainSearch').onsubmit=e=>{e.preventDefault();search(true)}
  click('#copyName',()=>copy($('#primaryName').textContent,status))
  click('#copyNames',()=>copy([...selected].join('\n'),status))

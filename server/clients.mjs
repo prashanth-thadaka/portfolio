@@ -136,6 +136,7 @@ async function clientApi(op,request,env,q,now,data){
   if(account instanceof Response)return account
   const proof=!account && typeof data.ticket==='string' && /^[a-f0-9]{64}$/.test(data.ticket)?await digest(data.ticket):''
   if(!account && (!proof||productionBuild))return fail('Sign in to see your orders.',401)
+  if(account&&op==='client-draft')return journeyDraft(request,q,now,data,account)
   if(account&&op==='client-team')return teamDesk(request,env,q,now,data,account)
   if(account&&op==='client-monitor')return monitorAction(env,q,now,data,account,true)
   if(account&&op==='client-care')return careDesk(request,env,q,now,data,account,true)
@@ -178,6 +179,7 @@ async function clientApi(op,request,env,q,now,data){
     for(const a of order.attempts)delete a.provider
   }
   if(op==='client-dashboard')return reply({orders,channel,...account?{care:await careNotices(q,{...account,channel}),backups:(await q(`SELECT b.* FROM service_backups b JOIN inquiries i ON i.id=b.lead JOIN shop_orders o ON o.id=i.id WHERE i.email=? AND o.channel=? AND o.payment='Paid' ORDER BY stamp DESC`,account.email,channel).all()).results,
+    drafts:(await q('SELECT tool,expires FROM journey_drafts WHERE account=? AND expires>?',account.id,now).all()).results,
     saved:(await q('SELECT expires,reminder,saved FROM recovery_carts WHERE account=? AND expires>?',account.id,now).first())||null}:{}, ...account?{business:{...await clientBusiness(q,account,channel),sso:env.CLIENT_SSO===channel&&!!panelOrigin(env)}}:{},...account?{profile:await profileFor(q,account),inbox:await inboxState(q,account,env),targets:setupTargets(env,channel)}:{},limited:!account,panel:account?panelOrigin(env):''})
   if(!account)return fail('Sign in to manage your services.',403)
   const order=orders.find(o=>o.id===data.id)
@@ -191,6 +193,7 @@ async function clientApi(op,request,env,q,now,data){
   }
   const service=order.services.find(s=>s.kind===data.kind)
   if(!service || order.payment!=='Paid')return fail('Choose a paid service.',409)
+  if(op==='client-change')return serviceChange(request,env,q,now,data,account,order,service)
   if(op==='client-setup')return saveSetup(request,env,q,now,order,service,data)
   if(op==='client-renew')return payRenewal(request,env,q,now,data,order,service)
   if(op==='client-reminder'){
@@ -290,7 +293,7 @@ async function ownerClient(op,data,before,q,now,env,hosted,agent=''){
     if(!note || /[<>\x00-\x1f]/.test(note) || !['Completed','Declined'].includes(data.state))
       return fail('Write a customer-facing resolution.')
     const closed=await q(`UPDATE client_requests SET response=?,state=?,closed=?,version=version+1 WHERE id=? AND lead=? AND kind=?
-      AND state='Open' AND (?='' OR assignee='' OR assignee=?) AND (?='Declined' OR action NOT LIKE 'Renew%' OR due<?)`,
+      AND state='Open' AND NOT EXISTS(SELECT 1 FROM service_changes c WHERE c.request=client_requests.id) AND (?='' OR assignee='' OR assignee=?) AND (?='Declined' OR action NOT LIKE 'Renew%' OR due<?)`,
       note,data.state,now,text(data.request,14),id,service.kind,agent,agent,data.state,service.renewal).run()
     return closed.meta.changes?reply({ok:true}):fail('Refresh the request. A completed renewal needs a later confirmed date.',409)
   }

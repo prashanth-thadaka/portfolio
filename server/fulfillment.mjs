@@ -48,6 +48,7 @@ async function runServiceJob(env,q,j,now){
     const original=extension?JSON.parse(j.original):cart
     const item=hostItem(original)
     const source=item&&env.book?.costs[item.key+':'+item.tier]
+    if(!j.submitted&&!extension&&item&&await supplierHold(env,q,j.channel,item.key+':'+item.tier,now,cart.prepaid||1))return review('Check supplier funds and plan before setup.')
     if(!j.submitted&&(source?.method==='Manual'||source?.method==='WHM'&&whmSettings(env,j.channel,item)?.plan!==source.mapping))
       return review('Review the current supplier plan before provisioning.')
     if(!item||!['monthly','annual'].includes(original.term))return review('Check the hosting plan.')
@@ -86,6 +87,7 @@ async function runServiceJob(env,q,j,now){
     if(!preview && (rc?.channel!==j.channel || env[j.channel==='live'?'RC_LIVE_RENEW':'RC_TEST_RENEW']!=='true'))
       return retry('Awaiting registrar configuration.')
     if(!j.submitted){
+      if(await supplierHold(env,q,j.channel,'domain:'+j.host.split('.').slice(1).join('.'),now,1,true))return review('Check supplier funds before renewal.')
       if(j.due<renewalDay(now))return review('The renewal date has passed. Check the registrar.')
       if(!preview){
         const d=await registrationDetails(rc,j)

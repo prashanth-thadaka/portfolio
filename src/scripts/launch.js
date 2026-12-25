@@ -29,7 +29,7 @@
           reportDetail('Recorded comparisons',reportLines(d.settlements,x=>x.kind+' · '+x.reference+' · '+cash(x.amount)+' · '+x.outcome)))}
         ${bizBox('Service follow-up',reportDetail('Record a verified hosting backup',bizForm('backup',order+bizField('stamp','Backup date','','date')+bizField('label','Client-visible description'),'Record backup'))+
           reportDetail('Recheck an unsubmitted job','<p>Check the provider first. Only paid new orders without a prior submission qualify. The scheduler handles the next check.</p>'+
-            bizForm('retry',order+bizPick('kind','Service',['hosting','registration']),'Queue recheck')))}
+            bizForm('retry',order+bizPick('kind','Service',['hosting','registration','renewal']),'Queue recheck')))}
         </div><div>
         ${bizBox('Recurring revenue estimate',stats([['Monthly',cash(d.mrr)],['Annual',cash(d.mrr*12)],['Issued renewals due in 30 days',cash(forecast.amount||0)],['Approved and requested commissions',cash(d.liability)]])+
           '<p>Based on active hosting and domain renewal prices at sale. Actual renewal collections may differ.</p>')}

@@ -26,6 +26,10 @@ export default {
           }catch{await operationSignal(env,'Supplier snapshot',false)}
         }
         if(new Date(now).getUTCMinutes()===0)
+          await env.DB.prepare('DELETE FROM failure_log WHERE recorded<?').bind(now-30*oneDay).run()
+        if(new Date(now).getUTCMinutes()===0)
+          await env.DB.prepare('DELETE FROM journey_drafts WHERE expires<=?').bind(now).run()
+        if(new Date(now).getUTCMinutes()===0)
           await env.DB.prepare('DELETE FROM shared_plans WHERE expires<=?').bind(now).run()
         if(new Date(now).getUTCMinutes()===0)
           await env.DB.prepare('DELETE FROM recovery_carts WHERE expires<=?').bind(now).run()
@@ -100,7 +104,10 @@ export default {
         },
       })
     } catch {
-      await operationSignal(env,'Request errors',false)
+      const path=new URL(request.url).pathname
+      const area=path.startsWith('/api/payu/')?'Payment callback':path.startsWith('/api/whatsapp/')?'Message callback':
+        path.startsWith('/api/partner/client-')?'Client request':path.startsWith('/api/partner/crm-')?'Staff request':'Request errors'
+      await operationSignal(env,area,false)
       return fail('Please try again. If the problem continues, contact Veehoster.', 500)
     }
   },

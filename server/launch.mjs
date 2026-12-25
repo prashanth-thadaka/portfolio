@@ -19,13 +19,13 @@ async function launchDesk(request,env,q,now,data,user){
     if(action==='backup'&&/^\d{4}-\d\d-\d\d$/.test(data.stamp)&&data.stamp<=renewalDay(now)&&data.label&&cleanField(data.label,90)){
       stmt=q(`INSERT OR IGNORE INTO service_backups SELECT o.id,?,?,? FROM shop_orders o JOIN client_services s ON o.id=s.lead
         WHERE s.kind='hosting' AND o.channel=? AND o.id=? AND o.payment='Paid'`,data.stamp,data.label,now,channel,id)
-    }else if(action==='retry'&&['hosting','registration'].includes(data.kind)){
-      const table=data.kind==='hosting'?'service_jobs':'registration_jobs'
+    }else if(action==='retry'&&['hosting','registration','renewal'].includes(data.kind)){
+      const table=data.kind==='registration'?'registration_jobs':'service_jobs'
       stmt=q(`UPDATE ${table} SET state='Queued',next_check=?,updated=?,note='Recheck requested by owner'
         WHERE id=? AND channel=? AND state IN ('Review','Queued') AND submitted IS NULL
         AND id IN (SELECT id FROM shop_orders WHERE payment='Paid' AND fulfillment NOT IN ('Completed','On hold'))
         AND NOT EXISTS(SELECT 1 FROM refund_cases WHERE lead=? AND state<>'Declined')
-        ${data.kind==='hosting'?"AND kind='hosting' AND id=source":"AND NOT EXISTS(SELECT 1 FROM domain_registrations d WHERE d.lead=registration_jobs.id AND (d.submission_claim IS NOT NULL OR d.order_id IS NOT NULL OR d.state<>\x27Requested\x27))"}`,now,now,id,channel,id)
+        ${data.kind==='renewal'?"AND id<>source AND NOT EXISTS(SELECT 1 FROM hosting_access WHERE bill=service_jobs.id AND state IN ('Review','Suspending','Restoring'))":data.kind==='hosting'?"AND kind='hosting' AND id=source":"AND NOT EXISTS(SELECT 1 FROM domain_registrations d WHERE d.lead=registration_jobs.id AND (d.submission_claim IS NOT NULL OR d.order_id IS NOT NULL OR d.state<>\x27Requested\x27))"}`,now,now,id,channel,id)
     }else return fail('Check the operation.')
     const [changed]=await env.DB.batch([stmt,recordAccess(q,user.id,'launch-'+action,id)])
     return changed.meta.changes?reply({ok:true}):fail('Check the order or provider history before continuing.',409)

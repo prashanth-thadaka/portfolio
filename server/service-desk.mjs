@@ -25,10 +25,10 @@ async function serviceDesk(request,env,q,now,data,account){
     return reply({url:link.href})
   }
   const result=await whmCall(config,'uapi_cpanel',{'cpanel.user':job.username,'cpanel.module':'StatsBar',
-    'cpanel.function':'get_stats',display:'bandwidthusage|diskusage'})
+    'cpanel.function':'get_stats',display:'bandwidthusage|diskusage|sqldatabases|emailaccounts'})
   const info=result?.data?.uapi?.result||result?.data?.uapi||result?.data?.result
   if(Number(result?.metadata?.result)!==1||Number(info?.status)!==1||!Array.isArray(info.data))return fail('Usage unavailable. View your cPanel statistics.',503)
-  const usage=info.data.filter(r=>['diskusage','bandwidthusage'].includes(r?.id||r?.name)).map(r=>({
+  const usage=info.data.filter(r=>['diskusage','bandwidthusage','sqldatabases','emailaccounts'].includes(r?.id||r?.name)).map(r=>({
     name:r.id||r.name,value:String(r.item??r.count??'Unavailable').slice(0,70),limit:String(r.max??'').slice(0,40)}))
   return reply({usage})
 }
@@ -43,8 +43,10 @@ async function publicDesk(op,request,env,q,now,data){
   if(!await intakeLimit(request,q,now,op,10))return fail('Try later.',429)
   if(op==='partner-click'){
     if(!/^VH-[A-F0-9]{12}$/.test(data.partner))return fail('Invalid link.')
-    await q(`INSERT INTO partner_clicks SELECT id,1 FROM partners WHERE id=?
-      ON CONFLICT(partner) DO UPDATE SET clicks=clicks+1`,data.partner).run()
+    await env.DB.batch([q(`INSERT INTO partner_clicks SELECT id,1 FROM partners WHERE id=?
+      ON CONFLICT(partner) DO UPDATE SET clicks=clicks+1`,data.partner),
+      q(`INSERT INTO campaign_clicks SELECT id,?,?,1 FROM partners WHERE id=?
+        ON CONFLICT(partner,channel,campaign) DO UPDATE SET clicks=clicks+1`,channel,campaignName(data.campaign),data.partner)])
     return reply({ok:true})
   }
   if(!['start','hosting','domain','wordpress','email','ssl','billing','migration','security'].includes(data.article)||typeof data.helpful!=='boolean')return fail('Check article.')

@@ -66,7 +66,11 @@ if (pricingRoot) {
       .slice(1)
       .forEach((th, i) => (th.textContent = group.names[i]))
     const cost = annual() ? 'Annual bill' : 'Monthly bill'
-    const rows = [[cost, ...group.names.map((_, i) => currency(total(i)))], ...group.rows]
+    const key=$('[data-category][aria-pressed=true]')?.dataset.key||'design'
+    const prices=data.cart.plans[key]
+    const rows = [[cost, ...group.names.map((_, i) => currency(total(i)))],
+      ['Annual saving',...group.names.map((_,i)=>currency(group.monthly[i]*12-group.annual[i]))],
+      ['Annual renewal',...group.names.map((_,i)=>prices?.disabled?.[i]?'Unavailable':currency(prices?.renewal?.[i]??group.annual[i]))],...group.rows]
     const diff = $('.diffOnly').getAttribute('aria-pressed') === 'true'
     $('tbody', table).replaceChildren(
       ...rows

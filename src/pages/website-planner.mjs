@@ -122,6 +122,6 @@ export function websiteplanner() {
   </div></section>` + common('Planning your website',[
     ['What does the estimate include?', 'The total includes the selected design plan and any Veehoster hosting you add. Domain fees, custom integrations, taxes and additional services need a separate estimate.'],
     ['Can I use my current domain and hosting?', 'Yes. Choose “I own a domain” and “Arrange my own” under hosting. For a redesign, check the current server requirements and plan any redirects before launch.'],
-    ['How do I keep a copy?', 'Download the text brief or use Print or save PDF on the summary screen. The planner keeps selections only while this page is open.'],
+    ['How do I keep a copy?', 'Download the text brief or use Print or save PDF on the summary screen. Sign in and choose Save draft to resume on another device for seven days.'],
   ])
 }

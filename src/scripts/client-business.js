@@ -26,11 +26,11 @@
     const backups=(account.backups||[]).filter(b=>b.lead===o.id)
     return `<div class="vhStatus">${s.kind==='hosting'?`<details><summary>Backup history and restore</summary>
       ${backups.map(b=>'<p>'+esc(b.stamp)+' · '+esc(b.label)+'</p>').join('')||'<p>No verified backup records. Request a backup below.</p>'}
-      <p>For a restore, select Restore request and specify a recorded date. Staff will confirm the scope before replacing files.</p></details>
+      <p>For a restore, open Review changes and select a recorded restore point. Staff will confirm the scope before replacing files.</p></details>
       <p>SSL · ${s.progress?.expires?('Recorded expiry '+day(s.progress.expires)):'Check in Setup'} · DNS · ${esc(s.progress?.dns||'Awaiting check')}</p>`:''}<p>${Number.isFinite(days)?days<0?'Overdue by '+(-days)+' days'+(s.kind==='domain'?'. Ask support to verify expiry, redemption status and restoration fees before paying.':''):days+' days until renewal':'Renewal timing unconfirmed'}</p>
       <p>Use the setup guide to check DNS and SSL. ${s.kind==='hosting'?'Manage email and backups in cPanel.':'Request DNS or nameserver changes below.'}</p>
       <div class="actions"><a class="link" href="../help/#guide-${s.kind}">Troubleshooting</a><a class="link" href="../status/">Service updates</a></div>
-      ${managed?`<button type="button" class="link" data-usage>Check disk and bandwidth usage</button><p role="status" data-stats></p>
+      ${managed?`<button type="button" class="link" data-usage>Check storage, bandwidth, databases and email</button><p role="status" data-stats></p>
       ${account.business.sso?`<details><summary>Sign in to cPanel</summary><form data-service="panel"><label>Confirm your Veehoster password<input type="password" name="password" autocomplete="current-password" required></label>
       <button class="btn outline">Continue to cPanel</button></form></details>`:''}`:''}</div>`
   }
@@ -38,7 +38,14 @@
     const stats=dialog.querySelector('[data-usage]'),pdf=dialog.querySelector('[data-pdf]')
     if(stats)stats.onclick=()=>run(async()=>{
       const {usage}=await api('client-service',{id:o.id,action:'usage'})
-      dialog.querySelector('[data-stats]').textContent=usage.map(r=>r.name+' · '+r.value+(r.limit?' / '+r.limit:'')).join(' · ')||'Usage unavailable.'
+      const labels={diskusage:'Storage',bandwidthusage:'Bandwidth',sqldatabases:'Databases',emailaccounts:'Email accounts'}
+      dialog.querySelector('[data-stats]').textContent=Object.entries(labels).map(([key,label])=>{
+        const r=usage.find(x=>x.name===key)
+        if(!r)return label+' · Not reported'
+        const units=x=>String(x).replace(/[0-9.,\s]/g,'').toLowerCase()
+        const high=units(r.value)===units(r.limit)&&parseFloat(r.limit)>0&&parseFloat(r.value)>=.8*parseFloat(r.limit)
+        return label+' · '+r.value+(r.limit?' / '+r.limit:'')+(high?' · At least 80% used. Review upgrades.':'')
+      }).join(' · ')
     })
     if(pdf)pdf.onclick=()=>run(()=>downloadInvoice(o))
     for(const f of dialog.querySelectorAll('[data-service]'))f.onsubmit=e=>{
@@ -138,4 +145,65 @@
       ...o.services.map(s=>(s.hostname||s.label)+' · '+s.state+' · '+(s.renewal?'Renewal '+day(s.renewal):'Date pending')),
       ...(businessDoc(o)?.entries||[]).map(r=>r.kind+' · '+cash(r.amount)+' · '+day(r.recorded)),''])
     download('Veehoster-statement.txt','text/plain;charset=utf-8',['Veehoster · '+account.channel+' · '+day(Date.now()),...records].join('\n'))
+  }
+
+  function serviceCentre(dialog,o,s){
+    const box=dialog.querySelector('[data-changes]')
+    if(!box)return
+    const send=body=>api('client-change',{id:o.id,kind:s.kind,...body})
+    const pick=(key,title,options)=>`<label>${title}<select name="${key}">${options.map(x=>typeof x==='string'?'<option>'+esc(x)+'</option>':
+      '<option value="'+esc(x.sku)+'">'+esc(x.label)+' · '+cash(x.price*100)+'</option>').join('')}</select></label>`
+    const input=(name,title,more='')=>`<label>${title}<input required name="${name}" maxlength="180" ${more}></label>`
+    box.ontoggle=async()=>{
+      if(!box.open||box.dataset.ready)return
+      const target=box.querySelector('div')
+      target.textContent='Checking service records…'
+      try{
+        const {history,active,choices}=await send({})
+        box.dataset.ready='yes'
+        const points=(account.backups||[]).filter(b=>b.lead===o.id)
+        const types=s.kind==='domain'?['Nameservers','DNS']:['Plan','Storage','Sites','DNS',...points.length?['Restore']:[]]
+        target.innerHTML=history.map(h=>`<p>${esc(h.action)} · ${esc(h.phase)} · ${day(h.updated)}<br>${esc(h.details)} · ${esc(h.id)}</p>`).join('')
+        if(!active){target.insertAdjacentHTML('beforeend','<p>Changes require an active service. Check setup or billing first.</p>');return}
+        target.insertAdjacentHTML('beforeend',`<p>Review the scope first. Staff confirm compatibility, charges and timing before changes. No automatic payment.</p>
+          <form data-change><div class="fields">${pick('type','Change',types)}<div data-fields></div></div>
+          <button class="link">Review request</button><div data-decision></div><p role="status"></p></form>`)
+        const form=target.querySelector('form'),fields=form.querySelector('[data-fields]'),reply=form.querySelector('[data-decision]'),status=form.querySelector('[role=status]')
+        let review
+        const reset=()=>{review=null;reply.replaceChildren();status.textContent=''}
+        const render=()=>{
+          reset()
+          const k=form.elements.type.value
+          fields.innerHTML=k==='Plan'?pick('sku','New package and billing period',choices)+'<small>Upgrades use a 30 or 365 day list-price estimate. Other changes start at renewal.</small>':
+            k==='DNS'?pick('record','Record',['A','CNAME','TXT'])+input('name','Relative host (e.g. www or @)')+input('value','Replacement value')+pick('ttl','TTL in seconds',['300','1800','3600','86400']):
+            k==='Nameservers'?input('ns1','Primary nameserver')+input('ns2','Secondary nameserver'):
+            k==='Restore'?pick('stamp','Restore point',points.map(r=>r.stamp))+pick('scope','Overwrite',['Files','Database','Files and database']):
+            input('units',k==='Storage'?'Additional GB':'Additional websites','type="number" min="1" max="100"')
+        }
+        form.elements.type.onchange=render
+        fields.oninput=reset
+        fields.onchange=reset
+        render()
+        form.onsubmit=async e=>{
+          e.preventDefault()
+          const b=form.querySelector('button')
+          b.disabled=true
+          try{
+            const data=Object.fromEntries(new FormData(form))
+            if(data.units)data.units=Number(data.units)
+            if(data.ttl)data.ttl=Number(data.ttl)
+            const version=JSON.stringify(data)
+            const result=await send({...data,action:review?'submit':'estimate',review,consent:!!data.consent})
+            if(result.id)return refresh('',o.id,s.kind,'Request '+result.id+' recorded. Follow progress in Tickets.')
+            if(JSON.stringify(Object.fromEntries(new FormData(form)),(k,v)=>['units','ttl'].includes(k)?Number(v):v)!==version)return
+            review=result.review
+            reply.innerHTML=`<p>${esc(result.details)}</p>${input('confirm','Repeat order ID '+o.id)}
+              <label><input type="checkbox" required name="consent"> I approve this request for staff review.</label>`
+            b.textContent='Submit confirmed request'
+          }catch(err){status.textContent=err.message}
+          finally{b.disabled=false}
+        }
+        form.addEventListener('change',()=>{if(!review)form.querySelector('button').textContent='Review request'})
+      }catch(err){target.textContent=err.message}
+    }
   }

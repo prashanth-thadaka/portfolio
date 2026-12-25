@@ -97,7 +97,8 @@ test('verified checkout, concurrent submissions, immutable billing, recovery and
   assert.equal((await other('order-retry',{id:a.id,attempt:1})).attempt,2)
   await call('order-simulate',{id:a.id,attempt:2,outcome:'Paid'})
   await other('order-retry',{id:a.id,attempt:2},409)
-  assert.equal((await other('checkout-options',input)).resume,undefined)
+  await other('checkout-options',input,409)
+  await other('checkout',{...input,ticket:randomBytes(32).toString('hex')},409)
 })
 test('staff permissions require an enrolled factor, prevent reuse and respect role changes',async()=>{
   const {env,call,browser}=setup(), b=browser(), c=browser()
@@ -361,12 +362,12 @@ test('business publishing enforces margin, review order, private provider fields
 test('prepaid hosting, client receipt, partner attribution, refund hold and private audit references',async()=>{
   const {owner,partner,referrer,call,join}=await businessFixture()
   await join()
-  await call('partner-click',{partner:referrer})
+  await call('partner-click',{partner:referrer,campaign:'campus'})
   const cart={items:[{key:'shared',tier:0}],term:'annual',prepaid:2,code:''},result=cartEstimate(cartCatalog,cart,true)
   assert.equal(result.first,result.recurring*2)
   assert.equal(cartEstimate(cartCatalog,{...cart,term:'monthly'}),null)
   const {id}=await call('checkout',{email,name:profile.name,phone:profile.phone,billing:profile,cart,summary:result.summary,context:'',
-    channel:'preview',hostingDomain:'example.in',consent:true,ticket:randomBytes(32).toString('hex'),total:result.first*100,taxRate:0,referrer})
+    channel:'preview',hostingDomain:'example.in',consent:true,ticket:randomBytes(32).toString('hex'),total:result.first*100,taxRate:0,referrer,campaign:'campus'})
   await call('order-simulate',{id,attempt:1,outcome:'Paid'})
   const {business}=await call('client-dashboard')
   assert.equal(business.docs[0].number,1)
@@ -374,6 +375,14 @@ test('prepaid hosting, client receipt, partner attribution, refund hold and priv
   await call('client-service',{id,action:'panel'},409)
   const links=await partner('partner-links')
   assert.equal(links.clicks,1)
+  assert.equal(links.campaigns[0].campaign,'campus')
+  assert.equal(links.orders[0].campaign,'campus')
+  const question={action:'question',id,question:'When will this be reviewed?'}
+  await owner('partner-links',question,409)
+  await partner('partner-links',question)
+  await partner('partner-links',question,409)
+  await owner('crm-success',{action:'answer',id,confirm:id,answer:'Next review is Friday.'})
+  assert.equal((await partner('partner-links')).orders[0].answer,'Next review is Friday.')
   assert.equal(links.orders[0].state,'Pending')
   assert.equal((await owner('crm-finance')).invoices[0].total,result.first*100)
   const enter=(action,fields={},status=200)=>owner('crm-finance',{action,id,confirm:id,...fields},status)
@@ -764,4 +773,108 @@ test('v48 manual maintenance and SEO price revisions preserve independent renewa
     assert.equal(JSON.parse(entry.payload).renewal,item.renewal)
     assert.equal(JSON.parse(entry.payload).monthly,item.monthly)
   }
+})
+
+test('v49 tool drafts are per account, expire, exclude prices and reject stale edits',async()=>{
+  const {call,browser,join,mail,env}=setup()
+  await join()
+  const other=browser(),second='draft@example.test'
+  await other('client-draft',{tool:'domain'},401)
+  await other('account-code',{email:second,purpose:'join'})
+  await other('client-complete',{email:second,password,purpose:'join',code:mail.at(-1).code})
+  const save={action:'save',tool:'domain',revision:0,payload:{name:'example.in',price:12}}
+  const {revision}=await call('client-draft',save)
+  await call('client-draft',save,409)
+  await call('client-draft',{...save,revision,payload:{name:'bad name'}},400)
+  assert.deepEqual(await other('client-draft',{tool:'domain'}),{revision:0})
+  const again=browser()
+  await again('client-login',{email,password})
+  assert.deepEqual((await again('client-draft',{tool:'domain'})).payload,{name:'example.in'})
+  await again('client-draft',{tool:'domain',revision,action:'forget'})
+  const selection={items:[{key:'shared',tier:1}],term:'annual',code:'',privateSites:{domain:'one.in',others:['two.in'],choice:4}}
+  const saved=await call('client-cart',{action:'save',cart:selection})
+  assert.equal(saved.cart.additional,'two.in')
+  assert.equal((await again('client-cart')).cart.choice,4)
+  assert.equal((await other('client-cart')).cart,null)
+  selection.privateSites.others=['one.in']
+  await call('client-cart',{action:'save',cart:selection},400)
+  const planner={industry:'education',name:'School',pages:[true,false],custom:'',extras:[],goal:1,tier:1,billing:0,host:1,domain:1,stage:0,step:1,focus:''}
+  await call('client-draft',{...save,tool:'planner',payload:planner})
+  await call('client-draft',{...save,tool:'migration',payload:{fields:[1,1,0,1,0,0]}})
+  assert.equal((await again('client-dashboard')).drafts.length,2)
+  env.DB.prepare('UPDATE journey_drafts SET expires=0').bind().run()
+  assert.equal((await again('client-dashboard')).drafts.length,0)
+})
+test('v49 service changes bind scope, authorised owners, prices, backup points and decisions',async()=>{
+  const ctx=await businessFixture(),{owner,call,env,partner}=ctx
+  await ctx.join()
+  const id=await pilotOrder(ctx,{items:[{key:'shared',tier:1}],term:'annual',code:''})
+  const kind='hosting',request={id,kind,type:'Plan',sku:'shared:2:annual',action:'estimate'}
+  await call('client-change',request,409)
+  const future=new Date(Date.now()+75*86400000).toISOString().slice(0,10)
+  env.DB.prepare("INSERT INTO client_services(lead,kind,hostname,renewal) VALUES(?,'hosting','example.in',?)").bind(id,future).run()
+  const {review,details}=await call('client-change',request)
+  assert.match(details,/Based on/)
+  const data={...request,action:'submit',review,confirm:id,consent:true}
+  await call('client-change',{...data,sku:'shared:0:annual'},409)
+  const change=(await call('client-change',data)).id
+  await call('client-change',data,409)
+  await partner('crm-success',{},403)
+  const report=await owner('crm-success')
+  assert.equal(report.changes[0].request,change)
+  assert.ok(report.customers[0].incomplete)
+  assert.ok(report.integrations.length>=10)
+  assert.ok(!JSON.stringify(report).includes(password))
+  const progress=(phase,revision,status=200)=>owner('crm-success',{action:'change',id:change,confirm:change,answer:'Reviewed with customer',phase,revision},status)
+  await progress('Completed',1,409)
+  await progress('Approved',1)
+  await progress('Approved',1,409)
+  await progress('In progress',2)
+  await progress('Completed',3)
+  assert.equal((await call('client-change',{id,kind})).history[0].phase,'Completed')
+  assert.equal((await call('client-ticket',{request:change})).posts.length,2)
+  assert.equal((await owner('crm-ticket',{request:change})).posts.length,3)
+  assert.match((await call('client-change',{id,kind})).history[0].response,/Completed/)
+  assert.equal((await owner('crm-success')).events.length,3)
+  const downgrade={...request,sku:'shared:0:annual'}
+  const defer=await call('client-change',downgrade)
+  assert.ok(defer.details.includes(future))
+  const {id:later}=await call('client-change',{...data,sku:downgrade.sku,review:defer.review})
+  const laterStep={action:'change',id:later,confirm:later,answer:'Scheduled for renewal',phase:'Approved',revision:1}
+  await owner('crm-success',laterStep)
+  await owner('crm-success',{...laterStep,revision:2,phase:'In progress'},409)
+  const dns={...request,type:'DNS',ttl:300,record:'A',name:'www',value:'192.0.2.42'}
+  await call('client-change',{...dns,value:'256.0.0.1'},400)
+  await call('client-change',dns)
+  const restore={...request,type:'Restore',scope:'Database',stamp:'2025-12-15'}
+  await call('client-change',restore,400)
+  await owner('crm-launch',{action:'backup',id,confirm:id,stamp:restore.stamp,label:'Verified snapshot'})
+  await call('client-change',restore)
+})
+test('v49 payment is preserved during supplier shortfall and resumes through guarded recheck',async()=>{
+  const ctx=await businessFixture(),{owner,env}=ctx
+  await ctx.join()
+  env.SERVICE_AUTOMATION='preview'
+  const quote={action:'save',sku:'shared:0',supplier:'Primary',mapping:'Simulated hosting',method:'WHM',monthly:90,annual:500,
+    renewal:500,available:true,balance:100,warning:300,revision:0,confirm:'Primary'}
+  await owner('crm-suppliers',quote)
+  const item={name:'Launch',monthly:199,annual:1990,renewal:1990,cost:500,renewalCost:500,monthlyCost:90,margin:10,enabled:true,supplier:'Primary',quote:1}
+  const publish=async start=>{
+    for(const [i,stage] of ['Draft','Reviewed','Published'].entries())await owner('crm-business',{action:'book',stage,version:start+i,sku:'shared:0',item,confirm:'shared:0'})
+  }
+  await publish(0)
+  const id=await pilotOrder(ctx,{items:[{key:'shared',tier:0}],term:'annual',code:''})
+  await app.scheduled({},env)
+  const inspect=()=>env.DB.prepare('SELECT o.payment,j.state,j.submitted FROM shop_orders o JOIN service_jobs j ON o.id=j.id WHERE o.id=?').bind(id).first()
+  assert.equal(inspect().payment,'Paid')
+  assert.equal(inspect().state,'Review')
+  assert.equal(inspect().submitted,null)
+  await owner('crm-suppliers',{...quote,balance:5000,revision:1})
+  item.quote=2
+  await publish(3)
+  const retry={action:'retry',kind:'hosting',id,confirm:id}
+  await owner('crm-launch',retry)
+  await app.scheduled({},env)
+  assert.equal(inspect().state,'Completed')
+  await owner('crm-launch',retry,409)
 })

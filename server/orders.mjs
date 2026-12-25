@@ -43,6 +43,7 @@ async function startOrder(request,env,q,now,data,ticketHash) {
   }
   if((channel==='live'||data.edition!==undefined)&&data.edition!==policyEdition)return fail('Please reopen checkout to review the latest service terms.',409)
   const estimate=await payableCart(cart,env,channel)
+  if(estimate&&account&&await overlap(q,channel,addr,cart,host))return fail('This site already has a paid order. Review your service before purchasing again.',409)
   if (!estimate || data.summary!==estimate.summary)
     return fail('Review your selection, prices and domain availability before paying.',409)
   if(required&&estimate.lines.some(l=>l.service==='host')&&!host)return fail('Add a domain or enter your existing domain first.')
@@ -70,6 +71,7 @@ async function startOrder(request,env,q,now,data,ticketHash) {
     const {domain,channel,price,renewal,years}=cart.registration
     snapshot.registration={domain,channel,price,renewal,years}
   }
+  if(host&&hostItem(cart))snapshot.hostingDomain=host
   if(cart.sites?.length)snapshot.sites=cart.sites
   if(cart.migrate)snapshot.migrate=true
   if(cart.prepaid)snapshot.prepaid=cart.prepaid
@@ -95,6 +97,7 @@ async function startOrder(request,env,q,now,data,ticketHash) {
       SELECT ?,id,?,?,? FROM partners WHERE id=? AND lower(email)<>? AND NOT EXISTS
       (SELECT 1 FROM shop_orders o JOIN inquiries i ON i.id=o.id WHERE i.email=? AND o.channel=? AND o.payment='Paid')`,
       id,await digest(channel+':'+addr),rewards,now,data.referrer,addr,addr,channel))
+    statements.push(q('INSERT INTO campaign_sales SELECT lead,? FROM referred_orders WHERE lead=?',campaignName(data.campaign),id))
   }
   if(account){
     statements.push(q(`INSERT INTO order_billing(lead,account,billing,prices,created,selection)
@@ -250,6 +253,7 @@ async function checkoutOptions(request,env,q,now,data){
   const estimate=cartEstimate(baseBook(env),data.cart,channel==='preview')
   const host=cartHost(data.cart,data.hostingDomain)
   if(!estimate||estimate.lines.some(l=>l.price===null)||host===null||!validSiteList(baseBook(env),data.cart,host))return fail('Review your cart first.')
+  if(account&&await overlap(q,channel,account.email,data.cart,host))return fail('Already purchased for this site. Open your account to manage or renew it.',409)
   result.prices=breakdown(estimate,taxRate(env,channel),data.cart)
   if(account){
     const row=await q(`SELECT lead FROM order_billing b JOIN shop_orders o ON o.id=b.lead

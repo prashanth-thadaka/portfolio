@@ -81,6 +81,9 @@ compare.innerHTML=`<summary>Compare hosting and find a plan</summary>
     `<button class="link" type="button" data-fit="${key}">${name}</button>`).join('')}</div>
   <label>How many sites or client accounts?<input type="number" min="1" max="1000" value="1"></label>
   <label>Workload<select id="trafficFit"><option>Typical website</option><option>Growing traffic</option><option>Busy store or peak traffic</option></select></label>
+  <label>Annual budget in INR (optional)<input id="fitBudget" type="number" min="0"></label>
+  <label>Storage needed in GB<input id="fitSpace" type="number" min="0" value="0"></label>
+  <label>Mailboxes needed<input id="fitMail" type="number" min="0" value="0"></label>
   <div role="status"></div>`
 $('#cartAdd').before(compare)
 const fitCount=$('input',compare)
@@ -94,21 +97,29 @@ function compareHosting(){
   const n=Number(fitCount.value)
   if(!Number.isInteger(n)||n<1||n>1000){target.textContent='Enter a whole number between 1 and 1,000.';return}
   const load=$('#trafficFit').selectedIndex
-  const index=plan.features.findIndex((f,i)=>i>=load&&!plan.disabled?.[i]&&parseInt(f[0],10)>=n)
+  const [budget,space,mail]=['fitBudget','fitSpace','fitMail'].map(k=>Number($('#'+k).value))
+  if([budget,space,mail].some(x=>!Number.isFinite(x)||x<0)||!Number.isInteger(mail)){target.textContent='Check your budget and resource requirements.';return}
+  const meets=f=>parseInt(f[0],10)>=n&&(!space||parseFloat(f[1])>=space)&&(!mail||parseInt(f[2],10)>=mail)
+  const viable=plan.features.map((_,i)=>i).filter(i=>i>=load&&!plan.disabled?.[i]&&meets(plan.features[i]))
+  const index=viable.filter(i=>!budget||plan.annual[i]<=budget).sort((a,b)=>plan.annual[a]-plan.annual[b])[0]??-1
   target.replaceChildren()
-  if(index<0)target.textContent='Ask us to size a custom package for this workload.'
+  if(index<0&&viable.length)target.textContent='No matching package fits this budget. Review your requirements before ordering.'
+  else if(index<0)target.textContent='Ask us to size a custom package for this workload.'
   else if(load)target.textContent='Use this as a starting point. Verify CPU, memory and peak traffic with support before ordering.'
+  if(index>=0)target.append(' Best annual fit for '+n+' '+(key==='reseller'?'accounts':'sites')+', '+$('#trafficFit').selectedOptions[0].textContent.toLowerCase()+
+    (space?', at least '+space+' GB':'')+(mail?', '+mail+' mailboxes':'')+(budget?' within '+formatINR(budget):'')+'.')
   for(const [tier,name] of plan.names.entries()){
     if(plan.disabled?.[tier])continue
     const item=document.createElement('div'),b=document.createElement('button')
     item.className='vhChoice'
     const details=plan.features[tier]
     item.textContent=(tier===index?'Recommended for this capacity · ':'')+name+' · '+details.join(' · ')+
-      ' · '+formatINR(plan.monthly[tier])+'/month or '+formatINR(plan.annual[tier])+'/year'
+      ' · '+formatINR(plan.monthly[tier])+'/month or '+formatINR(plan.annual[tier])+'/year · Annual saving '+formatINR(plan.monthly[tier]*12-plan.annual[tier])+
+      ' · Renewal '+formatINR(plan.renewal?.[tier]??plan.annual[tier])+'/year'
     b.className='link'
     b.type='button'
-    b.disabled=parseInt(details[0],10)<n||host?.key===key&&host.tier===tier
-    b.textContent=parseInt(details[0],10)<n?'Below required capacity':b.disabled?'Selected':
+    b.disabled=!meets(details)||tier<load||host?.key===key&&host.tier===tier
+    b.textContent=!meets(details)||tier<load?'Below required capacity':b.disabled?'Selected':
       (host?'Switch to ':'Choose ')+name+' · '+formatINR(plan[cart.term][tier])+' '+cart.term
     b.onclick=()=>{
       cart.planner=''
@@ -121,7 +132,7 @@ function compareHosting(){
   }
 }
 compare.ontoggle=()=>{if(compare.open){journey('Plans');compareHosting()}}
-fitCount.oninput=compareHosting
+for(const i of all('input',compare))i.oninput=compareHosting
 $('#trafficFit').onchange=compareHosting
 click('[data-fit]',b=>{fitKey=b.dataset.fit;compareHosting()})
 const extras=document.createElement('details')

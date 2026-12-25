@@ -158,6 +158,11 @@ async function processMessages(env,now,previewOnly=false) {
         result={state:'Unknown',detail:'No confirmation. Check the provider before rescheduling.'}
       }
     }
+    // Retry only explicit rate rejection, once, with the original delivery idempotency key.
+    if(row.channel==='Email'&&result.detail==='Provider HTTP 429'&&!row.retries&&contactHours(now+300000)){
+      await q("UPDATE crm_messages SET retries=1,state='Scheduled',detail='Rate limited. One retry pending.',updated=?,scheduled=? WHERE id=? AND state='Sending'",now,now+300000,row.id).run()
+      continue
+    }
     await q("UPDATE crm_messages SET state=?,detail=?,provider_id=?,updated=? WHERE id=? AND state='Sending'",
       result.state,result.detail,result.providerId||null,now,row.id).run()
   }

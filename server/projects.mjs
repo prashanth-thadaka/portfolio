@@ -127,7 +127,14 @@ async function savedBasket(request,env,q,now,data,user){
   if(data.action==='save'){
     const value=data.cart
     if(!cartEstimate(baseBook(env),value,false)||value.registration||value.code)return fail('Save a package without a registration or discount.')
-    const selection=JSON.stringify({items:value.items.map(({key,tier})=>({key,tier})),prepaid:value.prepaid||1,term:value.term,code:''})
+    const extras={}
+    if(value.privateSites){
+      const {domain,choice,others}=value.privateSites
+      if(!domain||typeof domain!=='string'||cartHost({},domain)!==domain||![0,4].includes(choice)||!Array.isArray(others)||
+        !validSiteList(baseBook(env),{items:value.items,sites:others,migrate:choice===4},domain)||others.join(', ').length>900)return fail('Review the existing sites.')
+      Object.assign(extras,{domain,choice,additional:others.join(', ')})
+    }
+    const selection=JSON.stringify({...extras,items:value.items.map(({key,tier})=>({key,tier})),prepaid:value.prepaid||1,term:value.term,code:''})
     await q('INSERT OR REPLACE INTO recovery_carts VALUES(?,?,?,?,?)',user.id,selection,now+7*oneDay,data.reminder===true?now+oneDay:0,now).run()
   }
   const row=await q('SELECT * FROM recovery_carts WHERE account=? AND expires>?',user.id,now).first()

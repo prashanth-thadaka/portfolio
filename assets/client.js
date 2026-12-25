@@ -1016,11 +1016,11 @@ function billingInputs(container,profile={},includeContact=true){
     const backups=(account.backups||[]).filter(b=>b.lead===o.id)
     return `<div class="vhStatus">${s.kind==='hosting'?`<details><summary>Backup history and restore</summary>
       ${backups.map(b=>'<p>'+esc(b.stamp)+' · '+esc(b.label)+'</p>').join('')||'<p>No verified backup records. Request a backup below.</p>'}
-      <p>For a restore, select Restore request and specify a recorded date. Staff will confirm the scope before replacing files.</p></details>
+      <p>For a restore, open Review changes and select a recorded restore point. Staff will confirm the scope before replacing files.</p></details>
       <p>SSL · ${s.progress?.expires?('Recorded expiry '+day(s.progress.expires)):'Check in Setup'} · DNS · ${esc(s.progress?.dns||'Awaiting check')}</p>`:''}<p>${Number.isFinite(days)?days<0?'Overdue by '+(-days)+' days'+(s.kind==='domain'?'. Ask support to verify expiry, redemption status and restoration fees before paying.':''):days+' days until renewal':'Renewal timing unconfirmed'}</p>
       <p>Use the setup guide to check DNS and SSL. ${s.kind==='hosting'?'Manage email and backups in cPanel.':'Request DNS or nameserver changes below.'}</p>
       <div class="actions"><a class="link" href="../help/#guide-${s.kind}">Troubleshooting</a><a class="link" href="../status/">Service updates</a></div>
-      ${managed?`<button type="button" class="link" data-usage>Check disk and bandwidth usage</button><p role="status" data-stats></p>
+      ${managed?`<button type="button" class="link" data-usage>Check storage, bandwidth, databases and email</button><p role="status" data-stats></p>
       ${account.business.sso?`<details><summary>Sign in to cPanel</summary><form data-service="panel"><label>Confirm your Veehoster password<input type="password" name="password" autocomplete="current-password" required></label>
       <button class="btn outline">Continue to cPanel</button></form></details>`:''}`:''}</div>`
   }
@@ -1028,7 +1028,14 @@ function billingInputs(container,profile={},includeContact=true){
     const stats=dialog.querySelector('[data-usage]'),pdf=dialog.querySelector('[data-pdf]')
     if(stats)stats.onclick=()=>run(async()=>{
       const {usage}=await api('client-service',{id:o.id,action:'usage'})
-      dialog.querySelector('[data-stats]').textContent=usage.map(r=>r.name+' · '+r.value+(r.limit?' / '+r.limit:'')).join(' · ')||'Usage unavailable.'
+      const labels={diskusage:'Storage',bandwidthusage:'Bandwidth',sqldatabases:'Databases',emailaccounts:'Email accounts'}
+      dialog.querySelector('[data-stats]').textContent=Object.entries(labels).map(([key,label])=>{
+        const r=usage.find(x=>x.name===key)
+        if(!r)return label+' · Not reported'
+        const units=x=>String(x).replace(/[0-9.,\s]/g,'').toLowerCase()
+        const high=units(r.value)===units(r.limit)&&parseFloat(r.limit)>0&&parseFloat(r.value)>=.8*parseFloat(r.limit)
+        return label+' · '+r.value+(r.limit?' / '+r.limit:'')+(high?' · At least 80% used. Review upgrades.':'')
+      }).join(' · ')
     })
     if(pdf)pdf.onclick=()=>run(()=>downloadInvoice(o))
     for(const f of dialog.querySelectorAll('[data-service]'))f.onsubmit=e=>{
@@ -1128,6 +1135,67 @@ function billingInputs(container,profile={},includeContact=true){
       ...o.services.map(s=>(s.hostname||s.label)+' · '+s.state+' · '+(s.renewal?'Renewal '+day(s.renewal):'Date pending')),
       ...(businessDoc(o)?.entries||[]).map(r=>r.kind+' · '+cash(r.amount)+' · '+day(r.recorded)),''])
     download('Veehoster-statement.txt','text/plain;charset=utf-8',['Veehoster · '+account.channel+' · '+day(Date.now()),...records].join('\n'))
+  }
+
+  function serviceCentre(dialog,o,s){
+    const box=dialog.querySelector('[data-changes]')
+    if(!box)return
+    const send=body=>api('client-change',{id:o.id,kind:s.kind,...body})
+    const pick=(key,title,options)=>`<label>${title}<select name="${key}">${options.map(x=>typeof x==='string'?'<option>'+esc(x)+'</option>':
+      '<option value="'+esc(x.sku)+'">'+esc(x.label)+' · '+cash(x.price*100)+'</option>').join('')}</select></label>`
+    const input=(name,title,more='')=>`<label>${title}<input required name="${name}" maxlength="180" ${more}></label>`
+    box.ontoggle=async()=>{
+      if(!box.open||box.dataset.ready)return
+      const target=box.querySelector('div')
+      target.textContent='Checking service records…'
+      try{
+        const {history,active,choices}=await send({})
+        box.dataset.ready='yes'
+        const points=(account.backups||[]).filter(b=>b.lead===o.id)
+        const types=s.kind==='domain'?['Nameservers','DNS']:['Plan','Storage','Sites','DNS',...points.length?['Restore']:[]]
+        target.innerHTML=history.map(h=>`<p>${esc(h.action)} · ${esc(h.phase)} · ${day(h.updated)}<br>${esc(h.details)} · ${esc(h.id)}</p>`).join('')
+        if(!active){target.insertAdjacentHTML('beforeend','<p>Changes require an active service. Check setup or billing first.</p>');return}
+        target.insertAdjacentHTML('beforeend',`<p>Review the scope first. Staff confirm compatibility, charges and timing before changes. No automatic payment.</p>
+          <form data-change><div class="fields">${pick('type','Change',types)}<div data-fields></div></div>
+          <button class="link">Review request</button><div data-decision></div><p role="status"></p></form>`)
+        const form=target.querySelector('form'),fields=form.querySelector('[data-fields]'),reply=form.querySelector('[data-decision]'),status=form.querySelector('[role=status]')
+        let review
+        const reset=()=>{review=null;reply.replaceChildren();status.textContent=''}
+        const render=()=>{
+          reset()
+          const k=form.elements.type.value
+          fields.innerHTML=k==='Plan'?pick('sku','New package and billing period',choices)+'<small>Upgrades use a 30 or 365 day list-price estimate. Other changes start at renewal.</small>':
+            k==='DNS'?pick('record','Record',['A','CNAME','TXT'])+input('name','Relative host (e.g. www or @)')+input('value','Replacement value')+pick('ttl','TTL in seconds',['300','1800','3600','86400']):
+            k==='Nameservers'?input('ns1','Primary nameserver')+input('ns2','Secondary nameserver'):
+            k==='Restore'?pick('stamp','Restore point',points.map(r=>r.stamp))+pick('scope','Overwrite',['Files','Database','Files and database']):
+            input('units',k==='Storage'?'Additional GB':'Additional websites','type="number" min="1" max="100"')
+        }
+        form.elements.type.onchange=render
+        fields.oninput=reset
+        fields.onchange=reset
+        render()
+        form.onsubmit=async e=>{
+          e.preventDefault()
+          const b=form.querySelector('button')
+          b.disabled=true
+          try{
+            const data=Object.fromEntries(new FormData(form))
+            if(data.units)data.units=Number(data.units)
+            if(data.ttl)data.ttl=Number(data.ttl)
+            const version=JSON.stringify(data)
+            const result=await send({...data,action:review?'submit':'estimate',review,consent:!!data.consent})
+            if(result.id)return refresh('',o.id,s.kind,'Request '+result.id+' recorded. Follow progress in Tickets.')
+            if(JSON.stringify(Object.fromEntries(new FormData(form)),(k,v)=>['units','ttl'].includes(k)?Number(v):v)!==version)return
+            review=result.review
+            reply.innerHTML=`<p>${esc(result.details)}</p>${input('confirm','Repeat order ID '+o.id)}
+              <label><input type="checkbox" required name="consent"> I approve this request for staff review.</label>`
+            b.textContent='Submit confirmed request'
+          }catch(err){status.textContent=err.message}
+          finally{b.disabled=false}
+        }
+        form.addEventListener('change',()=>{if(!review)form.querySelector('button').textContent='Review request'})
+      }catch(err){target.textContent=err.message}
+    }
   }
 
   let ticketKey=''
@@ -1403,6 +1471,13 @@ function billingInputs(container,profile={},includeContact=true){
         This records your review. It makes no changes to your website or DNS.</p>
         <div class="actions">${siteLink}${done?save(task,'false','Reopen checklist'):state.ready?save(task,'true',state.hosting?'Confirm website is live':'Finish setup','primary'):'<small>Complete the earlier steps first.</small>'}</div>`
     }
+    const evidence=`<details><summary>Launch verification</summary>${state.steps.map(([id,label,done])=>{
+      const manual=id==='dns'&&p.dnsManual||id==='ssl'&&p.sslManual
+      const proof=['dns','ssl'].includes(id)
+      const status=!done?'Pending':manual?'Confirmed manually':proof?sample?'Simulated':state.fresh?'Checked in the last day':'Recheck before publishing':
+        ['site','email','launch'].includes(id)?'Customer confirmed':'Recorded'
+      return '<p>'+esc(label)+' · '+status+'</p>'
+    }).join('')}<p>Before publishing, test the public address, mobile layout, forms and email. Completing setup records your review only.</p></details>`
     const selected=expandedTask||state.next||'launch'
     const steps=state.steps.map(([id,label,done],i)=>`<details class="vhStep" data-task="${id}" ${selected===id?'open':''}>
       <summary><span class="vhNumber ${done?'isDone':''}">${done?ico('Check'):i+1}</span>${esc(label)}
@@ -1411,7 +1486,7 @@ function billingInputs(container,profile={},includeContact=true){
     const requests=o.requests.filter(r=>r.kind===s.kind)
     return `<div class="salesColumns vhSetup"><div class="salesBox">
       <div class="vhHead"><small>${state.hosting?'Hosting':'Domain'} · ${esc(o.id)}</small><h2>${wrap(title)}</h2>
-      ${setupMeter(item)}</div>${steps}</div>
+      ${setupMeter(item)}</div>${evidence}${steps}</div>
       <aside><section class="salesBox"><h2>My services</h2>${others}</section>
       <section class="salesBox"><h2>Service management</h2>${manage}
       ${state.hosting?`<div class="actions">${panel}${help('Change plan')}</div>`:''}
@@ -1548,6 +1623,10 @@ function billingInputs(container,profile={},includeContact=true){
       actions:button('refresh','Refresh','RefreshCw','btn outline')+links[0],
       exit:button('exit',demo?'Exit demo':limited?'Sign in':'Sign out',limited?'LogIn':'LogOut'),
       links:links[1],content:`<div id="salesNotice" role="status">${esc(message)}</div><div class="portalError" role="alert"></div>
+      ${account.drafts?.length&&tab==='Overview'?section('Saved drafts',account.drafts.map(d=>{
+        const path={planner:'website-planner',migration:'client-acquisition-hub',domain:'domains'}[d.tool]
+        return `<p><a class="link" href="../${path}/?resume=${d.tool}${d.tool==='migration'?'#migration':''}">Continue ${esc(d.tool)}</a> · saved until ${day(d.expires)}</p>`
+      }).join('')):''}
       ${account.saved&&tab==='Overview'?'<section class="salesBox"><h2>Continue your purchase</h2><p>Saved until '+day(account.saved.expires)+'. Prices and availability will be checked again.</p><a class="link" href="../pricing/?resume=1">Review saved cart</a> <button class="link" id="forgetBasket">Remove saved cart</button></section>':''}
       ${content()}<dialog id="salesDialog" aria-labelledby="dialogTitle"></dialog>`})
     if(tab==='Team'&&!limited)memberView($('#teamDesk'),api)
@@ -1600,6 +1679,8 @@ function billingInputs(container,profile={},includeContact=true){
     return `<div class="salesDetail"><div class="salesLine"><b>${j.kind==='registration'?'ResellerClub registration':hosting?(j.extension?'Hosting renewal':'WHM / cPanel setup'):'ResellerClub renewal'}</b>
       ${badge(j.state,j.state==='Completed'?4:j.state==='Review'?5:3)}</div>
       <p>${esc(j.host)} · ${esc(j.note)}</p>
+      ${j.state==='Review'?'<p>Keep your payment reference. Ask support to review this order before any further payment or registration.</p>':
+        ['Checking','Queued','Verifying'].includes(j.state)?'<p>We are checking activation. Refresh the order to see updates. No further payment is needed.</p>':''}
       ${j.challenge?`<p>Add this TXT record with your DNS provider. We check it automatically. Leave nameservers unchanged.</p>
         <p><b>Name</b> _veehoster.${esc(j.host)}<br><b>Value</b> ${esc(j.challenge)}</p>`:''}
       ${j.renewal?`<p>${hosting?'Next renewal':'New expiry'} · ${day(j.renewal)}</p>`:''}
@@ -1709,6 +1790,7 @@ function billingInputs(container,profile={},includeContact=true){
       <p>${s.renewal?'Renewal date · '+day(s.renewal):'Renewal date awaiting confirmation'}</p>
       <div class="actions">${button('order','View order','ShoppingBag')}${access}${!account.limited&&o.payment==='Paid'&&o.id.startsWith('O-')?setupButton(o.id+'-'+s.kind,'Setup guide'):''}</div>
       ${account.limited?'<p>Sign in to manage this service.</p>':o.payment!=='Paid'?'<p>Service controls become available after payment.</p>':`
+      ${!demo&&account.business?`<details data-changes><summary>${s.kind==='hosting'?'Plan, resources, DNS and recovery':'Nameservers and DNS'} · Review changes</summary><div></div></details>`:''}
       ${serviceHealth(o,s)}${setupView(extension)}${extension&&s.kind==='domain'?'':setupView(setup)}${billView(o,s)}
       <form id="remind"><div class="fields"><label>Reminder timing<select name="days">
       ${[0,1,7,14,30,60].map(n=>`<option value="${n}" ${n===s.notice?'selected':''}>${n?n+' day'+(n===1?'':'s')+' before':'Off'}</option>`).join('')}
@@ -1741,6 +1823,7 @@ function billingInputs(container,profile={},includeContact=true){
     if(!dialog.open)dialog.showModal()
     dialog.scrollTop=0
     bindService(dialog,o)
+    if(s&&!demo&&!account.limited)serviceCentre(dialog,o,s)
     const requestForm=dialog.querySelector('#serviceRequest')
     if(requestForm){
       const choice=requestForm.elements.action

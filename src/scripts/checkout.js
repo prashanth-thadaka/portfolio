@@ -235,7 +235,7 @@ checkoutForm.onsubmit=async event=>{
     }
     if(f.approveRegistration?.checked)order.registrationApproval={approved:true,proof}
     journey('Payment')
-    const response=await requestAPI('checkout',{...order,ticket,industry:cart.industry,referrer:readReferral(),name:f.buyer.value.trim(),email:f.email.value.trim(),
+    const response=await requestAPI('checkout',{...order,ticket,industry:cart.industry,referrer:readReferral(),campaign:readCampaign(),name:f.buyer.value.trim(),email:f.email.value.trim(),
       phone:f.phone.value.trim(),consent:f.consent.checked})
     draftFields.clear()
     rememberOrder({ticket,stamp,id:response.id})

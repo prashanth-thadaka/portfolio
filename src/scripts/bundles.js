@@ -67,8 +67,9 @@ packageGuide.ontoggle=()=>{
 }
 const recoveryTools=document.createElement('details')
 recoveryTools.className='vhCompare'
-recoveryTools.innerHTML=`<summary>Save to my client account</summary><p>Save plans for seven days across devices. Domains, discounts and personal details are excluded.</p>
+recoveryTools.innerHTML=`<summary>Save to my client account</summary><p>Save plans for seven days across devices. Registration, discounts and billing details are excluded.</p>
   <label><input type="checkbox"> Remind me once in my dashboard after 24 hours</label>
+  <label><input type="checkbox" data-include-sites> Include existing site names and my migration choice</label>
   <button type="button" class="link">Save plans</button><p role="status"></p>`
 $('#basketInfo').before(recoveryTools)
 $('button',recoveryTools).onclick=async()=>{
@@ -78,6 +79,10 @@ $('button',recoveryTools).onclick=async()=>{
     delete selected.registration
     delete selected.sites
     delete selected.migrate
+    if($('[data-include-sites]',recoveryTools).checked&&hasHosting()){
+      if(![0,4].includes(cart.choice)||!parseDomain(cart.domain).valid||!validateSites())throw Error('Check your existing site names and hosting capacity.')
+      selected.privateSites={domain:parseDomain(cart.domain).name,choice:cart.choice,others:extraSites()}
+    }
     if(!costOf(selected))throw Error('Choose a package before saving.')
     await requestAPI('client-cart',{action:'save',cart:selected,reminder:$('input',recoveryTools).checked})
     out.textContent='Saved. Resume from your client dashboard.'
@@ -90,7 +95,7 @@ if(planToken||new URLSearchParams(location.search).get('resume')==='1'){
     const box=document.createElement('div')
     box.className='vhCompare'
     const copy=document.createElement('p')
-    copy.textContent=summary
+    copy.textContent=summary+(saved.domain?' · '+saved.domain+(saved.additional?' · '+saved.additional:'')+(saved.choice===4?' · Migration requested':''):'')
     const b=document.createElement('button')
     b.className='link';b.textContent=planToken?'Use these shared packages instead':'Replace this cart with my saved plans'
     b.onclick=()=>{cart={...emptyCart(),...saved};saveCart();box.remove();showList()}

@@ -138,6 +138,10 @@
       actions:button('refresh','Refresh','RefreshCw','btn outline')+links[0],
       exit:button('exit',demo?'Exit demo':limited?'Sign in':'Sign out',limited?'LogIn':'LogOut'),
       links:links[1],content:`<div id="salesNotice" role="status">${esc(message)}</div><div class="portalError" role="alert"></div>
+      ${account.drafts?.length&&tab==='Overview'?section('Saved drafts',account.drafts.map(d=>{
+        const path={planner:'website-planner',migration:'client-acquisition-hub',domain:'domains'}[d.tool]
+        return `<p><a class="link" href="../${path}/?resume=${d.tool}${d.tool==='migration'?'#migration':''}">Continue ${esc(d.tool)}</a> · saved until ${day(d.expires)}</p>`
+      }).join('')):''}
       ${account.saved&&tab==='Overview'?'<section class="salesBox"><h2>Continue your purchase</h2><p>Saved until '+day(account.saved.expires)+'. Prices and availability will be checked again.</p><a class="link" href="../pricing/?resume=1">Review saved cart</a> <button class="link" id="forgetBasket">Remove saved cart</button></section>':''}
       ${content()}<dialog id="salesDialog" aria-labelledby="dialogTitle"></dialog>`})
     if(tab==='Team'&&!limited)memberView($('#teamDesk'),api)
@@ -190,6 +194,8 @@
     return `<div class="salesDetail"><div class="salesLine"><b>${j.kind==='registration'?'ResellerClub registration':hosting?(j.extension?'Hosting renewal':'WHM / cPanel setup'):'ResellerClub renewal'}</b>
       ${badge(j.state,j.state==='Completed'?4:j.state==='Review'?5:3)}</div>
       <p>${esc(j.host)} · ${esc(j.note)}</p>
+      ${j.state==='Review'?'<p>Keep your payment reference. Ask support to review this order before any further payment or registration.</p>':
+        ['Checking','Queued','Verifying'].includes(j.state)?'<p>We are checking activation. Refresh the order to see updates. No further payment is needed.</p>':''}
       ${j.challenge?`<p>Add this TXT record with your DNS provider. We check it automatically. Leave nameservers unchanged.</p>
         <p><b>Name</b> _veehoster.${esc(j.host)}<br><b>Value</b> ${esc(j.challenge)}</p>`:''}
       ${j.renewal?`<p>${hosting?'Next renewal':'New expiry'} · ${day(j.renewal)}</p>`:''}
@@ -299,6 +305,7 @@
       <p>${s.renewal?'Renewal date · '+day(s.renewal):'Renewal date awaiting confirmation'}</p>
       <div class="actions">${button('order','View order','ShoppingBag')}${access}${!account.limited&&o.payment==='Paid'&&o.id.startsWith('O-')?setupButton(o.id+'-'+s.kind,'Setup guide'):''}</div>
       ${account.limited?'<p>Sign in to manage this service.</p>':o.payment!=='Paid'?'<p>Service controls become available after payment.</p>':`
+      ${!demo&&account.business?`<details data-changes><summary>${s.kind==='hosting'?'Plan, resources, DNS and recovery':'Nameservers and DNS'} · Review changes</summary><div></div></details>`:''}
       ${serviceHealth(o,s)}${setupView(extension)}${extension&&s.kind==='domain'?'':setupView(setup)}${billView(o,s)}
       <form id="remind"><div class="fields"><label>Reminder timing<select name="days">
       ${[0,1,7,14,30,60].map(n=>`<option value="${n}" ${n===s.notice?'selected':''}>${n?n+' day'+(n===1?'':'s')+' before':'Off'}</option>`).join('')}
@@ -331,6 +338,7 @@
     if(!dialog.open)dialog.showModal()
     dialog.scrollTop=0
     bindService(dialog,o)
+    if(s&&!demo&&!account.limited)serviceCentre(dialog,o,s)
     const requestForm=dialog.querySelector('#serviceRequest')
     if(requestForm){
       const choice=requestForm.elements.action

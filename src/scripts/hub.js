@@ -133,6 +133,10 @@ if ($('#toolkit')) {
       if (fileRead===current) error.textContent = 'Could not read the page. Save it as HTML or try the guided review.'
     }
   }
+  draftTools('migration',moveForm,()=>({fields:all('select',moveForm).map(el=>el.selectedIndex)}),p=>{
+    all('select',moveForm).forEach((el,i)=>chooseValue(el,p.fields[i]))
+    moveForm.requestSubmit()
+  })
   moveForm.onchange = () => {
     $('#kitMoveResult').hidden = true
     if (choices.move) { delete choices.move; updatePlan() }

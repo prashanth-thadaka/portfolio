@@ -992,6 +992,41 @@ on('#compose select[name=service]','change',el=>{
   title.textContent=match?planTitle:'Discuss your project'
   $('#planDomain').hidden=!match||key!=='host'
 })
+function draftTools(tool,anchor,snapshot,apply){
+  if(!anchor)return
+  const box=document.createElement('details')
+  box.className='vhDraft'
+  box.innerHTML=`<summary>Save or resume on another device</summary>
+    <p>Sign in to save these choices privately for seven days. Saving replaces your previous ${tool} draft. Prices and availability are checked again.</p>
+    <div class="actions"><button class="link" type="button" data-draft="save">Save draft</button>
+    <button class="link" type="button" data-draft="read">Resume draft</button>
+    <button class="link" type="button" data-draft="forget">Delete saved draft</button></div><p role="status"></p>`
+  anchor.after(box)
+  let revision
+  const note=$('[role=status]',box)
+  const act=async action=>{
+    const buttons=all('button',box)
+    buttons.forEach(b=>b.disabled=true)
+    try{
+      if(revision===undefined&&action!=='read'){
+        const current=await requestAPI('client-draft',{tool})
+        revision=current.revision
+        if(current.payload){note.textContent='A draft exists. Resume it or repeat your action to confirm.';return}
+      }
+      const result=await requestAPI('client-draft',{tool,action,revision,payload:action==='save'?snapshot():undefined})
+      revision=result.revision
+      if(action==='read'&&result.payload)apply(result.payload)
+      note.textContent=action==='save'?'Saved for seven days.':action==='forget'?'Draft removed.':result.payload?'Draft restored. Review your choices.':'No current draft.'
+    }catch(e){note.textContent=e.message}
+    finally{buttons.forEach(b=>b.disabled=false)}
+  }
+  click('[data-draft]',b=>act(b.dataset.draft),box)
+  if(new URLSearchParams(location.search).get('resume')===tool){
+    box.open=true
+    act('read').then(()=>box.scrollIntoView({block:'center'}))
+  }
+}
+
 // A name is carried to hosting only at the visitor's request.
 const carryKey='vee.domain.intent'
 let carry
@@ -1198,6 +1233,11 @@ if(domain){
      if(results.getBoundingClientRect().bottom>innerHeight-24)results.scrollIntoView({block:'start'})
    }
  }
+ draftTools('domain',$('#domainSearch'),()=>({name:parseDomain(domain.value.trim(),own?'':choice).name}),p=>{
+   domain.value=p.name
+   domain.dispatchEvent(new Event('input',{bubbles:true}))
+   hint.textContent='Review the saved name and search again for availability.'
+ })
  $('#domainSearch').onsubmit=e=>{e.preventDefault();search(true)}
  click('#copyName',()=>copy($('#primaryName').textContent,status))
  click('#copyNames',()=>copy([...selected].join('\n'),status))
@@ -1397,6 +1437,7 @@ if(resource){
   }
 }
 const referralSlot='vee.partner.link'
+function readCampaign(){try{return sessionStorage.getItem(referralSlot+'.campaign')||''}catch{return ''}}
 function readReferral(){
   try{return sessionStorage.getItem(referralSlot)||''}catch{return ''}
 }
@@ -1404,7 +1445,9 @@ const refCode=new URLSearchParams(location.search).get('ref')
 if(/^VH-[0-9A-F]{12}$/.test(refCode||'')&&!readReferral()){
   try{
     sessionStorage.setItem(referralSlot,refCode)
-    requestAPI('partner-click',{partner:refCode}).catch(()=>{})
+    const campaign=new URLSearchParams(location.search).get('campaign')||''
+    sessionStorage.setItem(referralSlot+'.campaign',/^[a-z0-9][a-z0-9_-]{0,29}$/.test(campaign)?campaign:'direct')
+    requestAPI('partner-click',{partner:refCode,campaign:readCampaign()}).catch(()=>{})
   }catch{}
 }
 if(readReferral()){
@@ -1416,9 +1459,11 @@ if(readReferral()){
   remove.textContent='Remove attribution'
   remove.onclick=()=>{
     sessionStorage.removeItem(referralSlot)
+    sessionStorage.removeItem(referralSlot+'.campaign')
     if(data.cart.promotion?.referrals&&cart.code===data.cart.promotion.code){cart.code='';saveCart();renderCart()}
     const url=new URL(location.href)
     url.searchParams.delete('ref')
+    url.searchParams.delete('campaign')
     history.replaceState(null,'',url)
     message.remove()
   }
@@ -1594,6 +1639,9 @@ compare.innerHTML=`<summary>Compare hosting and find a plan</summary>
     `<button class="link" type="button" data-fit="${key}">${name}</button>`).join('')}</div>
   <label>How many sites or client accounts?<input type="number" min="1" max="1000" value="1"></label>
   <label>Workload<select id="trafficFit"><option>Typical website</option><option>Growing traffic</option><option>Busy store or peak traffic</option></select></label>
+  <label>Annual budget in INR (optional)<input id="fitBudget" type="number" min="0"></label>
+  <label>Storage needed in GB<input id="fitSpace" type="number" min="0" value="0"></label>
+  <label>Mailboxes needed<input id="fitMail" type="number" min="0" value="0"></label>
   <div role="status"></div>`
 $('#cartAdd').before(compare)
 const fitCount=$('input',compare)
@@ -1607,21 +1655,29 @@ function compareHosting(){
   const n=Number(fitCount.value)
   if(!Number.isInteger(n)||n<1||n>1000){target.textContent='Enter a whole number between 1 and 1,000.';return}
   const load=$('#trafficFit').selectedIndex
-  const index=plan.features.findIndex((f,i)=>i>=load&&!plan.disabled?.[i]&&parseInt(f[0],10)>=n)
+  const [budget,space,mail]=['fitBudget','fitSpace','fitMail'].map(k=>Number($('#'+k).value))
+  if([budget,space,mail].some(x=>!Number.isFinite(x)||x<0)||!Number.isInteger(mail)){target.textContent='Check your budget and resource requirements.';return}
+  const meets=f=>parseInt(f[0],10)>=n&&(!space||parseFloat(f[1])>=space)&&(!mail||parseInt(f[2],10)>=mail)
+  const viable=plan.features.map((_,i)=>i).filter(i=>i>=load&&!plan.disabled?.[i]&&meets(plan.features[i]))
+  const index=viable.filter(i=>!budget||plan.annual[i]<=budget).sort((a,b)=>plan.annual[a]-plan.annual[b])[0]??-1
   target.replaceChildren()
-  if(index<0)target.textContent='Ask us to size a custom package for this workload.'
+  if(index<0&&viable.length)target.textContent='No matching package fits this budget. Review your requirements before ordering.'
+  else if(index<0)target.textContent='Ask us to size a custom package for this workload.'
   else if(load)target.textContent='Use this as a starting point. Verify CPU, memory and peak traffic with support before ordering.'
+  if(index>=0)target.append(' Best annual fit for '+n+' '+(key==='reseller'?'accounts':'sites')+', '+$('#trafficFit').selectedOptions[0].textContent.toLowerCase()+
+    (space?', at least '+space+' GB':'')+(mail?', '+mail+' mailboxes':'')+(budget?' within '+formatINR(budget):'')+'.')
   for(const [tier,name] of plan.names.entries()){
     if(plan.disabled?.[tier])continue
     const item=document.createElement('div'),b=document.createElement('button')
     item.className='vhChoice'
     const details=plan.features[tier]
     item.textContent=(tier===index?'Recommended for this capacity · ':'')+name+' · '+details.join(' · ')+
-      ' · '+formatINR(plan.monthly[tier])+'/month or '+formatINR(plan.annual[tier])+'/year'
+      ' · '+formatINR(plan.monthly[tier])+'/month or '+formatINR(plan.annual[tier])+'/year · Annual saving '+formatINR(plan.monthly[tier]*12-plan.annual[tier])+
+      ' · Renewal '+formatINR(plan.renewal?.[tier]??plan.annual[tier])+'/year'
     b.className='link'
     b.type='button'
-    b.disabled=parseInt(details[0],10)<n||host?.key===key&&host.tier===tier
-    b.textContent=parseInt(details[0],10)<n?'Below required capacity':b.disabled?'Selected':
+    b.disabled=!meets(details)||tier<load||host?.key===key&&host.tier===tier
+    b.textContent=!meets(details)||tier<load?'Below required capacity':b.disabled?'Selected':
       (host?'Switch to ':'Choose ')+name+' · '+formatINR(plan[cart.term][tier])+' '+cart.term
     b.onclick=()=>{
       cart.planner=''
@@ -1634,7 +1690,7 @@ function compareHosting(){
   }
 }
 compare.ontoggle=()=>{if(compare.open){journey('Plans');compareHosting()}}
-fitCount.oninput=compareHosting
+for(const i of all('input',compare))i.oninput=compareHosting
 $('#trafficFit').onchange=compareHosting
 click('[data-fit]',b=>{fitKey=b.dataset.fit;compareHosting()})
 const extras=document.createElement('details')
@@ -2152,8 +2208,9 @@ packageGuide.ontoggle=()=>{
 }
 const recoveryTools=document.createElement('details')
 recoveryTools.className='vhCompare'
-recoveryTools.innerHTML=`<summary>Save to my client account</summary><p>Save plans for seven days across devices. Domains, discounts and personal details are excluded.</p>
+recoveryTools.innerHTML=`<summary>Save to my client account</summary><p>Save plans for seven days across devices. Registration, discounts and billing details are excluded.</p>
   <label><input type="checkbox"> Remind me once in my dashboard after 24 hours</label>
+  <label><input type="checkbox" data-include-sites> Include existing site names and my migration choice</label>
   <button type="button" class="link">Save plans</button><p role="status"></p>`
 $('#basketInfo').before(recoveryTools)
 $('button',recoveryTools).onclick=async()=>{
@@ -2163,6 +2220,10 @@ $('button',recoveryTools).onclick=async()=>{
     delete selected.registration
     delete selected.sites
     delete selected.migrate
+    if($('[data-include-sites]',recoveryTools).checked&&hasHosting()){
+      if(![0,4].includes(cart.choice)||!parseDomain(cart.domain).valid||!validateSites())throw Error('Check your existing site names and hosting capacity.')
+      selected.privateSites={domain:parseDomain(cart.domain).name,choice:cart.choice,others:extraSites()}
+    }
     if(!costOf(selected))throw Error('Choose a package before saving.')
     await requestAPI('client-cart',{action:'save',cart:selected,reminder:$('input',recoveryTools).checked})
     out.textContent='Saved. Resume from your client dashboard.'
@@ -2175,7 +2236,7 @@ if(planToken||new URLSearchParams(location.search).get('resume')==='1'){
     const box=document.createElement('div')
     box.className='vhCompare'
     const copy=document.createElement('p')
-    copy.textContent=summary
+    copy.textContent=summary+(saved.domain?' · '+saved.domain+(saved.additional?' · '+saved.additional:'')+(saved.choice===4?' · Migration requested':''):'')
     const b=document.createElement('button')
     b.className='link';b.textContent=planToken?'Use these shared packages instead':'Replace this cart with my saved plans'
     b.onclick=()=>{cart={...emptyCart(),...saved};saveCart();box.remove();showList()}
@@ -2628,7 +2689,7 @@ checkoutForm.onsubmit=async event=>{
     }
     if(f.approveRegistration?.checked)order.registrationApproval={approved:true,proof}
     journey('Payment')
-    const response=await requestAPI('checkout',{...order,ticket,industry:cart.industry,referrer:readReferral(),name:f.buyer.value.trim(),email:f.email.value.trim(),
+    const response=await requestAPI('checkout',{...order,ticket,industry:cart.industry,referrer:readReferral(),campaign:readCampaign(),name:f.buyer.value.trim(),email:f.email.value.trim(),
       phone:f.phone.value.trim(),consent:f.consent.checked})
     draftFields.clear()
     rememberOrder({ticket,stamp,id:response.id})
@@ -3069,6 +3130,27 @@ function websiteEstimate(data, state) {
     if (['0','1','2'].includes(params.get('site'))) chooseValue($('#wpDomain'),params.get('site')==='0'?1:0)
   }
   show(0,false)
+  draftTools('planner',$('.wpIntro',root),()=>({
+    industry:profile().id,name:org.value.trim(),pages:pageInputs.map(x=>x.checked),custom:custom.value.trim(),
+    extras:all('#wpExtras input').map(x=>x.checked),goal:checked('purpose'),tier:checked('designTier'),billing:checked('billing'),
+    host:$('#wpHost').selectedIndex,domain:$('#wpDomain').selectedIndex,stage:$('#wpStage').selectedIndex,step,focus:startingPackage?.id||''
+  }),p=>{
+    const i=model.industries.findIndex(x=>x.id===p.industry)
+    if(i<0)throw Error('Select an industry to restart this plan.')
+    sector.selectedIndex=i
+    selects.get(sector)?.()
+    selectIndustry()
+    startingPackage=(model.recommendations[p.industry]||[]).find(x=>x.id===p.focus)
+    org.value=p.name
+    custom.value=p.custom
+    pageInputs.forEach((x,i)=>x.checked=!!p.pages[i])
+    all('#wpExtras input').forEach((x,i)=>x.checked=!!p.extras[i])
+    all('[name=purpose]',root)[p.goal].checked=true
+    all('[name=billing]',root)[p.billing].checked=true
+    manualTier=p.tier
+    for(const k of ['Host','Domain','Stage'])chooseValue($('#wp'+k),p[k.toLowerCase()])
+    show(p.step,false)
+  })
 })()
 
 ;(() => {
@@ -3347,6 +3429,10 @@ if ($('#toolkit')) {
       if (fileRead===current) error.textContent = 'Could not read the page. Save it as HTML or try the guided review.'
     }
   }
+  draftTools('migration',moveForm,()=>({fields:all('select',moveForm).map(el=>el.selectedIndex)}),p=>{
+    all('select',moveForm).forEach((el,i)=>chooseValue(el,p.fields[i]))
+    moveForm.requestSubmit()
+  })
   moveForm.onchange = () => {
     $('#kitMoveResult').hidden = true
     if (choices.move) { delete choices.move; updatePlan() }
@@ -3523,7 +3609,11 @@ if (pricingRoot) {
       .slice(1)
       .forEach((th, i) => (th.textContent = group.names[i]))
     const cost = annual() ? 'Annual bill' : 'Monthly bill'
-    const rows = [[cost, ...group.names.map((_, i) => currency(total(i)))], ...group.rows]
+    const key=$('[data-category][aria-pressed=true]')?.dataset.key||'design'
+    const prices=data.cart.plans[key]
+    const rows = [[cost, ...group.names.map((_, i) => currency(total(i)))],
+      ['Annual saving',...group.names.map((_,i)=>currency(group.monthly[i]*12-group.annual[i]))],
+      ['Annual renewal',...group.names.map((_,i)=>prices?.disabled?.[i]?'Unavailable':currency(prices?.renewal?.[i]??group.annual[i]))],...group.rows]
     const diff = $('.diffOnly').getAttribute('aria-pressed') === 'true'
     $('tbody', table).replaceChildren(
       ...rows
