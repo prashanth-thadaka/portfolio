@@ -562,3 +562,81 @@ test('v46 partner-only promotions require an eligible referral at checkout',asyn
   await pilotOrder(ctx,cart,'',409,catalog)
   await pilotOrder(ctx,cart,ctx.referrer,200,catalog)
 })
+test('v47 shared plans exclude private details, expire and reprice against the catalogue',async()=>{
+  const {env,call,browser}=setup()
+  const cart={items:[{key:'shared',tier:1,address:email}],term:'annual',code:'',sites:['private.in'],migrate:true}
+  const {token}=await call('shared-plan',{action:'create',cart})
+  const selection=await browser()('shared-plan',{action:'open',token})
+  assert.deepEqual(selection.cart,{items:[{key:'shared',tier:1}],term:'annual',prepaid:1,code:''})
+  await call('shared-plan',{action:'create',cart:{...cart,code:'ALLY'}},400)
+  env.DB.prepare('UPDATE shared_plans SET expires=0').bind().run()
+  await call('shared-plan',{action:'open',token},404)
+})
+test('v47 scoped inventory, remote snapshot verification and migration approvals',async()=>{
+  const ctx=await businessFixture(),{env,call,owner,join,partner,browser,mail}=ctx
+  await join()
+  const cart={items:[{key:'shared',tier:1}],term:'annual',code:'',sites:['second.in'],migrate:true}
+  for(const sites of [['second.in','second.in'],['example.in'],['http://example.in'],['a.in','b.in','c.in']])
+    await call('checkout-options',{cart:{...cart,sites},hostingDomain:'example.in'},400)
+  const lead=await pilotOrder(ctx,cart)
+  await partner('crm-care',{},403)
+  await browser()('client-care',{},401)
+  const account=(await owner('crm-care')).customers[0].id
+  const site={account,action:'site',hostname:'example.in',provider:'WHM/cPanel',project:'internal-4',price:20000,cost:10000,used:220,capacity:250,
+    maintenance:'2027-01-15',renewal:'2027-09-05',status:'Online',ssl:'Valid',php:'8.3',confirm:'example.in',revision:0}
+  await call('client-care',site,403)
+  await owner('crm-care',site)
+  await owner('crm-care',site,409)
+  const sync={...site,revision:1,action:'sync'}
+  await owner('crm-care',sync,503)
+  env.VH_INVENTORY={fetch:async()=>Response.json({...site,hostname:'elsewhere.in'})}
+  await owner('crm-care',sync,503)
+  env.VH_INVENTORY={fetch:async()=>Response.json({...site,price:0,used:225})}
+  await owner('crm-care',sync)
+  const detail=await owner('crm-care',{account})
+  assert.equal(detail.sites[0].price,20000)
+  assert.equal(detail.sites[0].used,225)
+  assert.equal(detail.orders[0].id,lead)
+  const self=await call('client-care',{account:'another'})
+  assert.deepEqual(self.moves[0].sites,cart.sites)
+  assert.equal(self.moves[0].requested,true)
+  for(const field of ['project','provider','price','cost','account'])assert.ok(!(field in self.sites[0]))
+  const other=browser(),addr='different@example.test'
+  await other('account-code',{email:addr,purpose:'join'})
+  await other('client-complete',{email:addr,password,purpose:'join',code:mail.at(-1).code})
+  assert.deepEqual((await other('client-care',{account})).sites,[])
+  const step=(send,revision,stage,status=200,extra={})=>send(send===owner?'crm-care':'client-care',
+    {account,action:'move',lead,revision,stage,details:'Reviewed with team',confirm:true,...extra},status)
+  await step(other,0,'Assessment requested',409)
+  await step(call,0,'Assessment requested')
+  await step(call,1,'Eligible',409)
+  await step(owner,1,'Eligible')
+  await call('client-care',{action:'vault',lead,revision:2,confirm:true},409)
+  await step(call,2,'Access arranged')
+  await step(owner,3,'Scheduled',409,{slot:'2035-02-30'})
+  await step(owner,3,'Scheduled',200,{slot:'2099-02-28'})
+  await step(owner,4,'Backup verified')
+  await step(owner,5,'Files copied')
+  await step(owner,6,'Database checked')
+  await step(owner,7,'Preview ready',400,{preview:'https://example.test/?token=test'})
+  await step(owner,7,'Preview ready',200,{preview:'https://example.test/'})
+  await step(owner,8,'DNS switched',409)
+  await step(owner,8,'Approved',409)
+  await step(call,8,'Approved')
+  await step(call,8,'Changes requested',409)
+  await step(owner,9,'DNS switched')
+  await step(owner,10,'Rolled back')
+  assert.equal((await call('client-dashboard')).care[0].event,'Rolled back')
+  await call('client-care',{action:'renewals',confirm:true,leads:[lead]},409)
+})
+test('v47 page revisions remain customer scoped and preserve earlier copy',async()=>{
+  const ctx=await businessFixture()
+  await ctx.join()
+  const id=await pilotOrder(ctx,{items:[{key:'design',tier:0}],term:'annual',code:''})
+  const page={id,page:'Admissions',action:'page',body:'Visiting times',revision:0}
+  await ctx.call('client-projects',page)
+  await ctx.call('client-projects',page,409)
+  await ctx.call('client-projects',{...page,revision:1,body:'Revised copy'})
+  const {projects}=await ctx.owner('crm-projects')
+  assert.deepEqual(projects[0].pages.map(p=>p.body),['Revised copy','Visiting times'])
+})

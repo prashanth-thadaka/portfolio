@@ -50,7 +50,7 @@ const planPage = () =>
       ],
       [
         'Where do I check the renewal rate?',
-        'These plans use example prices. Ask for the next billing amount, taxes and renewal date in writing before placing an order.',
+        'Open the cart to review the billing period, current price and next invoice. Check any separately priced items before paying.',
       ],
     ]),
     '',

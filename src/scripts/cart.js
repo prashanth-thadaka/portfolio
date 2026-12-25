@@ -6,8 +6,11 @@ const formatINR=cartINR
 const emptyCart=()=>({items:[],term:'annual',code:'',domain:'',choice:2,planner:'',toolkit:'',guide:''})
 const itemService=item=>data.cart.plans[item.key]?.service || item.key
 const costOf=order=>cartEstimate(data.cart,order,data.preview)
-const cartSelection=()=>({...cart.prepaid>1?{prepaid:cart.prepaid}:{},items:cart.items,term:cart.term,code:cart.code,...(cart.registration?{registration:{...cart.registration}}:{})})
+const hasHosting=()=>cart.items.some(i=>itemService(i)==='host'&&i.tier!==undefined)
+const extraSites=()=>hasHosting()?(cart.additional||'').toLowerCase().split(/[,\s]+/).filter(Boolean):[]
+const cartSelection=()=>({...extraSites().length?{sites:extraSites()}:{},...cart.choice===4&&hasHosting()?{migrate:true}:{}, ...cart.prepaid>1?{prepaid:cart.prepaid}:{},items:cart.items,term:cart.term,code:cart.code,...(cart.registration?{registration:{...cart.registration}}:{})})
 let cart=emptyCart(), activeCart=null, memoryOnly=false, hasBackup=false, resumed=false
+const getCart=()=>cart
 function readCart(){
   try {
     const session=JSON.parse(sessionStorage.getItem(cartKey)||'null')
@@ -32,8 +35,8 @@ function readCart(){
       cart.code=value.code
       if(value.registration && value.registration.domain===value.domain && value.choice===1)
         cart.registration=value.registration
-      if([0,1,2,3].includes(value.choice))cart.choice=value.choice
-      for(const field of ['industry','domain','planner','toolkit','guide','guideService','toolkitService']){
+      if([0,1,2,3,4].includes(value.choice))cart.choice=value.choice
+      for(const field of ['additional','industry','domain','planner','toolkit','guide','guideService','toolkitService']){
         if(typeof value[field]==='string')cart[field]=value[field].slice(0,900)
       }
     }
@@ -41,6 +44,7 @@ function readCart(){
   }catch{memoryOnly=true}
 }
 function saveCart(){
+  if(!hasHosting()){cart.additional='';if(cart.choice===4)cart.choice=2}
   if(cart.term!=='annual'||!cart.items.some(i=>itemService(i)==='host'&&i.tier!==undefined))cart.prepaid=1
   if(cart.choice!==1 || cart.registration?.domain!==cart.domain || !cart.items.some(i=>i.key==='domains'))
     delete cart.registration
@@ -137,6 +141,17 @@ function renderCart(){
     }
     li.append(row(line.label,line.price===null?'Confirm price':formatINR(line.price)),remove)
     const plan=data.cart.plans[cart.items[index].key], next=cart.items[index].tier+1
+    if(plan&&next>1){
+      const lower=document.createElement('button')
+      lower.className='link'
+      const tier=plan.names.map((_,n)=>n).filter(n=>n<next-1&&!plan.disabled?.[n]).pop()
+      if(tier!==undefined){
+        lower.type='button'
+        lower.textContent='Switch to '+plan.names[tier]+' · '+formatINR(plan[cart.term][tier]*(line.service==='host'?cart.prepaid||1:1))
+        lower.onclick=()=>{cart.items[index].tier=tier;cart.planner='';cart.plannerHost=false;saveCart();renderCart()}
+        li.firstElementChild.append(lower)
+      }
+    }
     if(plan&&plan.names[next]&&!plan.disabled?.[next]){
       const upgrade=document.createElement('button')
       upgrade.className='link'
@@ -181,7 +196,8 @@ function renderCart(){
     $('#promoError').textContent=''
     $('#applyPromo').textContent=cart.code?'Remove code':'Apply code'
   }
-  checkoutProgress(basket,filled&&domain?1:0)
+  configureSites()
+  checkoutProgress(basket,0)
   if(compare.open)compareHosting()
   suggestExtras()
   const payable=!['Staging','Maintenance'].includes(data.cart.mode)&&filled && cart.choice!==3 && estimate.lines.every(line=>line.price!==null)
@@ -268,7 +284,7 @@ function reflectDomain(){
       formatINR(r.price)+' first year · '+formatINR(r.renewal)+' per additional year and renewal.'
   }
   domainField.closest('label').hidden=cart.choice===2
-  $('#domainCaption').textContent=cart.choice===0?'Existing domain':cart.choice===3?'Domain to transfer':'Preferred name'
+  $('#domainCaption').textContent=cart.choice===0?'Existing domain':cart.choice===3?'Domain to transfer':cart.choice===4?'Website to migrate':'Preferred name'
   domainField.removeAttribute('aria-invalid')
   const transfer=data.cart.domains?.[cart.domain.toLowerCase().split('.').slice(1).join('.')]?.transfer
   $('#domainFeedback').textContent=cart.choice===3&&transfer?'Transfer estimate · '+formatINR(transfer)+' subject to review.':''
@@ -356,7 +372,7 @@ click('#requestList',()=>{
       domain+=' · '+parsed.name
     }
   }
-  const brief=[domain,cart.planner,cart.guide,cart.toolkit].filter(Boolean).join('\n')
+  const brief=[domain,extraSites().length?'Additional sites · '+extraSites().join(', '):'',cart.planner,cart.guide,cart.toolkit].filter(Boolean).join('\n')
   prepare(result.lines[0].service,brief)
   form.elements.service.closest('.picker').hidden=true
   form.elements.details.maxLength=1750

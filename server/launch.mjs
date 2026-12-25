@@ -57,8 +57,11 @@ async function launchDesk(request,env,q,now,data,user){
   const queue=await all(`SELECT o.id,o.payment,o.fulfillment,o.updated FROM shop_orders o WHERE o.channel=? AND
     (o.payment='Review' OR (o.payment='Pending' AND o.updated<?) OR (o.payment='Paid' AND o.fulfillment<>'Completed'))
     ORDER BY o.updated LIMIT 100`,channel,now-900000)
-  const work=await all(`SELECT e.lead,e.event,e.stage,e.recorded FROM project_events e JOIN shop_orders o ON o.id=e.lead
+  const work=await all(`SELECT e.lead,e.event,e.stage,e.recorded,e.deadline FROM project_events e JOIN shop_orders o ON o.id=e.lead
     WHERE o.channel=? AND e.revision=(SELECT MAX(revision) FROM project_events WHERE lead=e.lead) ORDER BY e.recorded LIMIT 80`,channel)
+  const moves=await all(`SELECT m.lead,m.stage,m.slot,m.recorded FROM migration_events m JOIN shop_orders o ON o.id=m.lead
+    WHERE o.channel=? AND o.payment='Paid' AND m.stage<>'Verified' AND m.revision=(SELECT MAX(revision) FROM migration_events WHERE lead=m.lead)
+    ORDER BY m.recorded LIMIT 80`,channel)
   const cancellations=await all(`SELECT r.lead,r.action,r.details,r.state FROM client_requests r JOIN shop_orders o ON o.id=r.lead
     WHERE o.channel=? AND r.action IN ('Cancel hosting','Cancel renewal') ORDER BY r.created DESC LIMIT 30`,channel)
   const late=await all(`SELECT r.id,r.department,r.priority FROM client_requests r JOIN shop_orders o ON o.id=r.lead
@@ -67,7 +70,7 @@ async function launchDesk(request,env,q,now,data,user){
   const payments=await all(`SELECT a.provider_id reference,o.id,o.total FROM shop_orders o JOIN payment_attempts a ON a.lead=o.id
     WHERE o.channel=? AND a.state='Paid' AND a.provider_id IS NOT NULL AND NOT EXISTS
       (SELECT 1 FROM settlement_checks c WHERE c.channel=o.channel AND c.kind='Payment' AND c.reference=a.provider_id AND c.outcome='Matched') LIMIT 100`,channel)
-  return reply({channel,mrr,customers,funnel,metrics,forecast,liability:liability.total||0,queue,late,cancellations,work,payments,
+  return reply({channel,mrr,customers,funnel,metrics,forecast,liability:liability.total||0,queue,late,cancellations,work,moves,payments,
     products:await breakdown('sku'),industries:await breakdown('industry'),suppliers:await breakdown('supplier'),
     settlements:await all("SELECT * FROM settlement_checks WHERE channel=? ORDER BY outcome='Matched',recorded DESC LIMIT 100",channel),
     scanner:!!env.VH_SCANNER?.fetch})

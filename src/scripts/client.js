@@ -79,12 +79,15 @@
     const open=orders.reduce((n,o)=>n+o.requests.filter(r=>r.state==='Open').length,0)
     const list=(rows,render,msg)=>rows.map(render).join('')||empty(msg)
     if(tab==='Tickets'&&!account.limited)return '<div id="ticketList" class="vhTools" aria-live="polite"></div>'
+    if(tab==='Websites'&&!account.limited)return '<div class="vhTools" id="mySites" aria-live="polite"></div>'
     if(tab==='Projects'&&!account.limited)return '<div class="vhTools" id="myProjects" aria-live="polite"></div>'
     if(tab==='Inbox'&&!account.limited)return inboxPage()
     if(tab==='Setup')return setupPage()
     if(tab==='Profile'&&account.profile)return accountSettings()
     if(tab==='Orders')return section('Order history',(account.business?'<button class="link" id="statement">Download service statement</button>':'')+list(orders,orderRow,'No orders yet.'))
-    if(tab==='Hosting'||tab==='Domains')return section(tab==='Hosting'?'Hosting plans':'Domain names',
+    if(tab==='Hosting'||tab==='Domains')return (account.business?section(tab==='Hosting'?'Manage websites':'Domain management',
+      (tab==='Hosting'?'<p>Review site health and migration progress. Open your plan below for cPanel, email and backups.</p>':'<p>Select a domain to view DNS and transfer requests. Use Websites to request several renewal reviews together.</p>')+
+      '<button class="link" data-tab="Websites">Websites and renewal requests</button>'):'')+section(tab==='Hosting'?'Hosting plans':'Domain names',
       list(services.filter(r=>r.s.kind===(tab==='Hosting'?'hosting':'domain')),serviceRow,'No matching services yet.'))
     const due=renewals.filter(({s})=>s.bill&&s.bill.payment!=='Paid')
     if(tab==='Invoices')return (due.length?section('Renewal invoices',list(due,({o,s})=>row(o,s.kind,'ReceiptText',
@@ -110,6 +113,7 @@
     const action=next?`<button class="btn white" data-order="${next.o.id}" data-view="${next.s.kind}">Review invoice ${ico('ArrowRight')}</button>`:links[0]
     return `<div class="salesMetrics">${metrics.map(([icon,title,n,hint])=>
       `<article><span>${ico(icon)} ${title}</span><strong>${n}</strong><small>${esc(hint)}</small></article>`).join('')}</div>
+      ${account.business&&orders.some(o=>o.migrate&&o.payment==='Paid'&&!(account.care||[]).some(e=>e.lead===o.id))?section('Start your migration','<p>Tell us about your existing host before you change DNS.</p><button class="link" data-tab="Websites">Complete migration brief</button>'):''}
       ${setupOverview()}
       <section class="deskSpot"><div><span>${ico('CalendarClock')} ${next?'Next renewal':'Services'}</span>
         <h2>${next?wrap(next.s.hostname):'Explore new services'}</h2>
@@ -122,7 +126,7 @@
   function render(message=''){
     const {limited,orders,channel}=account
     const name=account.profile?.name||orders[0]?.name||'Client'
-    const menu=limited?tabs:{Overview:tabs.Overview,Setup:'CircleCheck',...tabs,...account.business?{Projects:'CircleCheck'}:{},Tickets:'Headset',Inbox:'Bell',...(account.profile?{Profile:'Shield'}:{})}
+    const menu=limited?tabs:{Overview:tabs.Overview,Setup:'CircleCheck',...tabs,...account.business?{Websites:'Globe',Projects:'CircleCheck'}:{},Tickets:'Headset',Inbox:'Bell',...(account.profile?{Profile:'Shield'}:{})}
     const nav=Object.entries(menu).map(([key,icon])=>
       `<button data-tab="${key}" aria-pressed="${key===tab}">${ico(icon)} ${key}</button>`).join('')
     if(account.inbox?.recovered)message='Recovery key used. Open Profile and set up your authenticator again before signing out.'
@@ -134,6 +138,7 @@
       links:links[1],content:`<div id="salesNotice" role="status">${esc(message)}</div><div class="portalError" role="alert"></div>
       ${account.saved&&tab==='Overview'?'<section class="salesBox"><h2>Continue your purchase</h2><p>Saved until '+day(account.saved.expires)+'. Prices and availability will be checked again.</p><a class="link" href="../pricing/?resume=1">Review saved cart</a> <button class="link" id="forgetBasket">Remove saved cart</button></section>':''}
       ${content()}<dialog id="salesDialog" aria-labelledby="dialogTitle"></dialog>`})
+    if(tab==='Websites'&&!limited)careView($('#mySites'),api,true,'','',account.orders)
     if(tab==='Projects'&&!limited)projectView($('#myProjects'),api,true)
     if(tab==='Profile'&&account.profile)setupAccount()
     if(tab==='Tickets'&&!limited)clientTickets()
@@ -303,7 +308,8 @@
         <p>${esc(r.details)}</p>${r.response?`<p>Veehoster · ${esc(r.response)}</p>`:''}</li>`).join('')}</ol></div>`:''}
       ${actions.length?`<form id="serviceRequest"><div class="fields"><label>Service request<select name="action">
         ${actions.map(a=>`<option>${esc(a)}</option>`).join('')}</select></label>
-        <a class="link" href="../help/#guide-${s.kind}">Check common issues first</a>
+        <a class="link" data-help-link href="../help/#guide-${s.kind}">Check common issues first</a>
+        <p data-request-tip role="status"></p><label hidden data-check-order>Repeat the order ID ${esc(o.id)}<input name="confirm" autocomplete="off"></label>
         <label>Details<input name="details" maxlength="400" placeholder="Describe your request"></label></div>
         <p>Leave out passwords and payment details. Requests require review and never charge your card automatically.</p>
         <label class="salesCheck"><input type="checkbox" required>${demo?'Save a sample request in this tab':'Send this request to Veehoster for review'}</label>
@@ -322,6 +328,35 @@
     if(!dialog.open)dialog.showModal()
     dialog.scrollTop=0
     bindService(dialog,o)
+    const requestForm=dialog.querySelector('#serviceRequest')
+    if(requestForm){
+      const choice=requestForm.elements.action
+      choice.onchange=()=>{
+        const value=choice.value
+        const tips={
+          'Change nameservers':'List the new nameservers. Save the current DNS zone and email records before a change.',
+          'DNS changes':'Include record type, hostname, current value, replacement and TTL. Keep private keys out of the request.',
+          'Domain transfer':'Confirm the transfer direction and current registrar. Support will verify eligibility and arrange a private handoff.',
+          'Change domain lock':'Specify lock or unlock, the reason and the required window. We verify ownership first.',
+          'Update domain contact':'Specify which contact role needs updating. Do not attach identity documents.',
+          'Verify ownership':'Ask for a DNS verification challenge. Do not send passwords.',
+          'Renewal preferences':'Describe the desired renewal term. No automatic charge will be made.',
+          'PHP version':'Include current and target versions. Confirm application compatibility and backups.',
+          'Additional website':'List an existing domain covered by your hosting plan.',
+          'Email accounts':'Specify mailbox names and storage needs. Create passwords only in cPanel.',
+          'Restore request':'Include the backup date and the files or database to restore.',
+          'Website migration':'Use Websites to submit your brief and approve previews.'
+        }
+        requestForm.querySelector('[data-request-tip]').textContent=tips[value]||''
+        const verify=['Change domain lock','Update domain contact','Domain transfer','Verify ownership','Renewal preferences','PHP version','Additional website'].includes(value)
+        requestForm.elements.confirm.required=verify
+        requestForm.querySelector('[data-check-order]').hidden=!verify
+        requestForm.elements.confirm.value=''
+        const topic=/Renew|plan|Cancel|Upgrade|Downgrade/.test(value)?'billing':/DNS|domain|nameserver/.test(value)?'domain':/email/i.test(value)?'email':/migration/.test(value)?'migration':/SSL/.test(value)?'ssl':/WordPress/.test(value)?'wordpress':s.kind
+        requestForm.querySelector('[data-help-link]').href='../help/#guide-'+topic
+      }
+      choice.onchange()
+    }
     dialog.querySelectorAll('[data-do]').forEach(b=>b.onclick=()=>{
       const action=b.dataset.do
       if(action==='demoOverdue'&&demo)run(async()=>{
@@ -367,7 +402,7 @@
         if(!reminder && !data.action.startsWith('Renew') && data.details.trim().length<3)throw Error('Add a short description of your request.')
         await api(reminder?'client-reminder':'client-request',{id:o.id,kind:s.kind,...(reminder?{days:Number(data.days),email:!!Number(data.days)&&!!data.email,
             whatsapp:!!Number(data.days)&&!!data.whatsapp,billing:!!Number(data.days)&&!!data.billing,consent:!!(data.email||data.whatsapp)}:
-          {action:data.action,details:data.details.trim(),consent:true})})
+          {action:data.action,details:data.details.trim(),confirm:data.confirm,consent:true})})
         await refresh('',o.id,view,reminder?'Reminder saved.':demo?'Sample request saved.':'Request sent for review.')
       })
     })

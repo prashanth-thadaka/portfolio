@@ -58,14 +58,15 @@ editContact.onclick=()=>{billingStage(false);checkoutForm.elements.buyer.focus()
 click('#reviewPayment',async()=>{
   const result=costOf(cart)
   if(cart.choice===3||!result || result.lines.some(line=>line.price===null))return
+  if(!validateSites())return
   keepBilling()
   journey('Cart')
   journey('Checkout')
-  const context=[cart.planner,cart.toolkit,cart.guide]
+  const context=[extraSites().length?'Additional sites for setup review · '+extraSites().join(', '):'',cart.planner,cart.toolkit,cart.guide]
   if(cart.domain && cart.choice!==2 && !cart.registration){
     const parsed=parseDomain(cart.domain,cart.choice===1?'.com':'')
     if(!parsed.valid){$('#domainFeedback').textContent=parsed.error;domainField.focus();return}
-    context.unshift((cart.choice===0?'Existing domain · ':'Preferred name only, registration excluded · ')+parsed.name)
+    context.unshift((cart.choice===4?'Migration assessment · ':cart.choice===0?'Existing domain · ':'Preferred name only, registration excluded · ')+parsed.name)
   }
   const note=context.filter(Boolean).join('\n').trim()
   const rev=++viewNumber
@@ -90,10 +91,10 @@ click('#reviewPayment',async()=>{
   $('#checkoutLines').textContent=lines.join('\n')
   const mode=$('#checkoutMode')
   mode.textContent='Checking payment options…'
-  checkoutProgress($('#checkoutView'),2)
+  checkoutProgress($('#checkoutView'),1)
   view($('#checkoutView'),'Review checkout')
   try {
-    const hostingDomain=cart.choice===0 && cart.domain && result.lines.some(line=>line.service==='host')?parseDomain(cart.domain).name:''
+    const hostingDomain=[0,4].includes(cart.choice) && cart.domain && result.lines.some(line=>line.service==='host')?parseDomain(cart.domain).name:''
     const {channel,requireLogin,profile:client,prices,resume}=await requestAPI('checkout-options',{cart:cartSelection(),hostingDomain})
     if(rev!==viewNumber || !panel.open || $('#checkoutView').hidden)return
     if(!['preview','sandbox','live'].includes(channel))throw Error()
@@ -141,6 +142,19 @@ click('#reviewPayment',async()=>{
       f.buyer.value=client.name||''
       f.phone.value=client.phone||''
       billingInputs($('#billingFields'),client,false)
+      const billingBox=$('#billingFields'),company=f.company,tax=f.tax_id
+      const kind=document.createElement('label')
+      kind.innerHTML='<span>Billing profile</span><select aria-label="Billing profile"><option>Individual</option><option>Business</option></select>'
+      billingBox.prepend(kind)
+      const select=kind.querySelector('select')
+      select.selectedIndex=client.company||client.tax_id?1:0
+      const toggle=()=>{
+        company.required=select.selectedIndex===1
+        company.parentElement.hidden=tax.parentElement.hidden=!company.required
+        if(!company.required){company.value='';tax.value=''}
+      }
+      select.onchange=toggle
+      toggle()
       $('#billingBlock').hidden=false
     }
     let profile
@@ -171,6 +185,10 @@ click('#reviewPayment',async()=>{
     if(previous)for(const [name,value] of Object.entries(previous)){
       const field=checkoutForm.elements.namedItem(name)
       if(field&&!field.readOnly)field.value=value
+    }
+    if(client&&previous&&(previous.company||previous.tax_id)){
+      const kind=$('#billingFields select')
+      kind.selectedIndex=1;kind.onchange()
     }
     checkoutForm.hidden=false
     billingStage(false)

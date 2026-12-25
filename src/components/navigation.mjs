@@ -63,7 +63,7 @@ const sections = {
     ],
     feature: [
       'Refer & Earn',
-      'Introduce a client and earn 30% of the project quotation.',
+      'Refer a client and track eligible rewards in your dashboard.',
       'partners',
       'How it works',
       'Handshake',

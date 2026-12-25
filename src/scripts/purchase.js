@@ -71,8 +71,8 @@ function checkoutProgress(node,stage){
     track.setAttribute('aria-label','Purchase progress')
     node.prepend(track)
   }
-  track.innerHTML=['Plan','Domain','Account & billing','Review & pay','Activation'].map((name,i)=>
-    `<span role="listitem" ${stage===i?'aria-current="step"':''}>${i+1} · ${name}</span>`).join('')
+  track.innerHTML=['Configuration','Account','Billing','Payment'].map((name,i)=>
+    `<span role="listitem" ${Math.min(3,stage)===i?'aria-current="step"':''}>${i+1} · ${name}</span>`).join('')
 }
 const compare=document.createElement('details')
 compare.className='vhCompare'

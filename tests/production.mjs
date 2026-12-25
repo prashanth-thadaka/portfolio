@@ -123,6 +123,9 @@ test('owner launch requires live controls, reviewed catalogue and evidence, and 
   await env.DB.prepare('INSERT INTO operations_log VALUES(?,?,?,?)').bind('Scheduler',1,Date.now(),0).run()
   await save(open,409)
   for(const item of checks)await save({action:'review',item,proof:'QA approval'})
+  await env.DB.prepare("UPDATE release_checks SET tested=? WHERE item='Fresh malware scan'").bind(Date.now()-4*86400000).run()
+  await save(open,409)
+  await save({action:'review',item:'Fresh malware scan',proof:'QA refreshed'})
   await save(open)
   const cart={items:[{key:'shared',tier:0}],term:'annual',code:''}
   const options=await buyer('checkout-options',{cart})

@@ -3,6 +3,13 @@
   if (!element) return
   const info = JSON.parse(element.textContent)
   const hosting = $('#landHost')
+  for(const [i,p] of info.design.entries()){
+    const source=data.cart.plans.design
+    Object.assign(p,{name:source.names[i],monthly:source.monthly[i],annual:source.annual[i]})
+  }
+  const shared=data.cart.plans.shared
+  Object.assign(info.hosting[1],{monthly:shared.monthly[0],annual:shared.annual[0]})
+  if(!data.cart.examplePricing)$('.landBillHead .eyebrow').textContent='Package estimate · INR'
   const link = $('#landPlan')
   let details
   function updatePackage() {

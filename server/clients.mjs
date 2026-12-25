@@ -1,5 +1,5 @@
 // Client sessions never confer partner or CRM rights. An order ticket cannot unlock an email account.
-const serviceActions={hosting:['Renew hosting','Change plan','Hosting support','Website migration','WordPress assistance','Business email setup','SSL assistance','DNS assistance','Upgrade hosting','Downgrade hosting','DNS changes','Email accounts','Backup request','Restore request','Cancel hosting'],domain:['Renew domain','Change nameservers','Domain support','DNS changes','Cancel renewal']}
+const serviceActions={hosting:['Renew hosting','Change plan','Hosting support','Website migration','WordPress assistance','Business email setup','SSL assistance','DNS assistance','Upgrade hosting','Downgrade hosting','DNS changes','Email accounts','Backup request','Restore request','Cancel hosting','PHP version','Additional website'],domain:['Renew domain','Change nameservers','Domain support','DNS changes','Cancel renewal','Change domain lock','Update domain contact','Domain transfer','Verify ownership','Renewal preferences']}
 function clientChannel(env){
   const mode=env.PAYU_MODE||'preview'
   return (env.HUB_LIVE==='true'?mode==='live':['preview','sandbox'].includes(mode))?mode:null
@@ -119,7 +119,7 @@ async function clientOrders(q,channel,account,proof) {
     const cart=JSON.parse(row.cart)
     const attempts=JSON.parse(row.attempts).sort((a,b)=>b.attempt-a.attempt)
     const invoice=payment==='Paid'?{number:id.startsWith('R-')?id:'INV-'+id.slice(2),issued:attempts[0].checked||created}:null
-    return {id,created,total,payment,fulfillment,name,email,channel,attempts,invoice,
+    return {id,created,total,payment,fulfillment,name,email,channel,attempts,invoice,...account&&cart.migrate?{migrate:true}:{},
       ...account&&row.billingProfile?{billing:JSON.parse(row.billingProfile),prices:JSON.parse(row.priceSummary)}:{},
       lines:cart.invoiceLines,...clientRecord(row)}
   })
@@ -136,6 +136,7 @@ async function clientApi(op,request,env,q,now,data){
   if(account instanceof Response)return account
   const proof=!account && typeof data.ticket==='string' && /^[a-f0-9]{64}$/.test(data.ticket)?await digest(data.ticket):''
   if(!account && (!proof||productionBuild))return fail('Sign in to see your orders.',401)
+  if(account&&op==='client-care')return careDesk(request,env,q,now,data,account,true)
   if(account&&op==='client-projects')return projectDesk(request,env,q,now,data,account,true)
   if(account&&op==='client-files')return privateFile(request,env,q,now,data,{...account,role:'Client'})
   if(account&&op==='client-cart')return savedBasket(request,env,q,now,data,account)
@@ -174,7 +175,7 @@ async function clientApi(op,request,env,q,now,data){
     if(order.setup)delete order.setup.username
     for(const a of order.attempts)delete a.provider
   }
-  if(op==='client-dashboard')return reply({orders,channel,...account?{backups:(await q(`SELECT b.* FROM service_backups b JOIN inquiries i ON i.id=b.lead JOIN shop_orders o ON o.id=i.id WHERE i.email=? AND o.channel=? AND o.payment='Paid' ORDER BY stamp DESC`,account.email,channel).all()).results,
+  if(op==='client-dashboard')return reply({orders,channel,...account?{care:await careNotices(q,{...account,channel}),backups:(await q(`SELECT b.* FROM service_backups b JOIN inquiries i ON i.id=b.lead JOIN shop_orders o ON o.id=i.id WHERE i.email=? AND o.channel=? AND o.payment='Paid' ORDER BY stamp DESC`,account.email,channel).all()).results,
     saved:(await q('SELECT expires,reminder,saved FROM recovery_carts WHERE account=? AND expires>?',account.id,now).first())||null}:{}, ...account?{business:{...await clientBusiness(q,account,channel),sso:env.CLIENT_SSO===channel&&!!panelOrigin(env)}}:{},...account?{profile:await profileFor(q,account),inbox:await inboxState(q,account,env),targets:setupTargets(env,channel)}:{},limited:!account,panel:account?panelOrigin(env):''})
   if(!account)return fail('Sign in to manage your services.',403)
   const order=orders.find(o=>o.id===data.id)
@@ -200,6 +201,8 @@ async function clientApi(op,request,env,q,now,data){
   }
   if(op==='client-request'){
     const details=text(data.details,400,0)
+    if(['Change domain lock','Update domain contact','Domain transfer','Verify ownership','Renewal preferences','PHP version','Additional website'].includes(data.action)&&
+      (data.confirm!==order.id||!careNote(details,400)))return fail('Confirm the order reference and remove credentials.')
     if(!service.actions.includes(data.action) || details!==data.details || /[<>\x00-\x1f]/.test(details) ||
       (!data.action.startsWith('Renew') && details.length<3) || data.consent!==true)
       return fail('Check the action, details and permission to submit.')

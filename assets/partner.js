@@ -290,7 +290,110 @@
       .querySelectorAll('select[data-enhance]:not([hidden])')
       .forEach((s) => s.dispatchEvent(new Event('studio-picker', { bubbles: true })))
   }
-    // Shared owner, support and client controls. The server authorises each subject and action.
+  // Both dashboards use the same workflow. Server responses restrict actions and data to the signed-in role.
+async function careView(node,send,client,id='',message='',orders=[]){
+  const api=data=>send(client?'client-care':'crm-care',{...data,account:id})
+  const cash=n=>(n/100).toLocaleString('en-IN',{style:'currency',currency:'INR'})
+  const date=t=>new Date(t).toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata'})
+  const list=(rows,format)=>rows.map(r=>'<p>'+esc(format(r))+'</p>').join('')||'<p>No records yet.</p>'
+  const box=(title,body)=>'<section class="salesBox"><h2>'+esc(title)+'</h2>'+body+'</section>'
+  const field=(name,title,value='',type='text',extra='required')=>`<label>${title}<input name="${name}" type="${type}" value="${esc(value)}" ${extra}></label>`
+  const pick=(name,title,items,selected)=>`<label>${title}<select name="${name}">${items.map(v=>`<option ${v===selected?'selected':''}>${esc(v)}</option>`).join('')}</select></label>`
+  const confirm=title=>`<label><input type="checkbox" required> ${title}</label>`
+  const submit=label=>`<button class="btn outline">${label}</button><p role="alert"></p>`
+  const warning=s=>s.capacity&&s.used>=s.capacity*.8?' · At least 80% of storage used':''
+  node.textContent='Loading websites and services…'
+  try{
+    const d=await api({})
+    if(!node.isConnected)return
+    if(!client&&!id){
+      const sites=d.inventory.filter(s=>s.status!=='Retired')
+      const total=k=>sites.reduce((n,r)=>n+r[k],0)
+      const today=new Date(Date.now()+19800000).toISOString().slice(0,10)
+      node.innerHTML=box('Customers',`<label>Find by name, email, domain or provider<input type="search" data-find></label>
+        ${d.customers.map(c=>`<button class="salesRow" data-account="${esc(c.id)}"><span>${esc(c.name||c.email)}<small>${esc(c.company||c.email)}</small></span><span>${c.sites} sites</span></button>`).join('')||'<p>No registered customers.</p>'}`)+
+        box('Hosting inventory',`<p>${sites.length} sites · Monthly cost ${cash(total('cost'))} · Revenue ${cash(total('price'))} · Gross margin ${cash(total('price')-total('cost'))}</p>
+        ${sites.map(s=>`<button class="salesRow" data-account="${esc(s.account)}"><span>${esc(s.hostname)}<small>${esc(s.provider)} · ${esc(s.status)}${warning(s)} · SSL ${esc(s.ssl)}</small></span><span>${s.renewal<=today?'Renewal due':'Renews'} ${esc(s.renewal)}<small>${s.maintenance<=today?'Maintenance due':'Maintenance'} ${esc(s.maintenance)}</small></span></button>`).join('')}`)
+      const rows=node.querySelectorAll('[data-account]')
+      rows.forEach(b=>b.onclick=()=>careView(node,send,false,b.dataset.account))
+      node.querySelector('[data-find]').oninput=e=>{
+        const query=e.target.value.trim().toLowerCase()
+        const matches=new Set([...d.customers,...sites].filter(r=>[r.email,r.name,r.company,r.hostname,r.provider].join(' ').toLowerCase().includes(query)).map(r=>r.account||r.id))
+        rows.forEach(b=>b.hidden=!matches.has(b.dataset.account))
+      }
+      return
+    }
+    const siteForm=s=>`<details><summary>${esc(s.hostname||'Add a managed website')}</summary>
+      <form data-care="site" data-version="${s.revision||0}"><div class="fields">
+      ${field('hostname','Root domain',s.hostname,'text',s.hostname?'readonly':'required')}
+      ${pick('provider','Provider',d.providers,s.provider)}${field('project','Project reference · no credentials',s.project)}
+      ${pick('status','Deployment',['Pending','Online','Maintenance','Degraded','Offline','Retired'],s.status)}
+      ${pick('ssl','SSL',['Unknown','Valid','Expiring','Expired'],s.ssl)}${field('php','PHP version if applicable',s.php,'text','maxlength="18"')}
+      ${field('used','Storage used · MB',s.used,'number')}${field('capacity','Limit · MB, 0 if unknown',s.capacity,'number')}
+      ${['cost','price'].map(k=>field(k,k==='cost'?'Monthly cost · INR':'Monthly price · INR',(s[k]??0)/100,'number','required min="0" step="0.01"')).join('')}
+      ${field('renewal','Renewal',s.renewal,'date')}${field('maintenance','Next maintenance',s.maintenance,'date')}
+      ${field('confirm','Repeat domain to confirm')}</div>${submit('Save website')}
+      ${s.hostname&&d.sync?'<button class="link" name="sync">Read provider status</button>':''}</form></details>`
+    const summary=client?'':box(d.account.name||d.account.email,`<button type="button" class="link" data-back>All customers</button>
+      <p>${esc(d.account.email)} · ${esc(d.account.company)}</p>
+      <p>Collected ${cash(d.orders.filter(o=>o.payment==='Paid').reduce((n,o)=>n+o.total,0))} before refunds</p>`)+
+      box('Orders and invoices',list(d.orders,o=>[o.id,o.number?'Invoice VH-'+String(o.number).padStart(6,'0'):'',o.payment,cash(o.total),o.fulfillment,o.payment==='Paid'&&o.contribution!=null?'Estimated contribution '+cash(o.contribution):''].filter(Boolean).join(' · ')))+
+      box('Services',list(d.services,s=>[s.lead,s.kind,s.hostname,s.renewal].join(' · ')))+
+      box('Support and projects',list(d.tickets,t=>[t.id,t.department,t.action,t.state].join(' · '))+list(d.projects,p=>[p.lead,p.event,date(p.recorded),p.deadline].join(' · ')))+
+      box('Communication and account activity',list(d.messages,m=>[date(m.updated),m.channel,m.template,m.state].join(' · '))+list(d.activity,a=>date(a.recorded)+' · '+a.action))
+    const inventory=box('Managed websites',d.sites.map(s=>`<div class="vhPost"><b>${esc(s.hostname)}</b><p>${esc(s.status)} · SSL ${esc(s.ssl)} ${s.php?' · PHP '+esc(s.php):''} · Updated ${date(s.updated)}</p>
+      <p>Storage ${s.used} MB${s.capacity?' / '+s.capacity+' MB':''}${warning(s)} · Maintenance ${esc(s.maintenance)}</p>
+      ${client?'':`<p>${esc(s.provider)} · Monthly margin ${cash(s.price-s.cost)}</p>${siteForm(s)}`}</div>`).join('')+(client?'<p>Use Hosting for cPanel, backups and changes. Contact support if a website is missing.</p>':siteForm({})))
+    const domains=orders.flatMap(o=>o.payment==='Paid'?o.services.filter(s=>s.kind==='domain'&&s.renewal).map(s=>({id:o.id,label:s.hostname+' · '+s.renewal})):[])
+    const bulk=!domains.length?'':box('Domain renewal review',`<form data-care="renewals">${domains.map(s=>`<label><input type="checkbox" name="domain" value="${esc(s.id)}"> ${esc(s.label)}</label>`).join('')}
+      ${confirm('Request a renewal review for the selected domains. Pay individual invoices separately.') }${submit('Request review')}</form>`)
+    const migration=box('Website migrations',d.moves.map((m,i)=>`<details ${m.stage!=='Start'||m.requested?'open':''}>
+      <summary>${esc(m.lead)} · ${esc(m.stage==='Start'&&m.requested?'Complete migration brief':m.stage)}</summary>
+      ${m.sites.length?'<p>Additional sites for setup review · '+esc(m.sites.join(', '))+'</p>':''}
+      ${m.history.map(h=>`<div class="vhPost"><b>${esc(h.stage)} · ${date(h.recorded)}</b><p>${esc(h.details)} ${esc(h.slot)}</p>
+      ${h.preview?`<a class="link" target="_blank" rel="noopener noreferrer" href="${esc(h.preview)}">Review preview</a>`:''}</div>`).join('')}
+      ${client&&m.stage==='Eligible'&&d.vault?`<button type="button" class="link" data-vault="${i}">Open secure credential handoff</button><p role="alert"></p>`:''}
+      ${m.choices.length?`<form data-care="move" data-index="${i}">
+      ${pick('stage','Record next step',m.choices)}
+      ${m.choices.includes('Scheduled')?field('slot','Scheduled date · IST','','date'):''}
+      ${m.choices.includes('Preview ready')?field('preview','HTTPS preview address','','url'):''}
+      <label>${m.choices.includes('Assessment requested')?'Current host, site platform, size, database and email needs':m.choices.includes('Scheduled')?'Time window, backup and rollback plan':m.stage==='Approved'?'DNS and email records checked, TTL and recovery plan':m.stage==='DNS switched'?'Website, forms, database, SSL and email checks or rollback reason':'Details and decision'}
+      <textarea name="details" minlength="5" maxlength="650" required></textarea></label>
+      <p>Never enter passwords or transfer codes. Arrange temporary access through a verified private handoff. Preserve existing DNS and email until the preview is approved.</p>
+      ${confirm('I confirm this step. Recording it does not change DNS or move any files.')}${submit('Record step')}</form>`:m.stage==='Verified'?'<p>Migration complete.</p>':'<p>Waiting for the next authorised update.</p>'}</details>`).join('')||'<p>Available for paid hosting orders.</p>')
+    node.innerHTML='<p role="status">'+esc(message)+'</p><div class="salesColumns"><div>'+(client?inventory:summary)+'</div><div>'+(!client?inventory:bulk)+migration+'</div></div>'
+    const back=node.querySelector('[data-back]')
+    if(back)back.onclick=()=>careView(node,send,false)
+    node.querySelectorAll('[data-vault]').forEach(b=>b.onclick=async()=>{
+      const m=d.moves[b.dataset.vault]
+      try{const {url}=await api({action:'vault',lead:m.lead,revision:m.revision,confirm:true});location.assign(url)}
+      catch(e){b.nextElementSibling.textContent=e.message}
+    })
+    for(const f of node.querySelectorAll('[data-care]'))f.onsubmit=async e=>{
+      e.preventDefault()
+      const data={...Object.fromEntries(new FormData(f)),action:f.dataset.care}
+      if(data.action==='site'){
+        data.revision=Number(f.dataset.version)
+        for(const k of ['used','capacity','cost','price'])data[k]=Math.round(Number(data[k])*(k==='cost'||k==='price'?100:1))
+        if(e.submitter?.name==='sync')data.action='sync'
+      }else{
+        data.confirm=true
+        if(data.action==='move'){
+          const m=d.moves[f.dataset.index]
+          data.lead=m.lead;data.revision=m.revision
+          if(data.preview)try{data.preview=new URL(data.preview).href}catch{}
+        }else data.leads=new FormData(f).getAll('domain')
+      }
+      if(e.submitter)e.submitter.disabled=true
+      try{
+        const result=await api(data)
+        await careView(node,send,client,id,result.created==null?'Update recorded.':result.created+' new renewal requests. Check Tickets for existing requests.',orders)
+      }catch(error){f.querySelector('[role=alert]').textContent=error.message;if(e.submitter)e.submitter.disabled=false}
+    }
+  }catch(error){node.textContent=error.message}
+}
+
+  // Shared owner, support and client controls. The server authorises each subject and action.
   async function filePanel(node,send,prefix,scope,subject){
     const apiFile=fields=>send(prefix+'files',{scope,subject,...fields})
     try{
@@ -348,21 +451,44 @@
         ${projects.map(r=>`<button class="salesRow" data-project="${esc(r.id)}" aria-pressed="${r===p}"><span>${esc(r.name)}<small>${esc(r.id)}</small></span><span>${esc(r.stage)}</span></button>`).join('')}</section>
         <section class="salesBox"><h2>Milestones</h2>${stages.map((stage,i)=>`<p>${i+1}. ${esc(stage)} · ${i<p.index?'Completed':i===p.index?'Current':'Upcoming'}</p>`).join('')}</section></div>
         <section class="salesBox"><h2>${esc(p.stage)}</h2><p>${tips[p.index]}</p><p role="status">${esc(message)}</p>
-        ${p.history.map(h=>`<div class="vhPost"><b>${esc(h.event)}</b><small>${new Date(h.recorded).toLocaleString('en-IN')}</small><p>${esc(h.body)}</p>
+        ${p.history.map(h=>`<div class="vhPost"><b>${esc(h.event)} · v${h.revision}</b>${h.deadline?'<p>Due '+esc(h.deadline)+'</p>':''}<small>${new Date(h.recorded).toLocaleString('en-IN')}</small><p>${esc(h.body)}</p>
         ${h.link?`<a class="link" target="_blank" rel="noopener noreferrer" href="${esc(h.link)}">Open ${esc(new URL(h.link).hostname)}</a>`:''}</div>`).join('')}
-        <div data-files></div>${p.actions.length?`<form><label>Next step<select name="action">${p.actions.map(a=>'<option>'+esc(a)+'</option>').join('')}</select></label>
+        <details><summary>Page content and versions · ${p.pages?.length||0}</summary>
+          ${(p.pages||[]).map((a,i)=>`<details><summary>${esc(a.page)} · v${a.revision}</summary><p>${esc(a.body)}</p>${client&&p.index<5?'<button type="button" class="link" data-copy="'+i+'">Use this version</button>':''}</details>`).join('')}
+          ${client&&p.index<5?'<form data-page><label>Page title<input required maxlength="70" name="page"></label><label>Headings, text and reference links<textarea name="body" required rows="6" maxlength="2200"></textarea></label><p>Keep the same title to save a new version. Use attachments for your logo and images.</p><button class="btn outline">Save page</button><p role="alert"></p></form>':''}</details>
+        <div data-files></div>${p.actions.length?`<form data-step-form>
+          ${!client?'<label>Target date for next step<input type="date" name="deadline"></label>':''}
+          ${client&&p.index===0?'<label>Audience and business goal<input name="goal" maxlength="160" required></label><label>Pages and brand references<input name="pages" required maxlength="300"></label>':''}
+          ${client&&p.index===7?'<label><input type="checkbox" required> I received site access, final files and maintenance instructions.</label>':''}<label>Next step<select name="action">${p.actions.map(a=>'<option>'+esc(a)+'</option>').join('')}</select></label>
           ${!client&&[2,3,5,6].includes(p.index)?'<label>HTTPS preview or live address<input type="url" name="link" required></label>':''}
           <label>Instructions or feedback<textarea name="body" required maxlength="2000" minlength="3" rows="5"></textarea></label>
           <label><input type="checkbox" required> I confirm this step for ${esc(p.id)}. This records approval only and never deploys a website or starts billing.</label>
           <button class="btn primary">Save update</button><p role="alert"></p></form>`:'<p>Waiting for '+(client?'the project team':'the customer')+'.</p>'}</section></div>`
       for(const b of node.querySelectorAll('[data-project]'))b.onclick=()=>projectView(node,send,client,b.dataset.project)
       filePanel(node.querySelector('[data-files]'),send,prefix,'project',p.id)
-      const f=node.querySelector('form')
+      const page=node.querySelector('[data-page]')
+      if(page){
+        for(const b of node.querySelectorAll('[data-copy]'))b.onclick=()=>{
+          const a=p.pages[b.dataset.copy]
+          page.elements.page.value=a.page;page.elements.body.value=a.body;page.elements.body.focus()
+        }
+        page.onsubmit=async e=>{
+          e.preventDefault()
+          const title=page.elements.page.value.trim()
+          try{
+            await send(prefix+'projects',{id:p.id,action:'page',page:title,body:page.elements.body.value,revision:p.pages.find(x=>x.page===title)?.revision||0})
+            await projectView(node,send,client,p.id,'Page saved.')
+          }catch(error){page.querySelector('[role=alert]').textContent=error.message}
+        }
+      }
+      const f=node.querySelector('[data-step-form]')
       if(f)f.onsubmit=async e=>{
         e.preventDefault()
         const b=f.querySelector('button');b.disabled=true
         try{
-          await send(prefix+'projects',{id:p.id,revision:p.revision,...Object.fromEntries(new FormData(f)),confirm:true})
+          const fields=Object.fromEntries(new FormData(f))
+          if(fields.goal)fields.body=[fields.goal,fields.pages,fields.body].join('\n')
+          await send(prefix+'projects',{id:p.id,revision:p.revision,...fields,confirm:true})
           await projectView(node,send,client,p.id,'Milestone recorded.')
         }catch(error){f.querySelector('[role=alert]').textContent=error.message;b.disabled=false}
       }
@@ -872,7 +998,7 @@ function salesDesk(snapshot, request, current) {
     tabs.Tickets='MessageCircle'
     headings.Tickets='Support tickets'
     if(role==='Owner'){
-      for(const [k,title] of Object.entries({Today:'Daily actions and insights',Projects:'Website projects',Suppliers:'Supplier comparison',Guides:'Guide publishing'})){
+      for(const [k,title] of Object.entries({Customers:'Customer 360° and inventory',Today:'Daily actions and insights',Projects:'Website projects',Suppliers:'Supplier comparison',Guides:'Guide publishing'})){
         tabs[k]=k==='Projects'?'Columns3':'ChartColumn';headings[k]=title
       }
       tabs.Business='ChartColumn'
@@ -1024,10 +1150,11 @@ function salesDesk(snapshot, request, current) {
           data.stories.filter(s=>s.visible).map(s=>bizForm('withdraw',bizHidden('id',s.id)+esc(s.title),'Unpublish')).join(''))}
         </div><div>
         ${bizBox('Launch control',`<p>Current mode · ${esc(data.launch)}</p><p>Opening checkout requires a production deployment and recent acceptance records for every item after the last publication. Maintenance pauses checkout and preserves access to support and existing orders.</p>
+          <p>${data.checks.filter(item=>data.reviews.some(r=>r.item===item&&r.tested>=Date.now()-(item==='Fresh malware scan'?3:30)*86400000&&!versions.some(v=>v.stage==='Published'&&v.recorded>r.tested))).length} of ${data.checks.length} checks current. Record open issues in Operations and clear the affected approval until resolved.</p>
           ${data.checks.map(item=>{
             const r=data.reviews.find(t=>t.item===item)
-            const stale=r&&(r.tested<Date.now()-30*86400000||versions.some(v=>v.stage==='Published'&&v.recorded>r.tested))
-            return `<details><summary>${esc(item)} · ${r&&!stale?'Reviewed':'Pending'}</summary>
+            const stale=r&&(r.tested<Date.now()-(item==='Fresh malware scan'?3:30)*86400000||versions.some(v=>v.stage==='Published'&&v.recorded>r.tested))
+            return `<details><summary>${esc(item)} · ${r&&!stale?'Reviewed':'Pending'}</summary>${r?'<p>Last verified '+esc(new Date(r.tested).toLocaleString('en-IN'))+' · '+esc(r.actor)+'</p>':''}
               ${bizForm('review',bizHidden('item',item)+bizField('proof','Approval reference · clear to revoke',r?.proof||''),'Save review')}</details>`
           }).join('')}
           ${bizForm('mode',bizPick('mode','Change mode',['Staging','Maintenance','Open'],data.launch)+bizField('confirm','Type the new mode to confirm'),'Apply mode')}`)}
@@ -1176,7 +1303,8 @@ function salesDesk(snapshot, request, current) {
         ${bizBox('Daily actions · '+d.channel,
           reportDetail('Orders to check · '+d.queue.length,reportLines(d.queue,r=>r.id+' · '+r.payment+' · '+r.fulfillment))+
           reportDetail('Overdue first replies · '+d.late.length,reportLines(d.late,r=>r.department+' · '+r.id+' · '+r.priority))+
-          reportDetail('Project updates',reportLines(d.work,r=>r.lead+' · '+r.event+' · '+day(r.recorded)))+
+          reportDetail('Project updates',reportLines(d.work,r=>r.lead+' · '+r.event+' · '+day(r.recorded)+(r.deadline?' · due '+r.deadline:'')))+
+          reportDetail('Open migrations',reportLines(d.moves||[],r=>r.lead+' · '+r.stage+' · '+(r.slot||day(r.recorded))))+
           reportDetail('Cancellations',reportLines(d.cancellations,r=>r.lead+' · '+r.state+' · '+r.details))+
           reportDetail('Low balances and unavailable products',reportLines(s.quotes.filter(x=>!x.available||x.balance!==null&&x.balance<x.warning),
             x=>x.supplier+' · '+x.sku+' · '+(!x.available?'Unavailable':'Low balance'))) +
@@ -1192,7 +1320,7 @@ function salesDesk(snapshot, request, current) {
             bizForm('retry',order+bizPick('kind','Service',['hosting','registration']),'Queue recheck')))}
         </div><div>
         ${bizBox('Recurring revenue estimate',stats([['Monthly',cash(d.mrr)],['Annual',cash(d.mrr*12)],['Issued renewals due in 30 days',cash(forecast.amount||0)],['Approved and requested commissions',cash(d.liability)]])+
-          '<p>Based on active v46 hosting and domain renewal prices at sale. Actual renewal collections may differ.</p>')}
+          '<p>Based on active hosting and domain renewal prices at sale. Actual renewal collections may differ.</p>')}
         ${bizBox('Customers',stats([['Paying customers',c.buyers],['First purchase in 30 days',c.recent||0],['Repeat purchase rate',rate(c.repeat,c.buyers)],
           ['Average lifetime collections',cash(Math.round(c.lifetime||0))],['Enquiry emails later purchasing',rate(f.converted,f.leads)],
           ['Renewal retention · 30 days',rate(op.renewals.paid,op.renewals.due)],['Checkout drop-off · opted in',rate(Math.max(0,metrics.starts-metrics.paid),metrics.starts)]]))}
@@ -1948,12 +2076,13 @@ function salesDesk(snapshot, request, current) {
     })
     $('#deskTitle').textContent=headings[tab]
     $('#deskSub').textContent=day(focusDay)+' · India time'+(snapshot.example?' · Sample data':live?'':' · Private preview')
-    for(const selector of ['#salesFilterToggle','#salesFilters'])$(selector).hidden=['Home','Billing','Tickets','Operations','Business','Finance','Today','Suppliers','Projects','Guides'].includes(tab)||role==='Billing'
-    $('#salesAdd').hidden=['Billing','Operations','Tickets','Business','Finance','Today','Suppliers','Projects','Guides'].includes(tab)||!canSell
+    for(const selector of ['#salesFilterToggle','#salesFilters'])$(selector).hidden=['Home','Billing','Tickets','Operations','Business','Finance','Today','Customers','Suppliers','Projects','Guides'].includes(tab)||role==='Billing'
+    $('#salesAdd').hidden=['Billing','Operations','Tickets','Business','Finance','Today','Customers','Suppliers','Projects','Guides'].includes(tab)||!canSell
     bindSales()
-    if(['Tickets','Operations','Business','Finance','Today','Suppliers','Projects','Guides'].includes(tab)){
+    if(['Tickets','Operations','Business','Finance','Today','Customers','Suppliers','Projects','Guides'].includes(tab)){
       $('#salesMain').innerHTML='<div id="deskTools" class="vhTools" aria-live="polite"></div>'
       const node=$('#deskTools')
+      if(tab==='Customers')return careView(node,request,false)
       if(tab==='Projects')return projectView(node,request,false)
       if(tab==='Suppliers')return supplierView(node)
       if(tab==='Guides')return guideView(node)

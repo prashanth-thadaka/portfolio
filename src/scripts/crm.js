@@ -11,7 +11,7 @@ function salesDesk(snapshot, request, current) {
     tabs.Tickets='MessageCircle'
     headings.Tickets='Support tickets'
     if(role==='Owner'){
-      for(const [k,title] of Object.entries({Today:'Daily actions and insights',Projects:'Website projects',Suppliers:'Supplier comparison',Guides:'Guide publishing'})){
+      for(const [k,title] of Object.entries({Customers:'Customer 360° and inventory',Today:'Daily actions and insights',Projects:'Website projects',Suppliers:'Supplier comparison',Guides:'Guide publishing'})){
         tabs[k]=k==='Projects'?'Columns3':'ChartColumn';headings[k]=title
       }
       tabs.Business='ChartColumn'
@@ -383,12 +383,13 @@ function salesDesk(snapshot, request, current) {
     })
     $('#deskTitle').textContent=headings[tab]
     $('#deskSub').textContent=day(focusDay)+' · India time'+(snapshot.example?' · Sample data':live?'':' · Private preview')
-    for(const selector of ['#salesFilterToggle','#salesFilters'])$(selector).hidden=['Home','Billing','Tickets','Operations','Business','Finance','Today','Suppliers','Projects','Guides'].includes(tab)||role==='Billing'
-    $('#salesAdd').hidden=['Billing','Operations','Tickets','Business','Finance','Today','Suppliers','Projects','Guides'].includes(tab)||!canSell
+    for(const selector of ['#salesFilterToggle','#salesFilters'])$(selector).hidden=['Home','Billing','Tickets','Operations','Business','Finance','Today','Customers','Suppliers','Projects','Guides'].includes(tab)||role==='Billing'
+    $('#salesAdd').hidden=['Billing','Operations','Tickets','Business','Finance','Today','Customers','Suppliers','Projects','Guides'].includes(tab)||!canSell
     bindSales()
-    if(['Tickets','Operations','Business','Finance','Today','Suppliers','Projects','Guides'].includes(tab)){
+    if(['Tickets','Operations','Business','Finance','Today','Customers','Suppliers','Projects','Guides'].includes(tab)){
       $('#salesMain').innerHTML='<div id="deskTools" class="vhTools" aria-live="polite"></div>'
       const node=$('#deskTools')
+      if(tab==='Customers')return careView(node,request,false)
       if(tab==='Projects')return projectView(node,request,false)
       if(tab==='Suppliers')return supplierView(node)
       if(tab==='Guides')return guideView(node)

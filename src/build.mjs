@@ -30,6 +30,9 @@ const keys=solo?[mode]:Object.keys(routes)
 const read=file=>fs.readFileSync(file,'utf8'),write=(p,data)=>{p=path.join(output,p);fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,data)}
 const target=k=>(solo?'':routes[k][0])+(web||k==='lost'?'':'index.html')
 const css=sass.compile('src/styles/site.scss',{loadPaths:['node_modules'],style:'compressed',logger:sass.Logger.silent}).css
+const split=['production','qa'].includes(mode)
+const publicCSS=split?sass.compileString(read('src/styles/site.scss').replace(/@import '(crm|messages|workspace|setup)';/g,''),
+ {loadPaths:['src/styles','node_modules'],style:'compressed',logger:sass.Logger.silent}).css:css
 const sources={}
 for(const k of keys){
  const [route,n,,desc]=routes[k],canonical=site+(solo?'':route)
@@ -74,8 +77,8 @@ ${verification}<title>${e(title)}</title><meta name="description" content="${e(d
 <link rel="icon" href="assets/mark.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/favicon.png">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/manrope.woff2"><link rel="preload" as="font" type="font/woff2" crossorigin href="assets/dm-sans-regular.woff2">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/dm-sans-semibold.woff2">
-<link rel="stylesheet" href="assets/site.css">
-<script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org','@graph':graph})}</script><script defer src="assets/main.js"></script>${k==='dashboard'?'<script defer src="assets/partner.js"></script>':k==='client'?'<script defer src="assets/client.js"></script>':''}</head>
+<link rel="stylesheet" href="assets/${split&&['client','dashboard'].includes(k)?'dashboard':'site'}.css">
+<script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org','@graph':graph})}</script>${split&&(k==='hub'||k==='websiteplanner'||sectorsByPage[k])?'<script defer src="assets/planning.js"></script>':''}<script defer src="assets/main.js"></script>${k==='dashboard'?'<script defer src="assets/partner.js"></script>':k==='client'?'<script defer src="assets/client.js"></script>':''}</head>
 <body id="top" class="page-${k} ${solo?'standalone':''}"><svg class="sprite" width="0" height="0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">${sprite}</svg>${body}</body></html>`
  sources[k]=html.replace(/[ \t]+$/gm,"").replaceAll('"assets/','"'+root+'assets/').replaceAll(', assets/',', '+root+'assets/')
 }
@@ -84,7 +87,12 @@ fs.mkdirSync(output,{recursive:true})
 fs.cpSync('src/assets',output+'/assets',{recursive:true,filter:f=>!solo||!path.extname(f)||f.includes(mode+'webs-')||/\.(woff2|svg|png)$|share.jpg/.test(f)})
 fs.cpSync('src/licenses',output+'/licenses',{recursive:true})
 for(const k of keys)write(target(k)+(web&&k!=='lost'?'index.html':''),sources[k])
-write('assets/site.css',css)
+write('assets/site.css',publicCSS)
+if(split)write('assets/dashboard.css',css)
+const planning=read('src/scripts/planner-model.mjs').replace('export function','function')+'\n'+read('src/scripts/website-planner.js')+'\n'+
+ read('src/scripts/industry-sites.js')+'\n'+read('src/scripts/hub-model.mjs').replace(/^export /gm,'')+'\n'+read('src/scripts/hub.js')
+const dependencies='$,all,on,click,press,circle,data,form,selects,chooseValue,parseDomain,prepare,downloadLocal,addProject,itemService'
+if(split)write('assets/planning.js',`'use strict'\nwindow.vhPlanning=({${dependencies},getCart})=>{\n${planning}\n}`)
 const servicesMap=Object.fromEntries([...groups.Hosting,...groups.Services,'domains'].map(k=>[k,routes[k][1]]))
 const config={cart:mode==='production'?{...cartCatalog,mode:'Staging'}:cartCatalog,preview:review,mail:brand.mail,wa:brand.whatsapp,services:servicesMap,advisor:solo?undefined:advisor}
 const app=read('src/scripts/app.js').replace('/*READERS*/',()=>read('src/scripts/readers.js')) .replace('/*STUDIO*/',()=>read('src/scripts/studio.js')).replace('/*DATA*/',JSON.stringify(config))
@@ -96,13 +104,12 @@ const app=read('src/scripts/app.js').replace('/*READERS*/',()=>read('src/scripts
   .replace('/*EXPERIENCES*/',()=>read('src/scripts/experiences.js'))
   .replace('/*PRICING*/',()=>read('src/scripts/pricing.js'))
   .replace('/*JOURNEYS*/',()=>read('src/scripts/cart-model.mjs').replace(/^export /gm,'')+'\n'+read('src/scripts/journeys.js')+'\n'+read('src/scripts/storefront.js')+'\n'+read('src/scripts/purchase.js')+'\n'+read('src/scripts/cart.js')+'\n'+read('src/scripts/bundles.js')+'\n'+read('src/scripts/enquiry.js')+'\n'+read('src/scripts/account-ui.js')+'\n'+read('src/scripts/checkout.js'))
-  .replace('/*HUB*/',()=>solo?'':read('src/scripts/hub-model.mjs').replace(/^export /gm,'')+'\n'+read('src/scripts/hub.js'))
-  .replace('/*INDUSTRY_SITES*/',()=>solo?'':read('src/scripts/industry-sites.js'))
-  .replace('/*WEBSITE_PLANNER*/',()=>solo?'':read('src/scripts/planner-model.mjs').replace('export function','function')+'\n'+read('src/scripts/website-planner.js'))
+  .replace('/*HUB*/',()=>solo?'':split?`if(typeof window.vhPlanning==='function'){window.vhPlanning({${dependencies},getCart});delete window.vhPlanning}`:planning)
+  .replace('/*INDUSTRY_SITES*/','').replace('/*WEBSITE_PLANNER*/','')
   .replace('/*ADVISOR*/',()=>solo?'':read('src/scripts/advisor.js'))
 write('assets/main.js',app)
 const setupModel=read('src/scripts/setup-model.mjs').replace(/^export /gm,'')
-const workspace=read('src/scripts/projects.js')+'\n'+read('src/scripts/tickets.js')+'\n'+setupModel+'\nconst reviewBuild='+review+'\n'+read('src/scripts/workspace.js')+'\n'+(review?read('src/scripts/demo-entry.js'):'')
+const workspace=read('src/scripts/care.js')+'\n'+read('src/scripts/projects.js')+'\n'+read('src/scripts/tickets.js')+'\n'+setupModel+'\nconst reviewBuild='+review+'\n'+read('src/scripts/workspace.js')+'\n'+(review?read('src/scripts/demo-entry.js'):'')
 if(!solo)write('assets/client.js',read('src/scripts/client.js').replace('/*ACCOUNT*/',()=>read('src/scripts/account-ui.js')+'\n'+read('src/scripts/client-business.js')+'\n'+read('src/scripts/inbox.js')+'\n'+read('src/scripts/profile.js')+'\n'+read('src/scripts/onboarding.js')).replace('/*WORKSPACE*/',()=>workspace).replace('/*DEMO*/',()=>review?read('src/scripts/client-demo.js'):''))
 write('assets/partner.js',read('src/scripts/partner.js').replace('/*LINKS*/',()=>read('src/scripts/links.js')).replace('/*WORKSPACE*/',()=>workspace+'\n'+(review?read('src/scripts/desk-demo.js'):'' )).replace('/*CRM*/',()=>
   read('src/scripts/crm-model.mjs').replace(/^export /gm,'')+'\n'+read('src/scripts/messages-model.mjs').replace(/^export /gm,'')+'\n'+

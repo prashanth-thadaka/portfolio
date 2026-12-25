@@ -15,7 +15,8 @@
         ${bizBox('Daily actions · '+d.channel,
           reportDetail('Orders to check · '+d.queue.length,reportLines(d.queue,r=>r.id+' · '+r.payment+' · '+r.fulfillment))+
           reportDetail('Overdue first replies · '+d.late.length,reportLines(d.late,r=>r.department+' · '+r.id+' · '+r.priority))+
-          reportDetail('Project updates',reportLines(d.work,r=>r.lead+' · '+r.event+' · '+day(r.recorded)))+
+          reportDetail('Project updates',reportLines(d.work,r=>r.lead+' · '+r.event+' · '+day(r.recorded)+(r.deadline?' · due '+r.deadline:'')))+
+          reportDetail('Open migrations',reportLines(d.moves||[],r=>r.lead+' · '+r.stage+' · '+(r.slot||day(r.recorded))))+
           reportDetail('Cancellations',reportLines(d.cancellations,r=>r.lead+' · '+r.state+' · '+r.details))+
           reportDetail('Low balances and unavailable products',reportLines(s.quotes.filter(x=>!x.available||x.balance!==null&&x.balance<x.warning),
             x=>x.supplier+' · '+x.sku+' · '+(!x.available?'Unavailable':'Low balance'))) +
@@ -31,7 +32,7 @@
             bizForm('retry',order+bizPick('kind','Service',['hosting','registration']),'Queue recheck')))}
         </div><div>
         ${bizBox('Recurring revenue estimate',stats([['Monthly',cash(d.mrr)],['Annual',cash(d.mrr*12)],['Issued renewals due in 30 days',cash(forecast.amount||0)],['Approved and requested commissions',cash(d.liability)]])+
-          '<p>Based on active v46 hosting and domain renewal prices at sale. Actual renewal collections may differ.</p>')}
+          '<p>Based on active hosting and domain renewal prices at sale. Actual renewal collections may differ.</p>')}
         ${bizBox('Customers',stats([['Paying customers',c.buyers],['First purchase in 30 days',c.recent||0],['Repeat purchase rate',rate(c.repeat,c.buyers)],
           ['Average lifetime collections',cash(Math.round(c.lifetime||0))],['Enquiry emails later purchasing',rate(f.converted,f.leads)],
           ['Renewal retention · 30 days',rate(op.renewals.paid,op.renewals.due)],['Checkout drop-off · opted in',rate(Math.max(0,metrics.starts-metrics.paid),metrics.starts)]]))}

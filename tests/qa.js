@@ -628,6 +628,12 @@ async function cartJourneys(){
         fits()
         hit('.vhCompare summary')
         const choice=get('#basketDomain select')
+        choice.selectedIndex=4
+        choice.dispatchEvent(new frame.contentWindow.Event('change'))
+        if(!get('#siteOptions').hidden){
+          assert(get('#siteOptions').textContent.includes('migration brief'),'migration instructions')
+          fits()
+        }
         choice.selectedIndex=3
         choice.dispatchEvent(new frame.contentWindow.Event('change'))
         assert(get('#payCart').hidden&&get('#cartTerms').textContent.includes('Transfer'),'transfer must be reviewed')
@@ -790,6 +796,14 @@ async function orderDeskJourney(){
       if(url==='/api/partner/crm-tickets')return Response.json({staff:[],tickets:[{id:'S-0123456789AB',version:0,state:'Open',lead:row.id,
         action:'Hosting support',details:'Check DNS',priority:'Normal',created:billingNow}]})
       if(url==='/api/partner/crm-ticket')return Response.json({version:0,posts:[]})
+      if(url==='/api/partner/crm-care'){
+        const member={id:'member',name:row.name,email:row.email,sites:1}
+        const site={hostname:'customer.example',provider:'WHM/cPanel',project:'project-123',capacity:100,used:92,
+          renewal:'2027-03-30',maintenance:'2027-01-29',price:4000,cost:1200,status:'Online',ssl:'Valid',account:member.id}
+        return Response.json(JSON.parse(options.body).account?{account:member,providers:[site.provider],orders:[],sites:[site],
+          moves:[{stage:'Access arranged',history:[],lead:row.id,choices:['Scheduled'],sites:[]}],activity:[],services:[],tickets:[],projects:[],messages:[]}:
+          {customers:[member],inventory:[site]})
+      }
       if(url==='/api/partner/crm-suppliers')return Response.json({keys:['shared:0'],quotes:[],active:[],tax:0})
       if(url==='/api/partner/crm-launch')return Response.json({channel:'preview',customers:{},funnel:{},forecast:{},metrics:{},queue:[],late:[],cancellations:[],work:[],payments:[],settlements:[],products:[],industries:[],suppliers:[]})
       if(url==='/api/partner/crm-content')return Response.json({items:[],targets:['/help/']})
@@ -830,9 +844,15 @@ async function orderDeskJourney(){
     }
     win.location.hash='crm'
     await until(()=>get('[data-tab="Orders"]'))
-    for(const [label,selector] of Object.entries({Today:'[data-op="backup"]',Projects:'[data-project]',Suppliers:'#scenario',Guides:'#guideEditor',Business:'#bookEditor'})){
+    for(const [label,selector] of Object.entries({Customers:'[data-account]',Today:'[data-op="backup"]',Projects:'[data-project]',Suppliers:'#scenario',Guides:'#guideEditor',Business:'#bookEditor'})){
       get('[data-tab="'+label+'"]').click()
       await until(()=>get(selector))
+      if(label==='Customers'){
+        get('[data-account]').click()
+        await until(()=>get('[data-care="site"]'))
+        get('[data-care="site"]').closest('details').open=true
+        if(!get('[data-care="move"] input[name="slot"]'))throw Error('Missing migration schedule')
+      }
       if(d.documentElement.scrollWidth>width+1)throw Error(label+' overflow '+width)
     }
     get('[data-tab="Operations"]').click()

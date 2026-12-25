@@ -206,6 +206,7 @@ export function pricing(context) {
     </div>
     <div class="priceIntro"><p id="rateGuide">${initial.intro}</p></div>
     ${context === 'web' ? '' : '<div id="domainCarry" tabindex="-1" hidden>[i:Globe] <span></span><strong></strong><button id="dropDomain" class="link">[i:X] Remove</button></div>'}
+    ${context==='pricing'?'<h2 class="visually">Compare packages and renewal terms</h2>':''}
     <div id="plans" role="group" aria-label="Select a plan">${initial.names.map((n, i) => tier(initial, i)).join('')}</div>
     <div class="planSummary"><div><strong id="choiceHeading"></strong><p id="choiceGuide"></p></div><button type="button" class="link" data-fit-open aria-expanded="false" aria-controls="fitPanel">[i:Compass] Help me choose a plan</button><button class="link sharePlan" type="button">[i:Link] Copy plan link</button></div><div id="shareFeedback" role="status"></div>
     <div id="fitPanel" hidden>

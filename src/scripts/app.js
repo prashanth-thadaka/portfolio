@@ -15,6 +15,7 @@ for(const [key,plan] of Object.entries(data.cart.plans)){
 }
 for(const [key,name] of Object.entries(data.services))optionsList.add(new Option(name+' · Discuss scope',key))
 $('#basketDomain select').add(new Option('Transfer my domain','Transfer my domain'))
+$('#basketDomain select').add(new Option('Migrate my website','Migrate my website'))
 /*PICKERS*/
 function revealBrief(hash){
  if(document.querySelector('.partnerExtras') && hash){

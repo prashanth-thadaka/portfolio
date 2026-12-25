@@ -3,6 +3,7 @@
   if (!root) return
   const model = JSON.parse($('#wpData').textContent)
   model.examplePricing=data.cart.examplePricing
+  if(!model.examplePricing&&$('.wpNote'))$('.wpNote').textContent='Check taxes, setup charges and renewal rates before ordering.'
   for(const [i,p] of model.design.entries()){
     const source=data.cart.plans.design
     Object.assign(p,{name:source.names[i],monthly:source.monthly[i],annual:source.annual[i]})
@@ -189,8 +190,8 @@
     const {items,term,planner,choice}=cartProject
     form.elements.organisation.value=org.value.trim()
     // Respect “Arrange my own” even after a previous planner configuration.
-    if(items.length===1 && cart.plannerHost)cart.items=cart.items.filter(item=>itemService(item)!=='host')
-    addProject(items,term,{industry:profile().id,planner,plannerHost:items.length>1,choice,domain:choice===2?'':cart.domain})
+    if(items.length===1 && getCart().plannerHost)getCart().items=getCart().items.filter(item=>itemService(item)!=='host')
+    addProject(items,term,{industry:profile().id,planner,plannerHost:items.length>1,choice,domain:choice===2?'':getCart().domain})
   }
   $('#wpEnquire').onclick = () => {
     prepare('web',message,'Discuss your website','Planner')

@@ -5,7 +5,7 @@
     "build": "node src/build.mjs && node server/package.mjs",
     "dev": "node server/local.mjs",
     "build:production": "node src/build.mjs production && node server/package.mjs production",
-    "check:release": "npm run build && npm test && npm run build:production && node --test tests/production.mjs && python3 tests/static.py dist build/production",
+    "check:release": "npm run build && npm test && npm run build:production && node --test tests/production.mjs && python3 tests/static.py dist build/production && python3 tests/scanner.py",
     "check:security:fresh": "VH_REQUIRE_FRESH_SCAN=true python3 scripts/security.py",
     "check:security": "python3 scripts/security.py",
     "check:backup": "python3 tests/backup.py",

@@ -8,6 +8,14 @@ click('[data-prepaid]',b=>{
 })
 if(data.cart.promotion&&!$('#cartPromo'))$('#cartBill').insertAdjacentHTML('beforebegin',
   '<details id="cartPromo"><summary>Promotion code</summary><div class="fields"><label>Code<input id="promoInput" maxlength="20"></label><button class="link" id="applyPromo" type="button">Apply code</button></div><p role="alert" id="promoError"></p></details>')
+if(!data.cart.examplePricing&&$('.startingNote span')){
+  $('.startingNote span').textContent='Web design and hosting use annual pricing. Confirm other service estimates before ordering.'
+  for(const [type,sku] of [['web','design'],['host','shared']]){
+    const plan=data.cart.plans[sku],prices=plan.annual.filter((n,i)=>!plan.disabled?.[i])
+    const price=$('.service-'+type+' .startingPrice strong')
+    if(price)price.textContent=prices.length?cartINR(Math.min(...prices)):'Ask for availability'
+  }
+}
 const resource=$('#foot-faq')
 if(resource){
   const root=resource.querySelector('a[href*="client-dashboard"]')?.getAttribute('href')?.split('client-dashboard')[0]??'/'

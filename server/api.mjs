@@ -78,6 +78,7 @@ export async function handle(request, env, ctx) {
     q = (sql, ...args) => db.prepare(sql).bind(...args),
     now = Date.now()
   if(['public-service','partner-click','help-vote'].includes(op))return publicDesk(op,request,env,q,now,data)
+  if(op==='shared-plan')return sharedPlan(request,env,q,now,data)
   if(op==='journey')return journeyCount(request,env,q,now,data)
   if(op.startsWith('demo-'))return productionBuild?fail('Unknown action.',404):demoSession(op,request,data,env,q,now)
   if(op==='account-code')return requestCode(request,env,q,now,data,ctx)
@@ -170,7 +171,7 @@ export async function handle(request, env, ctx) {
         await q('DELETE FROM sessions WHERE partner=?', id).run()
       }
     }
-    if(productionBuild&&op!=='login')return reply({id,signIn:true})
+    if((productionBuild||protectedStaff)&&op!=='login')return reply({id,signIn:true})
     const sid = key(), sessionToken=await digest(sid)
     await db.batch([
       q('DELETE FROM sessions WHERE expires<=? OR token=?', now, token),
@@ -189,6 +190,7 @@ export async function handle(request, env, ctx) {
       return ticketDesk(op,request,env,q,now,data,{...grant,id:viewer.id})
     if(viewer&&grant&&['Owner','Admin','Support'].includes(grant.role)&&op==='crm-files')return privateFile(request,env,q,now,data,{...grant,id:viewer.id})
     if(viewer&&grant?.role==='Owner'){
+      if(op==='crm-care')return careDesk(request,env,q,now,data,viewer,false)
       if(op==='crm-projects')return projectDesk(request,env,q,now,data,viewer)
       if(op==='crm-launch')return launchDesk(request,env,q,now,data,viewer)
       if(op==='crm-content')return contentDesk(request,env,q,now,data,viewer)

@@ -73,10 +73,11 @@
           data.stories.filter(s=>s.visible).map(s=>bizForm('withdraw',bizHidden('id',s.id)+esc(s.title),'Unpublish')).join(''))}
         </div><div>
         ${bizBox('Launch control',`<p>Current mode · ${esc(data.launch)}</p><p>Opening checkout requires a production deployment and recent acceptance records for every item after the last publication. Maintenance pauses checkout and preserves access to support and existing orders.</p>
+          <p>${data.checks.filter(item=>data.reviews.some(r=>r.item===item&&r.tested>=Date.now()-(item==='Fresh malware scan'?3:30)*86400000&&!versions.some(v=>v.stage==='Published'&&v.recorded>r.tested))).length} of ${data.checks.length} checks current. Record open issues in Operations and clear the affected approval until resolved.</p>
           ${data.checks.map(item=>{
             const r=data.reviews.find(t=>t.item===item)
-            const stale=r&&(r.tested<Date.now()-30*86400000||versions.some(v=>v.stage==='Published'&&v.recorded>r.tested))
-            return `<details><summary>${esc(item)} · ${r&&!stale?'Reviewed':'Pending'}</summary>
+            const stale=r&&(r.tested<Date.now()-(item==='Fresh malware scan'?3:30)*86400000||versions.some(v=>v.stage==='Published'&&v.recorded>r.tested))
+            return `<details><summary>${esc(item)} · ${r&&!stale?'Reviewed':'Pending'}</summary>${r?'<p>Last verified '+esc(new Date(r.tested).toLocaleString('en-IN'))+' · '+esc(r.actor)+'</p>':''}
               ${bizForm('review',bizHidden('item',item)+bizField('proof','Approval reference · clear to revoke',r?.proof||''),'Save review')}</details>`
           }).join('')}
           ${bizForm('mode',bizPick('mode','Change mode',['Staging','Maintenance','Open'],data.launch)+bizField('confirm','Type the new mode to confirm'),'Apply mode')}`)}

@@ -77,7 +77,7 @@ function identityForm(node,request,done,preview,start='login',message='',resetTo
 
 function billingInputs(container,profile={},includeContact=true){
   const fields=[['name','Full name','name',60],['phone','Phone number','tel-national',10],
-    ['company','Company (optional)','organization',90],['tax_id','Tax ID (optional)','off',24],
+    ['company',includeContact?'Company (optional)':'Company name','organization',90],['tax_id','GSTIN or tax ID (optional)','off',24],
     ['address','Street address','street-address',180],['city','City','address-level2',60],
     ['region','State or region','address-level1',60],['postal','Postal code','postal-code',16],['country','Country','country-name',60]]
   container.innerHTML=fields.slice(includeContact?0:2).map(([key,label,auto,max])=>

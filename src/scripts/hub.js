@@ -192,7 +192,7 @@ if ($('#toolkit')) {
     if(!plan)return
     const domain=choices.site ? {domain:choices.site,choice:0} :
       choices.domains.length===1?{domain:choices.domains[0],choice:1}:{}
-    const items=cart.items.some(item=>itemService(item)===plan.service)?[]:[{key:plan.service}]
+    const items=getCart().items.some(item=>itemService(item)===plan.service)?[]:[{key:plan.service}]
     addProject(items,null,{toolkitService:plan.service,toolkit:plan.brief,...domain})
   })
   click('#kitSave',()=>downloadLocal(plan.report,'Veehoster-action-plan.txt','text/plain'))

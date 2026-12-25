@@ -8,6 +8,7 @@
         if(f){
           const a=f.elements.action
           if(Array.from(a.options).some(x=>x.value===s.actions[2]))a.value=s.actions[2]
+          a.onchange?.()
           if(helpTopic&&!f.elements.details.value)f.elements.details.value='Help with '+helpTopic+' · '
           f.elements.details.focus()
         }
@@ -23,8 +24,9 @@
     const add=(group,key,when,label,order='',view='order')=>{
       if(!muted.includes(group))items.push({group,key,when,label,order,view,read:read.includes(key)})
     }
+    if(account.business&&!account.orders.length)add('Services','welcome',events.at(-1)?.recorded||Date.now(),'Welcome. Complete your billing profile and review your saved package.')
     for(const o of account.orders){
-      add('Payments',o.id+':'+o.payment+':'+o.attempts.length,o.attempts.at(-1)?.checked||o.created,'Payment · '+o.payment+' · '+o.id,o.id)
+      add('Payments',o.id+':'+o.payment+':'+o.attempts.length,o.attempts[0]?.checked||o.created,(o.payment==='Failed'?'Payment failed · Review and retry':o.payment==='Paid'?'Payment verified · View receipt':'Payment · '+o.payment)+' · '+o.id,o.id)
       for(const r of o.requests){
         const when=r.closed||r.replied||r.created
         add('Support',r.id+':'+when,when,r.action+' · '+(r.replied&&!r.closed?'Team replied':r.state),r.id)
@@ -41,6 +43,16 @@
             label+' · Renewal due '+day(s.renewal),o.id,s.kind)
       }
     }
+    for(const event of account.care||[]){
+      if(event.kind==='project'&&event.deadline&&event.deadline<=dateKey(Date.now()+86400000)&&['Share design','Request final approval','Start testing','Confirm launch'].includes(event.event)){
+        add('Services','care:due:'+event.lead+':'+event.recorded,Math.max(event.recorded,Date.parse(event.deadline)-106200000),'Review due · '+event.deadline+' · '+event.lead,event.lead)
+        continue
+      }
+      const waiting=['Share design','Request final approval','Preview ready','Eligible'].includes(event.event)
+      add('Services','care:'+event.lead+':'+event.recorded,event.recorded,(waiting?'Action required · ':'')+event.event+' · '+event.lead+(event.deadline?' · '+event.deadline:''),event.lead)
+    }
+    for(const o of account.orders)for(const r of o.requests)if(r.closed&&!r.rating)
+      add('Support','rate:'+r.id,r.closed,'Rate your support experience · '+r.id,r.id)
     if(account.saved?.reminder&&account.saved.reminder<=Date.now())add('Services','saved:'+account.saved.saved,account.saved.reminder,'Your saved package is available in Overview until '+day(account.saved.expires))
     for(const r of account.business?.incidents||[])add('Services','status:'+r.id,r.recorded,r.service+' · '+r.state+' · '+r.message)
     for(const {action,recorded} of events)add('Security',action+':'+recorded,recorded,
@@ -53,7 +65,7 @@
       ${items.map((i,n)=>`<div class="vhPost"><small>${i.read?'Read':'Unread'} · ${i.group} · ${esc(new Date(i.when).toLocaleString('en-IN'))}</small>
         <p>${esc(i.label)}</p><div class="actions">
         <button class="link" data-read="${n}">Mark ${i.read?'unread':'read'}</button>
-        ${i.group==='Support'?'<button class="link" data-tab="Tickets">Open tickets</button>':i.order?`<button class="link" data-order="${esc(i.order)}" data-view="${i.view}">View details</button>`:''}</div></div>`).join('')||empty('You’re up to date.') }`)+
+        ${i.key.startsWith('care:')?`<button class="link" data-tab="${account.care.find(a=>a.lead===i.order)?.kind==='migration'?'Websites':'Projects'}">Review progress</button>`:i.key==='welcome'?'<button class="link" data-tab="Profile">Billing profile</button>':i.group==='Support'?'<button class="link" data-tab="Tickets">Open tickets</button>':i.order?`<button class="link" data-order="${esc(i.order)}" data-view="${i.view}">View details</button>`:''}</div></div>`).join('')||empty('You’re up to date.') }`)+
       section('In-dashboard updates',`<form id="inboxEdit">${['Payments','Services','Support','Renewals'].map(k=>
         `<label class="salesCheck"><input name="${k}" type="checkbox" ${muted.includes(k)?'':'checked'}>${k}</label>`).join('')}
         <p>Security events always appear here. Manage email and WhatsApp reminders separately under each service.</p>

@@ -60,6 +60,8 @@
 }
 .vhTools {
   .salesBox form input[type=checkbox]{width:auto;justify-self:start}
+  [data-care] .fields {min-width:0;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
+  [data-care] label,[data-care] input,[data-care] select,[data-care] textarea {min-width:0;max-width:100%}
   [data-files] .actions {flex-wrap:wrap}
   .salesBox>details,.salesBox>form {margin-block:12px}
   .salesBox .link {white-space:normal;text-align:start}

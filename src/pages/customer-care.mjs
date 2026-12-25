@@ -23,7 +23,7 @@ const articles=[
     'Open Renewals, check the service, amount and due date, then pay through PayU. For a pending payment, use Check payment before attempting another payment.',
     'Open Invoices for the paid record and choose Download PDF. Request a billing review from the order if the amount looks wrong.'],
   ['migration','Migration','How do I move a website without losing mail?',
-    'Keep the old host active. Back up files, databases, mail and DNS records. Request Website migration and agree on a final content-sync window.',
+    'Keep the old host active. Back up files, databases, mail and DNS records. Open Websites in the client dashboard and agree on a final content-sync window.',
     'Test the new copy, HTTPS, email and forms before changing DNS. Keep the old copy available until DNS changes have settled and backups are confirmed.'],
   ['security','Security','How do I protect my account?',
     'In Profile, enable the authenticator if available. Enter the setup key in your authenticator app and verify the six-digit code. Store the recovery key privately.',

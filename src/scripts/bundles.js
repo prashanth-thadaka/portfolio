@@ -76,21 +76,74 @@ $('button',recoveryTools).onclick=async()=>{
   try{
     const selected={...cartSelection(),items:cart.items.filter(i=>i.key!=='domains'),code:''}
     delete selected.registration
+    delete selected.sites
+    delete selected.migrate
     if(!costOf(selected))throw Error('Choose a package before saving.')
     await requestAPI('client-cart',{action:'save',cart:selected,reminder:$('input',recoveryTools).checked})
     out.textContent='Saved. Resume from your client dashboard.'
   }catch(error){out.textContent=error.message}
 }
-if(new URLSearchParams(location.search).get('resume')==='1'){
-  requestAPI('client-cart',{}).then(({cart:saved,summary})=>{
+const planToken=location.hash.match(/^#package=([a-f0-9]{48})$/)?.[1]
+if(planToken||new URLSearchParams(location.search).get('resume')==='1'){
+  ;(planToken?requestAPI('shared-plan',{action:'open',token:planToken}):requestAPI('client-cart',{})).then(({cart:saved,summary})=>{
     if(!saved||!summary||!costOf(saved)){toast('Please review the current plans. Your saved cart has expired or changed.');return}
     const box=document.createElement('div')
     box.className='vhCompare'
     const copy=document.createElement('p')
     copy.textContent=summary
     const b=document.createElement('button')
-    b.className='link';b.textContent='Replace this cart with my saved plans'
+    b.className='link';b.textContent=planToken?'Use these shared packages instead':'Replace this cart with my saved plans'
     b.onclick=()=>{cart={...emptyCart(),...saved};saveCart();box.remove();showList()}
     box.append(copy,b);basket.prepend(box);showList()
-  }).catch(()=>toast('Sign in to your client dashboard to resume.'))
+  }).catch(()=>toast(planToken?'Shared plans are unavailable or expired.': 'Sign in to your client dashboard to resume.'))
+}
+
+// The names stay in this tab until the customer checks out. Sharing sends priced plan IDs only.
+function configureSites(){
+  let area=$('#siteOptions')
+  if(!area){
+    area=document.createElement('div');area.id='siteOptions';area.className='vhCompare'
+    area.innerHTML=`<p data-tip></p><label>Additional websites you already own<input maxlength="900" placeholder="example.in, example.org"></label>
+      <small></small><p role="alert"></p>`
+    $('#basketDomain').after(area)
+    $('input',area).oninput=e=>{cart.additional=e.target.value;saveCart();validateSites(false)}
+  }
+  const item=cart.items.find(i=>itemService(i)==='host'&&i.tier!==undefined)
+  area.hidden=!item
+  if(!item)return
+  const plan=data.cart.plans[item.key],tier=item.tier
+  const limit=Math.min(20,parseInt(plan.features[tier][0],10))
+  area.dataset.limit=limit
+  $('label',area).hidden=limit<=1&&!cart.additional
+  $('input',area).value=cart.additional||''
+  const guide=['Keep your registrar. Connect DNS after setup and preserve your mail records.','Check availability and add the registration to include it in payment.','Choose a domain route now or ask for help before checkout.','Transfer review is separate from hosting. Keep your transfer code private.','Keep your current hosting active. Submit the migration brief under Websites after payment. Migration scope and fees require separate approval.']
+  $('[data-tip]',area).textContent=guide[cart.choice]
+  $('small',area).textContent=(limit>1?'List up to '+(limit-1)+' extra sites for staff review. Registration is separate. ':'')+
+    'Hosting only · '+formatINR(plan.monthly[tier]*12)+' over 12 monthly invoices or '+formatINR(plan.annual[tier])+' annually. Annual renewal '+formatINR(plan.renewal?.[tier]??plan.annual[tier])+'.'
+  validateSites(false)
+}
+function validateSites(requirePrimary=true){
+  if(!hasHosting())return true
+  const siteList=extraSites(),area=$('#siteOptions'),primary=parseDomain(cart.domain).name
+  const message=siteList.length>=Number(area.dataset.limit)?'Choose a larger plan or remove extra sites.':
+    siteList.some(n=>parseDomain(n).name!==n||!parseDomain(n).valid)||new Set([...siteList,primary]).size!==siteList.length+1?'Use separate valid root domains with no duplicates.':
+    requirePrimary&&(cart.choice===4||siteList.length)&&(!primary||![0,4].includes(cart.choice)&&!cart.registration)?'Add your primary domain first.':''
+  $('[role=alert]',area).textContent=message
+  if(message&&requirePrimary)area.scrollIntoView({block:'center'})
+  return !message
+}
+const sharing=document.createElement('details')
+sharing.className='vhCompare'
+sharing.innerHTML='<summary>Share package choices</summary><p>Anyone with the link can view the selected plans at current prices for 48 hours. Domains, discounts, notes and contact details are excluded.</p><button type="button" class="link">Create link</button><input aria-label="Package link" readonly hidden><p role="status"></p>'
+recoveryTools.after(sharing)
+$('button',sharing).onclick=async()=>{
+  const info=$('[role=status]',sharing),link=$('input',sharing)
+  link.hidden=true
+  try{
+    const items=cart.items.filter(i=>Number.isInteger(i.tier)).map(({key,tier})=>({key,tier}))
+    if(!items.length)throw Error('Choose a priced package first.')
+    const {token}=await requestAPI('shared-plan',{action:'create',cart:{items,term:cart.term,prepaid:cart.prepaid||1,code:''}})
+    link.value=location.origin+'/#package='+token;link.hidden=false;link.select()
+    info.textContent='Copy the selected link. No message has been sent.'
+  }catch(error){info.textContent=error.message}
 }

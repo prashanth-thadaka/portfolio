@@ -1,7 +1,7 @@
 // Per-request immutable commercial configuration. Published values never mutate the build or other tenants.
 const baseBook=env=>env.book?.catalog||cartCatalog
 const productGroups=['VPS','Cloud','Business email','SSL','Google Workspace','Reseller hosting','Dedicated server']
-const releaseItems=['Supplier balances and mappings','Refund and settlement drill','Project approvals and uploads','Support routing','Fresh malware scan','SEO and redirects','Accessibility and mobile performance','Alerts and recovery','Catalogue and margins','Taxes and invoices','Payment callbacks','Domain registration and renewal','Hosting lifecycle','Sender delivery','WhatsApp tested or disabled','Restore drill','Permissions and security','Policy approval','Performance and mobile','Monitoring and rollback']
+const releaseItems=['Customer journey and checkout','Domain and migration approvals','Provider inventory isolation','Privacy and notification preferences','Owner pilot acceptance','Supplier balances and mappings','Refund and settlement drill','Project approvals and uploads','Support routing','Fresh malware scan','SEO and redirects','Accessibility and mobile performance','Alerts and recovery','Catalogue and margins','Taxes and invoices','Payment callbacks','Domain registration and renewal','Hosting lifecycle','Sender delivery','WhatsApp tested or disabled','Restore drill','Permissions and security','Policy approval','Performance and mobile','Monitoring and rollback']
 const publicServices=['Website','Hosting','Domains','Payments','Email']
 function defaultProducts(){
   const items=[]
@@ -210,7 +210,9 @@ async function businessDesk(request,env,q,now,data,viewer){
       incidents:await list('SELECT * FROM status_events WHERE channel=? ORDER BY id DESC LIMIT 50',channel),
       stories:await list('SELECT * FROM approved_stories WHERE channel=? ORDER BY id DESC',channel),votes:await list('SELECT * FROM help_votes')})
   }
-  if(!await intakeLimit(request,q,now,'business-'+(action==='sync'?'read':'write'),action==='sync'?3:80))return fail('Try later.',429)
+  // Catalogue publishing must never exhaust the owner's ability to pause checkout or revoke approval.
+  const bucket=action==='sync'?'read':action==='mode'&&data.mode==='Maintenance'?'pause':action==='review'?(data.proof?'review':'revoke'):'write'
+  if(!await intakeLimit(request,q,now,'business-'+bucket,({read:3,pause:10,review:40,revoke:40,write:80})[bucket]))return fail('Try later.',429)
   if(action==='book')return editBook(env,q,now,data,viewer)
   if(action==='sync')return supplierRead(env,q,now,channel)
   let stmt
@@ -235,7 +237,7 @@ async function businessDesk(request,env,q,now,data,viewer){
       if(!productionBuild||channel!=='live'||!env.book?.approved||env.PAYU_LIVE_ENABLED!=='true'||
         (env.RC_MODE==='live'&&!config.ResellerClub)||(env.SERVICE_AUTOMATION==='live'&&!config.Hosting)||
         !config.Pricing||!config.PayU||!config.Email||!config.Security||!config.Deployment||
-        !releaseItems.every(item=>reviews.some(r=>r.item===item&&r.tested>=latest.stamp&&r.tested>=now-30*86400000)))
+        !releaseItems.every(item=>reviews.some(r=>r.item===item&&r.tested>=latest.stamp&&r.tested>=now-(item==='Fresh malware scan'?3:30)*86400000)))
         return fail('Complete production configuration, catalogue and current acceptance reviews before opening checkout.',409)
     }
     stmt=q('INSERT OR REPLACE INTO launch_modes VALUES(?,?,?,?)',channel,data.mode,viewer.id,now)

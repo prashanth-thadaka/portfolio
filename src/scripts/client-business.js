@@ -27,7 +27,7 @@
     return `<div class="vhStatus">${s.kind==='hosting'?`<details><summary>Backup history and restore</summary>
       ${backups.map(b=>'<p>'+esc(b.stamp)+' · '+esc(b.label)+'</p>').join('')||'<p>No verified backup records. Request a backup below.</p>'}
       <p>For a restore, select Restore request and specify a recorded date. Staff will confirm the scope before replacing files.</p></details>
-      <p>SSL · ${s.progress?.expires?('Recorded expiry '+day(s.progress.expires)):'Check in Setup'} · DNS · ${esc(s.progress?.dns||'Awaiting check')}</p>`:''}<p>${Number.isFinite(days)?days<0?'Overdue by '+(-days)+' days':days+' days until renewal':'Renewal timing unconfirmed'}</p>
+      <p>SSL · ${s.progress?.expires?('Recorded expiry '+day(s.progress.expires)):'Check in Setup'} · DNS · ${esc(s.progress?.dns||'Awaiting check')}</p>`:''}<p>${Number.isFinite(days)?days<0?'Overdue by '+(-days)+' days'+(s.kind==='domain'?'. Ask support to verify expiry, redemption status and restoration fees before paying.':''):days+' days until renewal':'Renewal timing unconfirmed'}</p>
       <p>Use the setup guide to check DNS and SSL. ${s.kind==='hosting'?'Manage email and backups in cPanel.':'Request DNS or nameserver changes below.'}</p>
       <div class="actions"><a class="link" href="../help/#guide-${s.kind}">Troubleshooting</a><a class="link" href="../status/">Service updates</a></div>
       ${managed?`<button type="button" class="link" data-usage>Check disk and bandwidth usage</button><p role="status" data-stats></p>

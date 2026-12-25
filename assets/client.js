@@ -13,7 +13,110 @@
   const helpTopic=['start','hosting','domain','wordpress','email','ssl','billing','migration','security'].includes(topic)?topic:''
   const landing=helpTopic?'Tickets':new URLSearchParams(location.search).get('renewals')==='1'?'Renewals':'Overview'
   tab=landing
-    // Shared owner, support and client controls. The server authorises each subject and action.
+  // Both dashboards use the same workflow. Server responses restrict actions and data to the signed-in role.
+async function careView(node,send,client,id='',message='',orders=[]){
+  const api=data=>send(client?'client-care':'crm-care',{...data,account:id})
+  const cash=n=>(n/100).toLocaleString('en-IN',{style:'currency',currency:'INR'})
+  const date=t=>new Date(t).toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata'})
+  const list=(rows,format)=>rows.map(r=>'<p>'+esc(format(r))+'</p>').join('')||'<p>No records yet.</p>'
+  const box=(title,body)=>'<section class="salesBox"><h2>'+esc(title)+'</h2>'+body+'</section>'
+  const field=(name,title,value='',type='text',extra='required')=>`<label>${title}<input name="${name}" type="${type}" value="${esc(value)}" ${extra}></label>`
+  const pick=(name,title,items,selected)=>`<label>${title}<select name="${name}">${items.map(v=>`<option ${v===selected?'selected':''}>${esc(v)}</option>`).join('')}</select></label>`
+  const confirm=title=>`<label><input type="checkbox" required> ${title}</label>`
+  const submit=label=>`<button class="btn outline">${label}</button><p role="alert"></p>`
+  const warning=s=>s.capacity&&s.used>=s.capacity*.8?' · At least 80% of storage used':''
+  node.textContent='Loading websites and services…'
+  try{
+    const d=await api({})
+    if(!node.isConnected)return
+    if(!client&&!id){
+      const sites=d.inventory.filter(s=>s.status!=='Retired')
+      const total=k=>sites.reduce((n,r)=>n+r[k],0)
+      const today=new Date(Date.now()+19800000).toISOString().slice(0,10)
+      node.innerHTML=box('Customers',`<label>Find by name, email, domain or provider<input type="search" data-find></label>
+        ${d.customers.map(c=>`<button class="salesRow" data-account="${esc(c.id)}"><span>${esc(c.name||c.email)}<small>${esc(c.company||c.email)}</small></span><span>${c.sites} sites</span></button>`).join('')||'<p>No registered customers.</p>'}`)+
+        box('Hosting inventory',`<p>${sites.length} sites · Monthly cost ${cash(total('cost'))} · Revenue ${cash(total('price'))} · Gross margin ${cash(total('price')-total('cost'))}</p>
+        ${sites.map(s=>`<button class="salesRow" data-account="${esc(s.account)}"><span>${esc(s.hostname)}<small>${esc(s.provider)} · ${esc(s.status)}${warning(s)} · SSL ${esc(s.ssl)}</small></span><span>${s.renewal<=today?'Renewal due':'Renews'} ${esc(s.renewal)}<small>${s.maintenance<=today?'Maintenance due':'Maintenance'} ${esc(s.maintenance)}</small></span></button>`).join('')}`)
+      const rows=node.querySelectorAll('[data-account]')
+      rows.forEach(b=>b.onclick=()=>careView(node,send,false,b.dataset.account))
+      node.querySelector('[data-find]').oninput=e=>{
+        const query=e.target.value.trim().toLowerCase()
+        const matches=new Set([...d.customers,...sites].filter(r=>[r.email,r.name,r.company,r.hostname,r.provider].join(' ').toLowerCase().includes(query)).map(r=>r.account||r.id))
+        rows.forEach(b=>b.hidden=!matches.has(b.dataset.account))
+      }
+      return
+    }
+    const siteForm=s=>`<details><summary>${esc(s.hostname||'Add a managed website')}</summary>
+      <form data-care="site" data-version="${s.revision||0}"><div class="fields">
+      ${field('hostname','Root domain',s.hostname,'text',s.hostname?'readonly':'required')}
+      ${pick('provider','Provider',d.providers,s.provider)}${field('project','Project reference · no credentials',s.project)}
+      ${pick('status','Deployment',['Pending','Online','Maintenance','Degraded','Offline','Retired'],s.status)}
+      ${pick('ssl','SSL',['Unknown','Valid','Expiring','Expired'],s.ssl)}${field('php','PHP version if applicable',s.php,'text','maxlength="18"')}
+      ${field('used','Storage used · MB',s.used,'number')}${field('capacity','Limit · MB, 0 if unknown',s.capacity,'number')}
+      ${['cost','price'].map(k=>field(k,k==='cost'?'Monthly cost · INR':'Monthly price · INR',(s[k]??0)/100,'number','required min="0" step="0.01"')).join('')}
+      ${field('renewal','Renewal',s.renewal,'date')}${field('maintenance','Next maintenance',s.maintenance,'date')}
+      ${field('confirm','Repeat domain to confirm')}</div>${submit('Save website')}
+      ${s.hostname&&d.sync?'<button class="link" name="sync">Read provider status</button>':''}</form></details>`
+    const summary=client?'':box(d.account.name||d.account.email,`<button type="button" class="link" data-back>All customers</button>
+      <p>${esc(d.account.email)} · ${esc(d.account.company)}</p>
+      <p>Collected ${cash(d.orders.filter(o=>o.payment==='Paid').reduce((n,o)=>n+o.total,0))} before refunds</p>`)+
+      box('Orders and invoices',list(d.orders,o=>[o.id,o.number?'Invoice VH-'+String(o.number).padStart(6,'0'):'',o.payment,cash(o.total),o.fulfillment,o.payment==='Paid'&&o.contribution!=null?'Estimated contribution '+cash(o.contribution):''].filter(Boolean).join(' · ')))+
+      box('Services',list(d.services,s=>[s.lead,s.kind,s.hostname,s.renewal].join(' · ')))+
+      box('Support and projects',list(d.tickets,t=>[t.id,t.department,t.action,t.state].join(' · '))+list(d.projects,p=>[p.lead,p.event,date(p.recorded),p.deadline].join(' · ')))+
+      box('Communication and account activity',list(d.messages,m=>[date(m.updated),m.channel,m.template,m.state].join(' · '))+list(d.activity,a=>date(a.recorded)+' · '+a.action))
+    const inventory=box('Managed websites',d.sites.map(s=>`<div class="vhPost"><b>${esc(s.hostname)}</b><p>${esc(s.status)} · SSL ${esc(s.ssl)} ${s.php?' · PHP '+esc(s.php):''} · Updated ${date(s.updated)}</p>
+      <p>Storage ${s.used} MB${s.capacity?' / '+s.capacity+' MB':''}${warning(s)} · Maintenance ${esc(s.maintenance)}</p>
+      ${client?'':`<p>${esc(s.provider)} · Monthly margin ${cash(s.price-s.cost)}</p>${siteForm(s)}`}</div>`).join('')+(client?'<p>Use Hosting for cPanel, backups and changes. Contact support if a website is missing.</p>':siteForm({})))
+    const domains=orders.flatMap(o=>o.payment==='Paid'?o.services.filter(s=>s.kind==='domain'&&s.renewal).map(s=>({id:o.id,label:s.hostname+' · '+s.renewal})):[])
+    const bulk=!domains.length?'':box('Domain renewal review',`<form data-care="renewals">${domains.map(s=>`<label><input type="checkbox" name="domain" value="${esc(s.id)}"> ${esc(s.label)}</label>`).join('')}
+      ${confirm('Request a renewal review for the selected domains. Pay individual invoices separately.') }${submit('Request review')}</form>`)
+    const migration=box('Website migrations',d.moves.map((m,i)=>`<details ${m.stage!=='Start'||m.requested?'open':''}>
+      <summary>${esc(m.lead)} · ${esc(m.stage==='Start'&&m.requested?'Complete migration brief':m.stage)}</summary>
+      ${m.sites.length?'<p>Additional sites for setup review · '+esc(m.sites.join(', '))+'</p>':''}
+      ${m.history.map(h=>`<div class="vhPost"><b>${esc(h.stage)} · ${date(h.recorded)}</b><p>${esc(h.details)} ${esc(h.slot)}</p>
+      ${h.preview?`<a class="link" target="_blank" rel="noopener noreferrer" href="${esc(h.preview)}">Review preview</a>`:''}</div>`).join('')}
+      ${client&&m.stage==='Eligible'&&d.vault?`<button type="button" class="link" data-vault="${i}">Open secure credential handoff</button><p role="alert"></p>`:''}
+      ${m.choices.length?`<form data-care="move" data-index="${i}">
+      ${pick('stage','Record next step',m.choices)}
+      ${m.choices.includes('Scheduled')?field('slot','Scheduled date · IST','','date'):''}
+      ${m.choices.includes('Preview ready')?field('preview','HTTPS preview address','','url'):''}
+      <label>${m.choices.includes('Assessment requested')?'Current host, site platform, size, database and email needs':m.choices.includes('Scheduled')?'Time window, backup and rollback plan':m.stage==='Approved'?'DNS and email records checked, TTL and recovery plan':m.stage==='DNS switched'?'Website, forms, database, SSL and email checks or rollback reason':'Details and decision'}
+      <textarea name="details" minlength="5" maxlength="650" required></textarea></label>
+      <p>Never enter passwords or transfer codes. Arrange temporary access through a verified private handoff. Preserve existing DNS and email until the preview is approved.</p>
+      ${confirm('I confirm this step. Recording it does not change DNS or move any files.')}${submit('Record step')}</form>`:m.stage==='Verified'?'<p>Migration complete.</p>':'<p>Waiting for the next authorised update.</p>'}</details>`).join('')||'<p>Available for paid hosting orders.</p>')
+    node.innerHTML='<p role="status">'+esc(message)+'</p><div class="salesColumns"><div>'+(client?inventory:summary)+'</div><div>'+(!client?inventory:bulk)+migration+'</div></div>'
+    const back=node.querySelector('[data-back]')
+    if(back)back.onclick=()=>careView(node,send,false)
+    node.querySelectorAll('[data-vault]').forEach(b=>b.onclick=async()=>{
+      const m=d.moves[b.dataset.vault]
+      try{const {url}=await api({action:'vault',lead:m.lead,revision:m.revision,confirm:true});location.assign(url)}
+      catch(e){b.nextElementSibling.textContent=e.message}
+    })
+    for(const f of node.querySelectorAll('[data-care]'))f.onsubmit=async e=>{
+      e.preventDefault()
+      const data={...Object.fromEntries(new FormData(f)),action:f.dataset.care}
+      if(data.action==='site'){
+        data.revision=Number(f.dataset.version)
+        for(const k of ['used','capacity','cost','price'])data[k]=Math.round(Number(data[k])*(k==='cost'||k==='price'?100:1))
+        if(e.submitter?.name==='sync')data.action='sync'
+      }else{
+        data.confirm=true
+        if(data.action==='move'){
+          const m=d.moves[f.dataset.index]
+          data.lead=m.lead;data.revision=m.revision
+          if(data.preview)try{data.preview=new URL(data.preview).href}catch{}
+        }else data.leads=new FormData(f).getAll('domain')
+      }
+      if(e.submitter)e.submitter.disabled=true
+      try{
+        const result=await api(data)
+        await careView(node,send,client,id,result.created==null?'Update recorded.':result.created+' new renewal requests. Check Tickets for existing requests.',orders)
+      }catch(error){f.querySelector('[role=alert]').textContent=error.message;if(e.submitter)e.submitter.disabled=false}
+    }
+  }catch(error){node.textContent=error.message}
+}
+
+  // Shared owner, support and client controls. The server authorises each subject and action.
   async function filePanel(node,send,prefix,scope,subject){
     const apiFile=fields=>send(prefix+'files',{scope,subject,...fields})
     try{
@@ -71,21 +174,44 @@
         ${projects.map(r=>`<button class="salesRow" data-project="${esc(r.id)}" aria-pressed="${r===p}"><span>${esc(r.name)}<small>${esc(r.id)}</small></span><span>${esc(r.stage)}</span></button>`).join('')}</section>
         <section class="salesBox"><h2>Milestones</h2>${stages.map((stage,i)=>`<p>${i+1}. ${esc(stage)} · ${i<p.index?'Completed':i===p.index?'Current':'Upcoming'}</p>`).join('')}</section></div>
         <section class="salesBox"><h2>${esc(p.stage)}</h2><p>${tips[p.index]}</p><p role="status">${esc(message)}</p>
-        ${p.history.map(h=>`<div class="vhPost"><b>${esc(h.event)}</b><small>${new Date(h.recorded).toLocaleString('en-IN')}</small><p>${esc(h.body)}</p>
+        ${p.history.map(h=>`<div class="vhPost"><b>${esc(h.event)} · v${h.revision}</b>${h.deadline?'<p>Due '+esc(h.deadline)+'</p>':''}<small>${new Date(h.recorded).toLocaleString('en-IN')}</small><p>${esc(h.body)}</p>
         ${h.link?`<a class="link" target="_blank" rel="noopener noreferrer" href="${esc(h.link)}">Open ${esc(new URL(h.link).hostname)}</a>`:''}</div>`).join('')}
-        <div data-files></div>${p.actions.length?`<form><label>Next step<select name="action">${p.actions.map(a=>'<option>'+esc(a)+'</option>').join('')}</select></label>
+        <details><summary>Page content and versions · ${p.pages?.length||0}</summary>
+          ${(p.pages||[]).map((a,i)=>`<details><summary>${esc(a.page)} · v${a.revision}</summary><p>${esc(a.body)}</p>${client&&p.index<5?'<button type="button" class="link" data-copy="'+i+'">Use this version</button>':''}</details>`).join('')}
+          ${client&&p.index<5?'<form data-page><label>Page title<input required maxlength="70" name="page"></label><label>Headings, text and reference links<textarea name="body" required rows="6" maxlength="2200"></textarea></label><p>Keep the same title to save a new version. Use attachments for your logo and images.</p><button class="btn outline">Save page</button><p role="alert"></p></form>':''}</details>
+        <div data-files></div>${p.actions.length?`<form data-step-form>
+          ${!client?'<label>Target date for next step<input type="date" name="deadline"></label>':''}
+          ${client&&p.index===0?'<label>Audience and business goal<input name="goal" maxlength="160" required></label><label>Pages and brand references<input name="pages" required maxlength="300"></label>':''}
+          ${client&&p.index===7?'<label><input type="checkbox" required> I received site access, final files and maintenance instructions.</label>':''}<label>Next step<select name="action">${p.actions.map(a=>'<option>'+esc(a)+'</option>').join('')}</select></label>
           ${!client&&[2,3,5,6].includes(p.index)?'<label>HTTPS preview or live address<input type="url" name="link" required></label>':''}
           <label>Instructions or feedback<textarea name="body" required maxlength="2000" minlength="3" rows="5"></textarea></label>
           <label><input type="checkbox" required> I confirm this step for ${esc(p.id)}. This records approval only and never deploys a website or starts billing.</label>
           <button class="btn primary">Save update</button><p role="alert"></p></form>`:'<p>Waiting for '+(client?'the project team':'the customer')+'.</p>'}</section></div>`
       for(const b of node.querySelectorAll('[data-project]'))b.onclick=()=>projectView(node,send,client,b.dataset.project)
       filePanel(node.querySelector('[data-files]'),send,prefix,'project',p.id)
-      const f=node.querySelector('form')
+      const page=node.querySelector('[data-page]')
+      if(page){
+        for(const b of node.querySelectorAll('[data-copy]'))b.onclick=()=>{
+          const a=p.pages[b.dataset.copy]
+          page.elements.page.value=a.page;page.elements.body.value=a.body;page.elements.body.focus()
+        }
+        page.onsubmit=async e=>{
+          e.preventDefault()
+          const title=page.elements.page.value.trim()
+          try{
+            await send(prefix+'projects',{id:p.id,action:'page',page:title,body:page.elements.body.value,revision:p.pages.find(x=>x.page===title)?.revision||0})
+            await projectView(node,send,client,p.id,'Page saved.')
+          }catch(error){page.querySelector('[role=alert]').textContent=error.message}
+        }
+      }
+      const f=node.querySelector('[data-step-form]')
       if(f)f.onsubmit=async e=>{
         e.preventDefault()
         const b=f.querySelector('button');b.disabled=true
         try{
-          await send(prefix+'projects',{id:p.id,revision:p.revision,...Object.fromEntries(new FormData(f)),confirm:true})
+          const fields=Object.fromEntries(new FormData(f))
+          if(fields.goal)fields.body=[fields.goal,fields.pages,fields.body].join('\n')
+          await send(prefix+'projects',{id:p.id,revision:p.revision,...fields,confirm:true})
           await projectView(node,send,client,p.id,'Milestone recorded.')
         }catch(error){f.querySelector('[role=alert]').textContent=error.message;b.disabled=false}
       }
@@ -670,7 +796,7 @@ function identityForm(node,request,done,preview,start='login',message='',resetTo
 
 function billingInputs(container,profile={},includeContact=true){
   const fields=[['name','Full name','name',60],['phone','Phone number','tel-national',10],
-    ['company','Company (optional)','organization',90],['tax_id','Tax ID (optional)','off',24],
+    ['company',includeContact?'Company (optional)':'Company name','organization',90],['tax_id','GSTIN or tax ID (optional)','off',24],
     ['address','Street address','street-address',180],['city','City','address-level2',60],
     ['region','State or region','address-level1',60],['postal','Postal code','postal-code',16],['country','Country','country-name',60]]
   container.innerHTML=fields.slice(includeContact?0:2).map(([key,label,auto,max])=>
@@ -708,7 +834,7 @@ function billingInputs(container,profile={},includeContact=true){
     return `<div class="vhStatus">${s.kind==='hosting'?`<details><summary>Backup history and restore</summary>
       ${backups.map(b=>'<p>'+esc(b.stamp)+' · '+esc(b.label)+'</p>').join('')||'<p>No verified backup records. Request a backup below.</p>'}
       <p>For a restore, select Restore request and specify a recorded date. Staff will confirm the scope before replacing files.</p></details>
-      <p>SSL · ${s.progress?.expires?('Recorded expiry '+day(s.progress.expires)):'Check in Setup'} · DNS · ${esc(s.progress?.dns||'Awaiting check')}</p>`:''}<p>${Number.isFinite(days)?days<0?'Overdue by '+(-days)+' days':days+' days until renewal':'Renewal timing unconfirmed'}</p>
+      <p>SSL · ${s.progress?.expires?('Recorded expiry '+day(s.progress.expires)):'Check in Setup'} · DNS · ${esc(s.progress?.dns||'Awaiting check')}</p>`:''}<p>${Number.isFinite(days)?days<0?'Overdue by '+(-days)+' days'+(s.kind==='domain'?'. Ask support to verify expiry, redemption status and restoration fees before paying.':''):days+' days until renewal':'Renewal timing unconfirmed'}</p>
       <p>Use the setup guide to check DNS and SSL. ${s.kind==='hosting'?'Manage email and backups in cPanel.':'Request DNS or nameserver changes below.'}</p>
       <div class="actions"><a class="link" href="../help/#guide-${s.kind}">Troubleshooting</a><a class="link" href="../status/">Service updates</a></div>
       ${managed?`<button type="button" class="link" data-usage>Check disk and bandwidth usage</button><p role="status" data-stats></p>
@@ -831,6 +957,7 @@ function billingInputs(container,profile={},includeContact=true){
         if(f){
           const a=f.elements.action
           if(Array.from(a.options).some(x=>x.value===s.actions[2]))a.value=s.actions[2]
+          a.onchange?.()
           if(helpTopic&&!f.elements.details.value)f.elements.details.value='Help with '+helpTopic+' · '
           f.elements.details.focus()
         }
@@ -846,8 +973,9 @@ function billingInputs(container,profile={},includeContact=true){
     const add=(group,key,when,label,order='',view='order')=>{
       if(!muted.includes(group))items.push({group,key,when,label,order,view,read:read.includes(key)})
     }
+    if(account.business&&!account.orders.length)add('Services','welcome',events.at(-1)?.recorded||Date.now(),'Welcome. Complete your billing profile and review your saved package.')
     for(const o of account.orders){
-      add('Payments',o.id+':'+o.payment+':'+o.attempts.length,o.attempts.at(-1)?.checked||o.created,'Payment · '+o.payment+' · '+o.id,o.id)
+      add('Payments',o.id+':'+o.payment+':'+o.attempts.length,o.attempts[0]?.checked||o.created,(o.payment==='Failed'?'Payment failed · Review and retry':o.payment==='Paid'?'Payment verified · View receipt':'Payment · '+o.payment)+' · '+o.id,o.id)
       for(const r of o.requests){
         const when=r.closed||r.replied||r.created
         add('Support',r.id+':'+when,when,r.action+' · '+(r.replied&&!r.closed?'Team replied':r.state),r.id)
@@ -864,6 +992,16 @@ function billingInputs(container,profile={},includeContact=true){
             label+' · Renewal due '+day(s.renewal),o.id,s.kind)
       }
     }
+    for(const event of account.care||[]){
+      if(event.kind==='project'&&event.deadline&&event.deadline<=dateKey(Date.now()+86400000)&&['Share design','Request final approval','Start testing','Confirm launch'].includes(event.event)){
+        add('Services','care:due:'+event.lead+':'+event.recorded,Math.max(event.recorded,Date.parse(event.deadline)-106200000),'Review due · '+event.deadline+' · '+event.lead,event.lead)
+        continue
+      }
+      const waiting=['Share design','Request final approval','Preview ready','Eligible'].includes(event.event)
+      add('Services','care:'+event.lead+':'+event.recorded,event.recorded,(waiting?'Action required · ':'')+event.event+' · '+event.lead+(event.deadline?' · '+event.deadline:''),event.lead)
+    }
+    for(const o of account.orders)for(const r of o.requests)if(r.closed&&!r.rating)
+      add('Support','rate:'+r.id,r.closed,'Rate your support experience · '+r.id,r.id)
     if(account.saved?.reminder&&account.saved.reminder<=Date.now())add('Services','saved:'+account.saved.saved,account.saved.reminder,'Your saved package is available in Overview until '+day(account.saved.expires))
     for(const r of account.business?.incidents||[])add('Services','status:'+r.id,r.recorded,r.service+' · '+r.state+' · '+r.message)
     for(const {action,recorded} of events)add('Security',action+':'+recorded,recorded,
@@ -876,7 +1014,7 @@ function billingInputs(container,profile={},includeContact=true){
       ${items.map((i,n)=>`<div class="vhPost"><small>${i.read?'Read':'Unread'} · ${i.group} · ${esc(new Date(i.when).toLocaleString('en-IN'))}</small>
         <p>${esc(i.label)}</p><div class="actions">
         <button class="link" data-read="${n}">Mark ${i.read?'unread':'read'}</button>
-        ${i.group==='Support'?'<button class="link" data-tab="Tickets">Open tickets</button>':i.order?`<button class="link" data-order="${esc(i.order)}" data-view="${i.view}">View details</button>`:''}</div></div>`).join('')||empty('You’re up to date.') }`)+
+        ${i.key.startsWith('care:')?`<button class="link" data-tab="${account.care.find(a=>a.lead===i.order)?.kind==='migration'?'Websites':'Projects'}">Review progress</button>`:i.key==='welcome'?'<button class="link" data-tab="Profile">Billing profile</button>':i.group==='Support'?'<button class="link" data-tab="Tickets">Open tickets</button>':i.order?`<button class="link" data-order="${esc(i.order)}" data-view="${i.view}">View details</button>`:''}</div></div>`).join('')||empty('You’re up to date.') }`)+
       section('In-dashboard updates',`<form id="inboxEdit">${['Payments','Services','Support','Renewals'].map(k=>
         `<label class="salesCheck"><input name="${k}" type="checkbox" ${muted.includes(k)?'':'checked'}>${k}</label>`).join('')}
         <p>Security events always appear here. Manage email and WhatsApp reminders separately under each service.</p>
@@ -1086,7 +1224,7 @@ function billingInputs(container,profile={},includeContact=true){
     const steps=state.steps.map(([id,label,done],i)=>`<details class="vhStep" data-task="${id}" ${selected===id?'open':''}>
       <summary><span class="vhNumber ${done?'isDone':''}">${done?ico('Check'):i+1}</span>${esc(label)}
         ${badge(done?'Done':id===state.next?'Next':'Pending',done?4:id===state.next?1:0)}</summary>
-      <div>${body(id,done)}</div></details>`).join('')
+      <div>${body(id,done)}${done?'':`<p><a class="link" href="../help/#guide-${({payment:'billing',active:state.hosting?'hosting':'domain',dns:'domain',site:'wordpress',launch:'start'})[id]||id}">Read step-by-step instructions</a></p>`}</div></details>`).join('')
     const requests=o.requests.filter(r=>r.kind===s.kind)
     return `<div class="salesColumns vhSetup"><div class="salesBox">
       <div class="vhHead"><small>${state.hosting?'Hosting':'Domain'} · ${esc(o.id)}</small><h2>${wrap(title)}</h2>
@@ -1114,7 +1252,7 @@ function billingInputs(container,profile={},includeContact=true){
       show(o,s.kind)
       const select=$('#serviceRequest select')
       if(select&&Array.from(select.options).some(opt=>opt.value===b.dataset.assist)){
-        select.value=b.dataset.assist
+        select.value=b.dataset.assist;select.onchange?.()
         $('#serviceRequest input[name=details]').focus()
       }else $('#salesDialog .salesHistory')?.scrollIntoView({block:'nearest'})
       return
@@ -1168,12 +1306,15 @@ function billingInputs(container,profile={},includeContact=true){
     const open=orders.reduce((n,o)=>n+o.requests.filter(r=>r.state==='Open').length,0)
     const list=(rows,render,msg)=>rows.map(render).join('')||empty(msg)
     if(tab==='Tickets'&&!account.limited)return '<div id="ticketList" class="vhTools" aria-live="polite"></div>'
+    if(tab==='Websites'&&!account.limited)return '<div class="vhTools" id="mySites" aria-live="polite"></div>'
     if(tab==='Projects'&&!account.limited)return '<div class="vhTools" id="myProjects" aria-live="polite"></div>'
     if(tab==='Inbox'&&!account.limited)return inboxPage()
     if(tab==='Setup')return setupPage()
     if(tab==='Profile'&&account.profile)return accountSettings()
     if(tab==='Orders')return section('Order history',(account.business?'<button class="link" id="statement">Download service statement</button>':'')+list(orders,orderRow,'No orders yet.'))
-    if(tab==='Hosting'||tab==='Domains')return section(tab==='Hosting'?'Hosting plans':'Domain names',
+    if(tab==='Hosting'||tab==='Domains')return (account.business?section(tab==='Hosting'?'Manage websites':'Domain management',
+      (tab==='Hosting'?'<p>Review site health and migration progress. Open your plan below for cPanel, email and backups.</p>':'<p>Select a domain to view DNS and transfer requests. Use Websites to request several renewal reviews together.</p>')+
+      '<button class="link" data-tab="Websites">Websites and renewal requests</button>'):'')+section(tab==='Hosting'?'Hosting plans':'Domain names',
       list(services.filter(r=>r.s.kind===(tab==='Hosting'?'hosting':'domain')),serviceRow,'No matching services yet.'))
     const due=renewals.filter(({s})=>s.bill&&s.bill.payment!=='Paid')
     if(tab==='Invoices')return (due.length?section('Renewal invoices',list(due,({o,s})=>row(o,s.kind,'ReceiptText',
@@ -1199,6 +1340,7 @@ function billingInputs(container,profile={},includeContact=true){
     const action=next?`<button class="btn white" data-order="${next.o.id}" data-view="${next.s.kind}">Review invoice ${ico('ArrowRight')}</button>`:links[0]
     return `<div class="salesMetrics">${metrics.map(([icon,title,n,hint])=>
       `<article><span>${ico(icon)} ${title}</span><strong>${n}</strong><small>${esc(hint)}</small></article>`).join('')}</div>
+      ${account.business&&orders.some(o=>o.migrate&&o.payment==='Paid'&&!(account.care||[]).some(e=>e.lead===o.id))?section('Start your migration','<p>Tell us about your existing host before you change DNS.</p><button class="link" data-tab="Websites">Complete migration brief</button>'):''}
       ${setupOverview()}
       <section class="deskSpot"><div><span>${ico('CalendarClock')} ${next?'Next renewal':'Services'}</span>
         <h2>${next?wrap(next.s.hostname):'Explore new services'}</h2>
@@ -1211,7 +1353,7 @@ function billingInputs(container,profile={},includeContact=true){
   function render(message=''){
     const {limited,orders,channel}=account
     const name=account.profile?.name||orders[0]?.name||'Client'
-    const menu=limited?tabs:{Overview:tabs.Overview,Setup:'CircleCheck',...tabs,...account.business?{Projects:'CircleCheck'}:{},Tickets:'Headset',Inbox:'Bell',...(account.profile?{Profile:'Shield'}:{})}
+    const menu=limited?tabs:{Overview:tabs.Overview,Setup:'CircleCheck',...tabs,...account.business?{Websites:'Globe',Projects:'CircleCheck'}:{},Tickets:'Headset',Inbox:'Bell',...(account.profile?{Profile:'Shield'}:{})}
     const nav=Object.entries(menu).map(([key,icon])=>
       `<button data-tab="${key}" aria-pressed="${key===tab}">${ico(icon)} ${key}</button>`).join('')
     if(account.inbox?.recovered)message='Recovery key used. Open Profile and set up your authenticator again before signing out.'
@@ -1223,6 +1365,7 @@ function billingInputs(container,profile={},includeContact=true){
       links:links[1],content:`<div id="salesNotice" role="status">${esc(message)}</div><div class="portalError" role="alert"></div>
       ${account.saved&&tab==='Overview'?'<section class="salesBox"><h2>Continue your purchase</h2><p>Saved until '+day(account.saved.expires)+'. Prices and availability will be checked again.</p><a class="link" href="../pricing/?resume=1">Review saved cart</a> <button class="link" id="forgetBasket">Remove saved cart</button></section>':''}
       ${content()}<dialog id="salesDialog" aria-labelledby="dialogTitle"></dialog>`})
+    if(tab==='Websites'&&!limited)careView($('#mySites'),api,true,'','',account.orders)
     if(tab==='Projects'&&!limited)projectView($('#myProjects'),api,true)
     if(tab==='Profile'&&account.profile)setupAccount()
     if(tab==='Tickets'&&!limited)clientTickets()
@@ -1392,7 +1535,8 @@ function billingInputs(container,profile={},includeContact=true){
         <p>${esc(r.details)}</p>${r.response?`<p>Veehoster · ${esc(r.response)}</p>`:''}</li>`).join('')}</ol></div>`:''}
       ${actions.length?`<form id="serviceRequest"><div class="fields"><label>Service request<select name="action">
         ${actions.map(a=>`<option>${esc(a)}</option>`).join('')}</select></label>
-        <a class="link" href="../help/#guide-${s.kind}">Check common issues first</a>
+        <a class="link" data-help-link href="../help/#guide-${s.kind}">Check common issues first</a>
+        <p data-request-tip role="status"></p><label hidden data-check-order>Repeat the order ID ${esc(o.id)}<input name="confirm" autocomplete="off"></label>
         <label>Details<input name="details" maxlength="400" placeholder="Describe your request"></label></div>
         <p>Leave out passwords and payment details. Requests require review and never charge your card automatically.</p>
         <label class="salesCheck"><input type="checkbox" required>${demo?'Save a sample request in this tab':'Send this request to Veehoster for review'}</label>
@@ -1411,6 +1555,35 @@ function billingInputs(container,profile={},includeContact=true){
     if(!dialog.open)dialog.showModal()
     dialog.scrollTop=0
     bindService(dialog,o)
+    const requestForm=dialog.querySelector('#serviceRequest')
+    if(requestForm){
+      const choice=requestForm.elements.action
+      choice.onchange=()=>{
+        const value=choice.value
+        const tips={
+          'Change nameservers':'List the new nameservers. Save the current DNS zone and email records before a change.',
+          'DNS changes':'Include record type, hostname, current value, replacement and TTL. Keep private keys out of the request.',
+          'Domain transfer':'Confirm the transfer direction and current registrar. Support will verify eligibility and arrange a private handoff.',
+          'Change domain lock':'Specify lock or unlock, the reason and the required window. We verify ownership first.',
+          'Update domain contact':'Specify which contact role needs updating. Do not attach identity documents.',
+          'Verify ownership':'Ask for a DNS verification challenge. Do not send passwords.',
+          'Renewal preferences':'Describe the desired renewal term. No automatic charge will be made.',
+          'PHP version':'Include current and target versions. Confirm application compatibility and backups.',
+          'Additional website':'List an existing domain covered by your hosting plan.',
+          'Email accounts':'Specify mailbox names and storage needs. Create passwords only in cPanel.',
+          'Restore request':'Include the backup date and the files or database to restore.',
+          'Website migration':'Use Websites to submit your brief and approve previews.'
+        }
+        requestForm.querySelector('[data-request-tip]').textContent=tips[value]||''
+        const verify=['Change domain lock','Update domain contact','Domain transfer','Verify ownership','Renewal preferences','PHP version','Additional website'].includes(value)
+        requestForm.elements.confirm.required=verify
+        requestForm.querySelector('[data-check-order]').hidden=!verify
+        requestForm.elements.confirm.value=''
+        const topic=/Renew|plan|Cancel|Upgrade|Downgrade/.test(value)?'billing':/DNS|domain|nameserver/.test(value)?'domain':/email/i.test(value)?'email':/migration/.test(value)?'migration':/SSL/.test(value)?'ssl':/WordPress/.test(value)?'wordpress':s.kind
+        requestForm.querySelector('[data-help-link]').href='../help/#guide-'+topic
+      }
+      choice.onchange()
+    }
     dialog.querySelectorAll('[data-do]').forEach(b=>b.onclick=()=>{
       const action=b.dataset.do
       if(action==='demoOverdue'&&demo)run(async()=>{
@@ -1456,7 +1629,7 @@ function billingInputs(container,profile={},includeContact=true){
         if(!reminder && !data.action.startsWith('Renew') && data.details.trim().length<3)throw Error('Add a short description of your request.')
         await api(reminder?'client-reminder':'client-request',{id:o.id,kind:s.kind,...(reminder?{days:Number(data.days),email:!!Number(data.days)&&!!data.email,
             whatsapp:!!Number(data.days)&&!!data.whatsapp,billing:!!Number(data.days)&&!!data.billing,consent:!!(data.email||data.whatsapp)}:
-          {action:data.action,details:data.details.trim(),consent:true})})
+          {action:data.action,details:data.details.trim(),confirm:data.confirm,consent:true})})
         await refresh('',o.id,view,reminder?'Reminder saved.':demo?'Sample request saved.':'Request sent for review.')
       })
     })

@@ -86,7 +86,7 @@
     const steps=state.steps.map(([id,label,done],i)=>`<details class="vhStep" data-task="${id}" ${selected===id?'open':''}>
       <summary><span class="vhNumber ${done?'isDone':''}">${done?ico('Check'):i+1}</span>${esc(label)}
         ${badge(done?'Done':id===state.next?'Next':'Pending',done?4:id===state.next?1:0)}</summary>
-      <div>${body(id,done)}</div></details>`).join('')
+      <div>${body(id,done)}${done?'':`<p><a class="link" href="../help/#guide-${({payment:'billing',active:state.hosting?'hosting':'domain',dns:'domain',site:'wordpress',launch:'start'})[id]||id}">Read step-by-step instructions</a></p>`}</div></details>`).join('')
     const requests=o.requests.filter(r=>r.kind===s.kind)
     return `<div class="salesColumns vhSetup"><div class="salesBox">
       <div class="vhHead"><small>${state.hosting?'Hosting':'Domain'} · ${esc(o.id)}</small><h2>${wrap(title)}</h2>
@@ -114,7 +114,7 @@
       show(o,s.kind)
       const select=$('#serviceRequest select')
       if(select&&Array.from(select.options).some(opt=>opt.value===b.dataset.assist)){
-        select.value=b.dataset.assist
+        select.value=b.dataset.assist;select.onchange?.()
         $('#serviceRequest input[name=details]').focus()
       }else $('#salesDialog .salesHistory')?.scrollIntoView({block:'nearest'})
       return

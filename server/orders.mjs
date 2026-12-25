@@ -26,6 +26,7 @@ async function startOrder(request,env,q,now,data,ticketHash) {
   const cart=data.cart
   const host=cartHost(cart,data.hostingDomain)
   if(host===null)return fail('Check your hosting domain.')
+  if(!validSiteList(baseBook(env),cart,host))return fail('Check website names and plan capacity.')
   const required=channel==='live'||env.VH_REQUIRE_ACCOUNT==='true'
   const account=await clientAuth('client-profile',request,q,now,{},channel)
   if((required||data.authenticated)&&!account)return fail('Sign in again before paying.',401)
@@ -68,6 +69,8 @@ async function startOrder(request,env,q,now,data,ticketHash) {
     const {domain,channel,price,renewal,years}=cart.registration
     snapshot.registration={domain,channel,price,renewal,years}
   }
+  if(cart.sites?.length)snapshot.sites=cart.sites
+  if(cart.migrate)snapshot.migrate=true
   if(cart.prepaid)snapshot.prepaid=cart.prepaid
   if(env.book?.merchant){
     const {name,address,gst,tax}=env.book.merchant
@@ -232,7 +235,7 @@ function cartHost(cart,host){
   return parsed?.valid&&parsed.name===name&&!name.startsWith('xn--')&&(!host||host===name)?name:null
 }
 async function selectionKey(cart,host){
-  return digest(JSON.stringify([cart.term,cart.items.map(i=>[i.key,i.tier]).sort(),host,cart.registration?.years,...cart.prepaid>1?[cart.prepaid]:[]]))
+  return digest(JSON.stringify([cart.term,cart.items.map(i=>[i.key,i.tier]).sort(),host,cart.registration?.years,...cart.prepaid>1?[cart.prepaid]:[],...cart.sites?.length?[cart.sites.slice().sort()]:[],...cart.migrate?['migrate']:[]]))
 }
 async function checkoutOptions(request,env,q,now,data){
   const config=await checkoutSettings(request,env,q)
@@ -244,7 +247,7 @@ async function checkoutOptions(request,env,q,now,data){
   if(!data.cart)return reply(result)
   const estimate=cartEstimate(baseBook(env),data.cart,channel==='preview')
   const host=cartHost(data.cart,data.hostingDomain)
-  if(!estimate||estimate.lines.some(l=>l.price===null)||host===null)return fail('Review your cart first.')
+  if(!estimate||estimate.lines.some(l=>l.price===null)||host===null||!validSiteList(baseBook(env),data.cart,host))return fail('Review your cart first.')
   result.prices=breakdown(estimate,taxRate(env,channel),data.cart)
   if(account){
     const row=await q(`SELECT lead FROM order_billing b JOIN shop_orders o ON o.id=b.lead

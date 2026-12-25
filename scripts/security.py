@@ -1,5 +1,5 @@
 """Scan tracked source and both release outputs on a trusted build host."""
-from datetime import datetime, timezone, timedelta
+from private_scan import signature_age
 import os
 from pathlib import Path
 import subprocess
@@ -19,12 +19,7 @@ with tempfile.TemporaryDirectory() as tmp:
     subprocess.run(scan + [str(snapshot), 'dist', 'build/production'], check=True)
     if os.environ.get('VH_REQUIRE_FRESH_SCAN') == 'true':
         folder = Path(os.environ.get('CLAMAV_DB', '/var/lib/clamav'))
-        signatures = [p for p in (folder / 'daily.cld', folder / 'daily.cvd') if p.is_file()]
-        if not signatures:
-            raise SystemExit('Cannot verify ClamAV signature age')
-        for path in signatures:
-            with path.open('rb') as f:
-                built = f.read(512).split(b':')[1].decode('ascii')
-            age = datetime.now(timezone.utc) - datetime.strptime(built, '%d %b %Y %H-%M %z')
-            if not timedelta() <= age <= timedelta(hours=72):
-                raise SystemExit('Update ClamAV signatures before release')
+        try:
+            signature_age(folder)
+        except (ValueError, OSError, IndexError) as error:
+            raise SystemExit(str(error)) from error

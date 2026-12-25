@@ -24,6 +24,8 @@ export default {
           }catch{await operationSignal(env,'Supplier snapshot',false)}
         }
         if(new Date(now).getUTCMinutes()===0)
+          await env.DB.prepare('DELETE FROM shared_plans WHERE expires<=?').bind(now).run()
+        if(new Date(now).getUTCMinutes()===0)
           await env.DB.prepare('DELETE FROM recovery_carts WHERE expires<=?').bind(now).run()
         if(new Date(now).getUTCMinutes()===0)
           await env.DB.prepare('DELETE FROM journey_counts WHERE day<?').bind(renewalDay(now-90*86400000)).run()

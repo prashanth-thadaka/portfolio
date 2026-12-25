@@ -15,6 +15,7 @@ for(const [key,plan] of Object.entries(data.cart.plans)){
 }
 for(const [key,name] of Object.entries(data.services))optionsList.add(new Option(name+' · Discuss scope',key))
 $('#basketDomain select').add(new Option('Transfer my domain','Transfer my domain'))
+$('#basketDomain select').add(new Option('Migrate my website','Migrate my website'))
 // Upgrade native select elements while keeping the form's value and change events.
 const selects = new WeakMap()
 let openList = null
@@ -1377,6 +1378,14 @@ click('[data-prepaid]',b=>{
 })
 if(data.cart.promotion&&!$('#cartPromo'))$('#cartBill').insertAdjacentHTML('beforebegin',
   '<details id="cartPromo"><summary>Promotion code</summary><div class="fields"><label>Code<input id="promoInput" maxlength="20"></label><button class="link" id="applyPromo" type="button">Apply code</button></div><p role="alert" id="promoError"></p></details>')
+if(!data.cart.examplePricing&&$('.startingNote span')){
+  $('.startingNote span').textContent='Web design and hosting use annual pricing. Confirm other service estimates before ordering.'
+  for(const [type,sku] of [['web','design'],['host','shared']]){
+    const plan=data.cart.plans[sku],prices=plan.annual.filter((n,i)=>!plan.disabled?.[i])
+    const price=$('.service-'+type+' .startingPrice strong')
+    if(price)price.textContent=prices.length?cartINR(Math.min(...prices)):'Ask for availability'
+  }
+}
 const resource=$('#foot-faq')
 if(resource){
   const root=resource.querySelector('a[href*="client-dashboard"]')?.getAttribute('href')?.split('client-dashboard')[0]??'/'
@@ -1548,8 +1557,8 @@ function checkoutProgress(node,stage){
     track.setAttribute('aria-label','Purchase progress')
     node.prepend(track)
   }
-  track.innerHTML=['Plan','Domain','Account & billing','Review & pay','Activation'].map((name,i)=>
-    `<span role="listitem" ${stage===i?'aria-current="step"':''}>${i+1} · ${name}</span>`).join('')
+  track.innerHTML=['Configuration','Account','Billing','Payment'].map((name,i)=>
+    `<span role="listitem" ${Math.min(3,stage)===i?'aria-current="step"':''}>${i+1} · ${name}</span>`).join('')
 }
 const compare=document.createElement('details')
 compare.className='vhCompare'
@@ -1659,8 +1668,11 @@ const formatINR=cartINR
 const emptyCart=()=>({items:[],term:'annual',code:'',domain:'',choice:2,planner:'',toolkit:'',guide:''})
 const itemService=item=>data.cart.plans[item.key]?.service || item.key
 const costOf=order=>cartEstimate(data.cart,order,data.preview)
-const cartSelection=()=>({...cart.prepaid>1?{prepaid:cart.prepaid}:{},items:cart.items,term:cart.term,code:cart.code,...(cart.registration?{registration:{...cart.registration}}:{})})
+const hasHosting=()=>cart.items.some(i=>itemService(i)==='host'&&i.tier!==undefined)
+const extraSites=()=>hasHosting()?(cart.additional||'').toLowerCase().split(/[,\s]+/).filter(Boolean):[]
+const cartSelection=()=>({...extraSites().length?{sites:extraSites()}:{},...cart.choice===4&&hasHosting()?{migrate:true}:{}, ...cart.prepaid>1?{prepaid:cart.prepaid}:{},items:cart.items,term:cart.term,code:cart.code,...(cart.registration?{registration:{...cart.registration}}:{})})
 let cart=emptyCart(), activeCart=null, memoryOnly=false, hasBackup=false, resumed=false
+const getCart=()=>cart
 function readCart(){
   try {
     const session=JSON.parse(sessionStorage.getItem(cartKey)||'null')
@@ -1685,8 +1697,8 @@ function readCart(){
       cart.code=value.code
       if(value.registration && value.registration.domain===value.domain && value.choice===1)
         cart.registration=value.registration
-      if([0,1,2,3].includes(value.choice))cart.choice=value.choice
-      for(const field of ['industry','domain','planner','toolkit','guide','guideService','toolkitService']){
+      if([0,1,2,3,4].includes(value.choice))cart.choice=value.choice
+      for(const field of ['additional','industry','domain','planner','toolkit','guide','guideService','toolkitService']){
         if(typeof value[field]==='string')cart[field]=value[field].slice(0,900)
       }
     }
@@ -1694,6 +1706,7 @@ function readCart(){
   }catch{memoryOnly=true}
 }
 function saveCart(){
+  if(!hasHosting()){cart.additional='';if(cart.choice===4)cart.choice=2}
   if(cart.term!=='annual'||!cart.items.some(i=>itemService(i)==='host'&&i.tier!==undefined))cart.prepaid=1
   if(cart.choice!==1 || cart.registration?.domain!==cart.domain || !cart.items.some(i=>i.key==='domains'))
     delete cart.registration
@@ -1790,6 +1803,17 @@ function renderCart(){
     }
     li.append(row(line.label,line.price===null?'Confirm price':formatINR(line.price)),remove)
     const plan=data.cart.plans[cart.items[index].key], next=cart.items[index].tier+1
+    if(plan&&next>1){
+      const lower=document.createElement('button')
+      lower.className='link'
+      const tier=plan.names.map((_,n)=>n).filter(n=>n<next-1&&!plan.disabled?.[n]).pop()
+      if(tier!==undefined){
+        lower.type='button'
+        lower.textContent='Switch to '+plan.names[tier]+' · '+formatINR(plan[cart.term][tier]*(line.service==='host'?cart.prepaid||1:1))
+        lower.onclick=()=>{cart.items[index].tier=tier;cart.planner='';cart.plannerHost=false;saveCart();renderCart()}
+        li.firstElementChild.append(lower)
+      }
+    }
     if(plan&&plan.names[next]&&!plan.disabled?.[next]){
       const upgrade=document.createElement('button')
       upgrade.className='link'
@@ -1834,7 +1858,8 @@ function renderCart(){
     $('#promoError').textContent=''
     $('#applyPromo').textContent=cart.code?'Remove code':'Apply code'
   }
-  checkoutProgress(basket,filled&&domain?1:0)
+  configureSites()
+  checkoutProgress(basket,0)
   if(compare.open)compareHosting()
   suggestExtras()
   const payable=!['Staging','Maintenance'].includes(data.cart.mode)&&filled && cart.choice!==3 && estimate.lines.every(line=>line.price!==null)
@@ -1921,7 +1946,7 @@ function reflectDomain(){
       formatINR(r.price)+' first year · '+formatINR(r.renewal)+' per additional year and renewal.'
   }
   domainField.closest('label').hidden=cart.choice===2
-  $('#domainCaption').textContent=cart.choice===0?'Existing domain':cart.choice===3?'Domain to transfer':'Preferred name'
+  $('#domainCaption').textContent=cart.choice===0?'Existing domain':cart.choice===3?'Domain to transfer':cart.choice===4?'Website to migrate':'Preferred name'
   domainField.removeAttribute('aria-invalid')
   const transfer=data.cart.domains?.[cart.domain.toLowerCase().split('.').slice(1).join('.')]?.transfer
   $('#domainFeedback').textContent=cart.choice===3&&transfer?'Transfer estimate · '+formatINR(transfer)+' subject to review.':''
@@ -2009,7 +2034,7 @@ click('#requestList',()=>{
       domain+=' · '+parsed.name
     }
   }
-  const brief=[domain,cart.planner,cart.guide,cart.toolkit].filter(Boolean).join('\n')
+  const brief=[domain,extraSites().length?'Additional sites · '+extraSites().join(', '):'',cart.planner,cart.guide,cart.toolkit].filter(Boolean).join('\n')
   prepare(result.lines[0].service,brief)
   form.elements.service.closest('.picker').hidden=true
   form.elements.details.maxLength=1750
@@ -2109,23 +2134,76 @@ $('button',recoveryTools).onclick=async()=>{
   try{
     const selected={...cartSelection(),items:cart.items.filter(i=>i.key!=='domains'),code:''}
     delete selected.registration
+    delete selected.sites
+    delete selected.migrate
     if(!costOf(selected))throw Error('Choose a package before saving.')
     await requestAPI('client-cart',{action:'save',cart:selected,reminder:$('input',recoveryTools).checked})
     out.textContent='Saved. Resume from your client dashboard.'
   }catch(error){out.textContent=error.message}
 }
-if(new URLSearchParams(location.search).get('resume')==='1'){
-  requestAPI('client-cart',{}).then(({cart:saved,summary})=>{
+const planToken=location.hash.match(/^#package=([a-f0-9]{48})$/)?.[1]
+if(planToken||new URLSearchParams(location.search).get('resume')==='1'){
+  ;(planToken?requestAPI('shared-plan',{action:'open',token:planToken}):requestAPI('client-cart',{})).then(({cart:saved,summary})=>{
     if(!saved||!summary||!costOf(saved)){toast('Please review the current plans. Your saved cart has expired or changed.');return}
     const box=document.createElement('div')
     box.className='vhCompare'
     const copy=document.createElement('p')
     copy.textContent=summary
     const b=document.createElement('button')
-    b.className='link';b.textContent='Replace this cart with my saved plans'
+    b.className='link';b.textContent=planToken?'Use these shared packages instead':'Replace this cart with my saved plans'
     b.onclick=()=>{cart={...emptyCart(),...saved};saveCart();box.remove();showList()}
     box.append(copy,b);basket.prepend(box);showList()
-  }).catch(()=>toast('Sign in to your client dashboard to resume.'))
+  }).catch(()=>toast(planToken?'Shared plans are unavailable or expired.': 'Sign in to your client dashboard to resume.'))
+}
+
+// The names stay in this tab until the customer checks out. Sharing sends priced plan IDs only.
+function configureSites(){
+  let area=$('#siteOptions')
+  if(!area){
+    area=document.createElement('div');area.id='siteOptions';area.className='vhCompare'
+    area.innerHTML=`<p data-tip></p><label>Additional websites you already own<input maxlength="900" placeholder="example.in, example.org"></label>
+      <small></small><p role="alert"></p>`
+    $('#basketDomain').after(area)
+    $('input',area).oninput=e=>{cart.additional=e.target.value;saveCart();validateSites(false)}
+  }
+  const item=cart.items.find(i=>itemService(i)==='host'&&i.tier!==undefined)
+  area.hidden=!item
+  if(!item)return
+  const plan=data.cart.plans[item.key],tier=item.tier
+  const limit=Math.min(20,parseInt(plan.features[tier][0],10))
+  area.dataset.limit=limit
+  $('label',area).hidden=limit<=1&&!cart.additional
+  $('input',area).value=cart.additional||''
+  const guide=['Keep your registrar. Connect DNS after setup and preserve your mail records.','Check availability and add the registration to include it in payment.','Choose a domain route now or ask for help before checkout.','Transfer review is separate from hosting. Keep your transfer code private.','Keep your current hosting active. Submit the migration brief under Websites after payment. Migration scope and fees require separate approval.']
+  $('[data-tip]',area).textContent=guide[cart.choice]
+  $('small',area).textContent=(limit>1?'List up to '+(limit-1)+' extra sites for staff review. Registration is separate. ':'')+
+    'Hosting only · '+formatINR(plan.monthly[tier]*12)+' over 12 monthly invoices or '+formatINR(plan.annual[tier])+' annually. Annual renewal '+formatINR(plan.renewal?.[tier]??plan.annual[tier])+'.'
+  validateSites(false)
+}
+function validateSites(requirePrimary=true){
+  if(!hasHosting())return true
+  const siteList=extraSites(),area=$('#siteOptions'),primary=parseDomain(cart.domain).name
+  const message=siteList.length>=Number(area.dataset.limit)?'Choose a larger plan or remove extra sites.':
+    siteList.some(n=>parseDomain(n).name!==n||!parseDomain(n).valid)||new Set([...siteList,primary]).size!==siteList.length+1?'Use separate valid root domains with no duplicates.':
+    requirePrimary&&(cart.choice===4||siteList.length)&&(!primary||![0,4].includes(cart.choice)&&!cart.registration)?'Add your primary domain first.':''
+  $('[role=alert]',area).textContent=message
+  if(message&&requirePrimary)area.scrollIntoView({block:'center'})
+  return !message
+}
+const sharing=document.createElement('details')
+sharing.className='vhCompare'
+sharing.innerHTML='<summary>Share package choices</summary><p>Anyone with the link can view the selected plans at current prices for 48 hours. Domains, discounts, notes and contact details are excluded.</p><button type="button" class="link">Create link</button><input aria-label="Package link" readonly hidden><p role="status"></p>'
+recoveryTools.after(sharing)
+$('button',sharing).onclick=async()=>{
+  const info=$('[role=status]',sharing),link=$('input',sharing)
+  link.hidden=true
+  try{
+    const items=cart.items.filter(i=>Number.isInteger(i.tier)).map(({key,tier})=>({key,tier}))
+    if(!items.length)throw Error('Choose a priced package first.')
+    const {token}=await requestAPI('shared-plan',{action:'create',cart:{items,term:cart.term,prepaid:cart.prepaid||1,code:''}})
+    link.value=location.origin+'/#package='+token;link.hidden=false;link.select()
+    info.textContent='Copy the selected link. No message has been sent.'
+  }catch(error){info.textContent=error.message}
 }
 
 // Only a deliberate, consented submission reaches the CRM.
@@ -2277,7 +2355,7 @@ function identityForm(node,request,done,preview,start='login',message='',resetTo
 
 function billingInputs(container,profile={},includeContact=true){
   const fields=[['name','Full name','name',60],['phone','Phone number','tel-national',10],
-    ['company','Company (optional)','organization',90],['tax_id','Tax ID (optional)','off',24],
+    ['company',includeContact?'Company (optional)':'Company name','organization',90],['tax_id','GSTIN or tax ID (optional)','off',24],
     ['address','Street address','street-address',180],['city','City','address-level2',60],
     ['region','State or region','address-level1',60],['postal','Postal code','postal-code',16],['country','Country','country-name',60]]
   container.innerHTML=fields.slice(includeContact?0:2).map(([key,label,auto,max])=>
@@ -2346,14 +2424,15 @@ editContact.onclick=()=>{billingStage(false);checkoutForm.elements.buyer.focus()
 click('#reviewPayment',async()=>{
   const result=costOf(cart)
   if(cart.choice===3||!result || result.lines.some(line=>line.price===null))return
+  if(!validateSites())return
   keepBilling()
   journey('Cart')
   journey('Checkout')
-  const context=[cart.planner,cart.toolkit,cart.guide]
+  const context=[extraSites().length?'Additional sites for setup review · '+extraSites().join(', '):'',cart.planner,cart.toolkit,cart.guide]
   if(cart.domain && cart.choice!==2 && !cart.registration){
     const parsed=parseDomain(cart.domain,cart.choice===1?'.com':'')
     if(!parsed.valid){$('#domainFeedback').textContent=parsed.error;domainField.focus();return}
-    context.unshift((cart.choice===0?'Existing domain · ':'Preferred name only, registration excluded · ')+parsed.name)
+    context.unshift((cart.choice===4?'Migration assessment · ':cart.choice===0?'Existing domain · ':'Preferred name only, registration excluded · ')+parsed.name)
   }
   const note=context.filter(Boolean).join('\n').trim()
   const rev=++viewNumber
@@ -2378,10 +2457,10 @@ click('#reviewPayment',async()=>{
   $('#checkoutLines').textContent=lines.join('\n')
   const mode=$('#checkoutMode')
   mode.textContent='Checking payment options…'
-  checkoutProgress($('#checkoutView'),2)
+  checkoutProgress($('#checkoutView'),1)
   view($('#checkoutView'),'Review checkout')
   try {
-    const hostingDomain=cart.choice===0 && cart.domain && result.lines.some(line=>line.service==='host')?parseDomain(cart.domain).name:''
+    const hostingDomain=[0,4].includes(cart.choice) && cart.domain && result.lines.some(line=>line.service==='host')?parseDomain(cart.domain).name:''
     const {channel,requireLogin,profile:client,prices,resume}=await requestAPI('checkout-options',{cart:cartSelection(),hostingDomain})
     if(rev!==viewNumber || !panel.open || $('#checkoutView').hidden)return
     if(!['preview','sandbox','live'].includes(channel))throw Error()
@@ -2429,6 +2508,19 @@ click('#reviewPayment',async()=>{
       f.buyer.value=client.name||''
       f.phone.value=client.phone||''
       billingInputs($('#billingFields'),client,false)
+      const billingBox=$('#billingFields'),company=f.company,tax=f.tax_id
+      const kind=document.createElement('label')
+      kind.innerHTML='<span>Billing profile</span><select aria-label="Billing profile"><option>Individual</option><option>Business</option></select>'
+      billingBox.prepend(kind)
+      const select=kind.querySelector('select')
+      select.selectedIndex=client.company||client.tax_id?1:0
+      const toggle=()=>{
+        company.required=select.selectedIndex===1
+        company.parentElement.hidden=tax.parentElement.hidden=!company.required
+        if(!company.required){company.value='';tax.value=''}
+      }
+      select.onchange=toggle
+      toggle()
       $('#billingBlock').hidden=false
     }
     let profile
@@ -2459,6 +2551,10 @@ click('#reviewPayment',async()=>{
     if(previous)for(const [name,value] of Object.entries(previous)){
       const field=checkoutForm.elements.namedItem(name)
       if(field&&!field.readOnly)field.value=value
+    }
+    if(client&&previous&&(previous.company||previous.tax_id)){
+      const kind=$('#billingFields select')
+      kind.selectedIndex=1;kind.onchange()
     }
     checkoutForm.hidden=false
     billingStage(false)
@@ -2688,6 +2784,8 @@ if(/^#payment\/(paid|failed|pending|review)$/.test(location.hash)){
   $('#guideLink').onclick = close
 })()
 
+
+
 // Always compute from full invoice amounts, never rounded monthly equivalents.
 function websiteEstimate(data, state) {
   const { goal, pages, tier, term, hosting, domain, extras } = state
@@ -2710,6 +2808,7 @@ function websiteEstimate(data, state) {
   if (!root) return
   const model = JSON.parse($('#wpData').textContent)
   model.examplePricing=data.cart.examplePricing
+  if(!model.examplePricing&&$('.wpNote'))$('.wpNote').textContent='Check taxes, setup charges and renewal rates before ordering.'
   for(const [i,p] of model.design.entries()){
     const source=data.cart.plans.design
     Object.assign(p,{name:source.names[i],monthly:source.monthly[i],annual:source.annual[i]})
@@ -2896,8 +2995,8 @@ function websiteEstimate(data, state) {
     const {items,term,planner,choice}=cartProject
     form.elements.organisation.value=org.value.trim()
     // Respect “Arrange my own” even after a previous planner configuration.
-    if(items.length===1 && cart.plannerHost)cart.items=cart.items.filter(item=>itemService(item)!=='host')
-    addProject(items,term,{industry:profile().id,planner,plannerHost:items.length>1,choice,domain:choice===2?'':cart.domain})
+    if(items.length===1 && getCart().plannerHost)getCart().items=getCart().items.filter(item=>itemService(item)!=='host')
+    addProject(items,term,{industry:profile().id,planner,plannerHost:items.length>1,choice,domain:choice===2?'':getCart().domain})
   }
   $('#wpEnquire').onclick = () => {
     prepare('web',message,'Discuss your website','Planner')
@@ -2935,6 +3034,13 @@ function websiteEstimate(data, state) {
   if (!element) return
   const info = JSON.parse(element.textContent)
   const hosting = $('#landHost')
+  for(const [i,p] of info.design.entries()){
+    const source=data.cart.plans.design
+    Object.assign(p,{name:source.names[i],monthly:source.monthly[i],annual:source.annual[i]})
+  }
+  const shared=data.cart.plans.shared
+  Object.assign(info.hosting[1],{monthly:shared.monthly[0],annual:shared.annual[0]})
+  if(!data.cart.examplePricing)$('.landBillHead .eyebrow').textContent='Package estimate · INR'
   const link = $('#landPlan')
   let details
   function updatePackage() {
@@ -3258,7 +3364,7 @@ if ($('#toolkit')) {
     if(!plan)return
     const domain=choices.site ? {domain:choices.site,choice:0} :
       choices.domains.length===1?{domain:choices.domains[0],choice:1}:{}
-    const items=cart.items.some(item=>itemService(item)===plan.service)?[]:[{key:plan.service}]
+    const items=getCart().items.some(item=>itemService(item)===plan.service)?[]:[{key:plan.service}]
     addProject(items,null,{toolkitService:plan.service,toolkit:plan.brief,...domain})
   })
   click('#kitSave',()=>downloadLocal(plan.report,'Veehoster-action-plan.txt','text/plain'))
