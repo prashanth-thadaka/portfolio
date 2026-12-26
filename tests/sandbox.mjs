@@ -12,9 +12,9 @@ const random=()=>randomBytes(32).toString('hex')
 const origin='https://review.example.org'
 function setup(t,profile='all'){
   const env={DB:database(),VH_ENVIRONMENT:'preview',VH_SANDBOX_SETUP:profile}
-  if(['all','payu'].includes(profile))Object.assign(env,{
+  if(['all','payu','payu-domains'].includes(profile))Object.assign(env,{
     PAYU_MODE:'sandbox',PAYU_PUBLIC_ORIGIN:origin,PAYU_TEST_KEY:random(),PAYU_TEST_SALT:random()})
-  if(['all','domains'].includes(profile))Object.assign(env,{
+  if(['all','domains','payu-domains'].includes(profile))Object.assign(env,{
     RC_MODE:'sandbox',RC_TEST_API_KEY:random(),RC_TEST_USER_ID:'1234'})
   if(['all','whm'].includes(profile))Object.assign(env,{
     WHM_TEST_USER:'tester',WHM_TEST_DISPOSABLE:'true',WHM_TEST_TOKEN:random(),
@@ -28,10 +28,12 @@ function setup(t,profile='all'){
       return Response.json({'blue-oak.in':{status:'available'}})
     throw Error('Outbound request blocked')
   })
+  let cookie=''
   const call=async(op,data={},status=200)=>{
     const res=await worker.fetch(new Request(origin+'/api/partner/'+op,{
-      method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify(data)}),env)
+      method:'POST',headers:{cookie,origin,'content-type':'application/json'},body:JSON.stringify(data)}),env)
     assert.equal(res.status,status,op)
+    if(res.headers.has('set-cookie'))cookie=res.headers.get('set-cookie').split(';')[0]
     const value=await res.json()
     for(const key of ['RC_TEST_API_KEY','WHM_TEST_TOKEN','PAYU_TEST_SALT'])
       if(env[key])assert.ok(!JSON.stringify(value).includes(env[key]))
@@ -45,10 +47,12 @@ function purchase(cart){
     email:'shopper@example.test',phone:'9000000001',hostingDomain:'blue-oak.in',summary:cartEstimate(cartCatalog,cart)?.summary}
 }
 
-test('prepared sandbox quotes the three annual plans and creates test forms without charging or provisioning',async t=>{
-  const {env,call,requests}=setup(t)
-  for(const [tier,total] of [199000,399000,799000].entries()){
-    const cart=selection(tier)
+for(const [term,prices] of Object.entries({monthly:[19900,39900,79900],annual:[199000,399000,799000]}))
+test('PayU and domain setup quotes all three '+term+' plans without WHM or charges',async t=>{
+  const {env,call,requests}=setup(t,'payu-domains')
+  assert.equal((await call('domain-check',{domain:'blue-oak.in'})).status,'available')
+  for(const [tier,total] of prices.entries()){
+    const cart={...selection(tier),term}
     const quote=await call('checkout-options',{cart})
     assert.equal(quote.channel,'sandbox')
     assert.equal(quote.prices.total,total)
@@ -62,16 +66,18 @@ test('prepared sandbox quotes the three annual plans and creates test forms with
     assert.equal(order.payment,'Pending')
     assert.equal((await call('checkout',input)).id,order.id)
     const row=await env.DB.prepare('SELECT cart FROM shop_orders WHERE id=?').bind(order.id).first()
-    assert.equal(JSON.parse(row.cart).merchant.tax,null)
+    const {merchant}=JSON.parse(row.cart)
+    assert.deepEqual(merchant,{name:'Veehoster',tradingName:'Prashanth',email:'info@veehoster.com',
+      support:'24-hour support · info@veehoster.com',tax:null,gst:'',address:''})
   }
-  for(const [cart,status] of [[{...selection(0),term:'monthly'},200],[{...selection(0),prepaid:2},200],
+  for(const [cart,status] of [[{...selection(0),term:'quarterly'},200],[{...selection(0),prepaid:2},200],
     [selection(4),400],[{...selection(0),items:[{key:'wordpress',tier:0}]},200]]){
     const response=await call('checkout-options',{cart},status)
     assert.notEqual(response.channel,'sandbox')
     await call('checkout',purchase(cart),409)
   }
   await worker.scheduled({},env)
-  assert.equal(requests.length,0)
+  assert.deepEqual(requests,[['https://test.httpapi.com','/api/domains/available.json','GET']])
   for(const table of ['service_jobs','registration_jobs','renewal_bills','shop_orders']){
     const count=await env.DB.prepare('SELECT count(*) AS n FROM '+table).bind().first()
     assert.equal(count.n,table==='shop_orders'?3:0)
@@ -101,7 +107,9 @@ test('mixed configuration, writes and real messaging credentials stop sandbox AP
   }
   const js=await (await worker.fetch(new Request(origin+'/assets/main.js'),env)).text()
   for(const key of ['RC_TEST_API_KEY','WHM_TEST_TOKEN','PAYU_TEST_KEY','PAYU_TEST_SALT'])assert.ok(!js.includes(env[key]))
-  assert.ok(js.includes('"setupTerms":["annual"]'))
+  assert.ok(js.includes('"setupTerms":["monthly","annual"]'))
+  assert.ok(js.includes('24-hour support · info@veehoster.com'))
+  assert.ok(!js.includes('"tradingName":"Prashanth"'))
   assert.equal(requests.length,0)
 })
 
@@ -118,5 +126,22 @@ test('PayU-only preparation accepts a hosting plan without a registrar and rejec
   assert.equal((await call('checkout-options',{cart:selection(1)})).prices.total,399000)
   env.PAYU_PUBLIC_ORIGIN='https://other.example.org'
   assert.equal((await call('checkout-options')).channel,'disabled')
+  assert.deepEqual(requests,[])
+})
+
+test('only the sandbox owner can review the business draft and even the owner cannot publish it',async t=>{
+  const {env,call,requests}=setup(t,'payu-domains')
+  await call('crm-business',{},401)
+  const owner=await call('register',{name:'Test Owner',email:'operator@example.test',password:random()})
+  await call('crm-business',{},403)
+  env.OWNER_PARTNER_ID=owner.id
+  const desk=await call('crm-business')
+  assert.equal(desk.complete,false)
+  assert.equal(desk.setupMerchant.tradingName,'Prashanth')
+  assert.equal(desk.setupMerchant.name,'Veehoster')
+  assert.equal(desk.setupMerchant.support,'24-hour support · info@veehoster.com')
+  assert.equal(desk.setupMerchant.tax,null)
+  await call('crm-business',{action:'book',sku:'business',stage:'Published'},409)
+  await call('crm-business',{action:'mode',mode:'Open',confirm:'Open'},409)
   assert.deepEqual(requests,[])
 })

@@ -82,7 +82,7 @@ test('sandbox preparation checks each provider without requesting write permissi
   const whm={WHM_TEST_USER:'review',WHM_TEST_ORIGIN:'https://panel.example.org:2087',WHM_TEST_DISPOSABLE:'true',
     WHM_TEST_TOKEN:secret(),WHM_TEST_PLANS:JSON.stringify({shared:['starter','grow','scale']})}
   const all={...payu,...domains,...whm}
-  for(const [scope,inputs] of Object.entries({payu,domains,whm,all})){
+  for(const [scope,inputs] of Object.entries({payu,domains,'payu-domains':{...payu,...domains},whm,all})){
     const settings={...inputs,VH_SANDBOX_SETUP:scope}
     assert.deepEqual(launchIssues(settings,true,scope),[])
     for(const k of Object.keys(settings))assert.ok(launchIssues({...settings,[k]:''},true,scope).length,k)
@@ -91,6 +91,9 @@ test('sandbox preparation checks each provider without requesting write permissi
       {WA_ACCESS_TOKEN:secret()},{RESEND_API_KEY:secret()},{SERVICE_AUTOMATION:'sandbox'},{MESSAGING_MODE:'live'}])
       assert.ok(launchIssues({...settings,...change},true,scope).length)
   }
+  const pair={...payu,...domains,VH_SANDBOX_SETUP:'payu-domains'}
+  for(const extra of [{WHM_TEST_TOKEN:secret()},{WHM_TEST_ORIGIN:whm.WHM_TEST_ORIGIN}])
+    assert.ok(launchIssues({...pair,...extra},true,'payu-domains').length)
   assert.ok(launchIssues(all,true).length)
   assert.ok(launchIssues(all,true,'unknown').length)
   assert.ok(launchIssues({...whm,VH_SANDBOX_SETUP:'whm',WHM_TEST_PLANS:'{"shared":["a","b","a"]}'},true,'whm').length)

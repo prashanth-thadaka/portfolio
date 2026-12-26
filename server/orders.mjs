@@ -78,7 +78,7 @@ async function startOrder(request,env,q,now,data,ticketHash) {
   if(cart.prepaid)snapshot.prepaid=cart.prepaid
   if(env.book?.merchant){
     const {name,address,gst,tax}=env.book.merchant
-    snapshot.merchant={name,address,gst,tax}
+    snapshot.merchant=env.VH_SANDBOX_SETUP?env.book.merchant:{name,address,gst,tax}
   }
   const statements=[
     q(`INSERT INTO inquiries(id,name,email,service,priority,brief,consent_at,mode)

@@ -46,6 +46,7 @@
       if(!node.isConnected)return
       const {products,versions,domains,groups,supplier}=data
       const defaults={business:{name:'Veehoster',tax:0,minimum:500,warning:1000},promotion:{percent:10}}
+      if(data.setupMerchant)defaults.business={...defaults.business,...data.setupMerchant,tax:''}
       for(const x of products)defaults[x.sku]=x
       for(const [suffix,[annual,renewal]] of Object.entries(domains))defaults['domain:'+suffix]={name:'.'+suffix,annual,renewal,transfer:renewal}
       groups.forEach((name,i)=>defaults['offer:'+i]={name})
@@ -64,6 +65,7 @@
           ${Object.entries(supplier.offers).map(([key,v])=>`<p>${esc(key)} · ${v?esc(v)+' INR · Confirm availability':'Rate unavailable'}</p>`).join('')}</details>`:'<p>No provider snapshot yet.</p>'
       node.innerHTML=`<p role="status">${esc(notice)}</p><div class="salesColumns"><div>
         ${bizBox('Product and pricing management',`<p>${esc(data.channel)} · ${data.complete?'Catalogue approved':'Approval pending'} · Prices in INR</p>
+          ${data.setupMerchant?`<p>Sandbox · Read only · ${esc(data.setupMerchant.name)} · Trading name ${esc(data.setupMerchant.tradingName)} · ${esc(data.setupMerchant.support)}</p>`:''}
           <label>Product or setting<select id="bookSelection">${entries.map(k=>`<option value="${esc(k)}" ${k===selectedSku?'selected':''}>${esc(k)} · ${esc(defaults[k].name||'Coupon')} · ${esc(recent(k)?.stage||'Unpublished')}</option>`).join('')}</select></label>
           <div id="bookEditor"></div>`)}
         ${bizBox('ResellerClub',supplierInfo+'<p>Read pricing, recent transactions and configured balance. Review any changes before publication.</p>'+bizForm('sync','','Refresh provider data'))}
@@ -113,12 +115,16 @@
           bizPick('supplier','Supplier · blank uses existing settings',['',...new Set([...candidates.map(v=>v.supplier),x.supplier].filter(Boolean))],x.supplier)+
           bizField('quote','Supplier revision',x.quote||0,'number','readonly')
         const editor=$('#bookEditor')
-        editor.innerHTML=`<p>${esc(key)} · revision ${version}. Review saved values before approving. Changes in the form only take effect after saving a new draft.</p>
+        editor.innerHTML=`<p>${esc(key)} · revision ${version}. ${data.setupMerchant?'Read only during sandbox setup.':'Review saved values before approving. Changes in the form only take effect after saving a new draft.'}</p>
           ${stage('Draft',fields)}<p id="priceHint"></p>
           ${domain||offer?'<button class="link" type="button" id="applyCost">Copy provider costs into draft</button>':''}
           ${r?.stage==='Draft'?stage('Reviewed',''):r?.stage==='Reviewed'?stage('Published',bizField('confirm','Confirm product code · '+key)):''}
           <details><summary>Version history</summary>${versions.filter(v=>v.sku===key).map(v=>`<p>${esc(v.stage)} · v${v.version} · ${day(v.recorded)}</p>
           <small>${esc(Object.entries(JSON.parse(v.payload)).map(([k,a])=>k+' '+a).join(' · '))}</small>`).join('')}</details>`
+        if(data.setupMerchant){
+          for(const control of node.querySelectorAll('form input,form select,form textarea,button'))control.disabled=true
+          return
+        }
         const f=editor.querySelector('form'),hint=$('#priceHint')
         if(f.elements.supplier)f.elements.supplier.onchange=()=>{
           const v=candidates.find(r=>r.supplier===f.elements.supplier.value)
@@ -151,6 +157,6 @@
       }
       $('#bookSelection').onchange=e=>{selectedSku=e.target.value;edit()}
       edit()
-      bindBiz(node,'crm-business',businessView)
+      if(!data.setupMerchant)bindBiz(node,'crm-business',businessView)
     }catch(err){node.textContent=err.message}
   }

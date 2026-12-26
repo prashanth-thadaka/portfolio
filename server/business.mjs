@@ -68,8 +68,11 @@ function setupBusiness(env){
     plan.disabled=plan.names.map((_,i)=>key!=='shared'||i>2)
   }
   plans.shared.renewal=plans.shared.annual.slice()
-  const retail={plans,examplePricing:true,setupTerms:['annual'],mode:env.PAYU_MODE==='sandbox'?'Preview':'Staging'}
-  const book={merchant:{name:'Veehoster',address:'',gst:'',tax:null},approved:false,mode:'Preview',
+  const support='24-hour support · '+setupBrand.email
+  const merchant={...setupBrand,tradingName:'Prashanth',support,address:'',gst:'',tax:null}
+  const retail={plans,support,examplePricing:true,setupTerms:['monthly','annual'],
+    mode:env.PAYU_MODE==='sandbox'?'Preview':'Staging'}
+  const book={merchant,approved:false,mode:retail.mode,
     public:retail,revision:1,catalog:{...cartCatalog,...retail},costs:{},rates:null}
   return {...env,book}
 }
@@ -218,7 +221,7 @@ async function businessDesk(request,env,q,now,data,viewer){
   if(!action){
     const versions=await list('SELECT * FROM book_versions WHERE channel=? ORDER BY recorded DESC,version DESC',channel)
     const supplier=await q('SELECT * FROM provider_reads WHERE channel=?',channel).first()
-    return reply({channel,launch,complete:!!env.book?.approved,products:defaultProducts(),versions,domains:sampleRates,groups:productGroups,
+    return reply({channel,launch,...env.VH_SANDBOX_SETUP?{setupMerchant:env.book.merchant}:{},complete:!!env.book?.approved,products:defaultProducts(),versions,domains:sampleRates,groups:productGroups,
       supplier:supplier?{...JSON.parse(supplier.summary),recorded:supplier.recorded}:null,
       checks:releaseItems,reviews,services:publicServices,
       incidents:await list('SELECT * FROM status_events WHERE channel=? ORDER BY id DESC LIMIT 50',channel),

@@ -2165,18 +2165,22 @@ test('v49 nameserver and DNS review cannot initiate registrar writes',async t=>{
   assert.equal(writes.length,1)
 })
 
-test('all three annual shared plans keep their price through checkout, failed renewal and recovery',async t=>{
+for(const [term,amounts,label,next] of [
+  ['annual',[199000,399000,799000],'1 year','2028-01-10'],
+  ['monthly',[19900,39900,79900],'1 month','2027-02-10']
+])
+test('all three '+term+' shared plans keep their price through checkout, failed renewal and recovery',async t=>{
   const network=t.mock.method(globalThis,'fetch',()=>{throw Error('unexpected provider call')})
   t.mock.method(Date,'now',()=>Date.parse('2027-01-03T05:00Z'))
-  for(const [tier,expected] of [199000,399000,799000].entries()){
+  for(const [tier,expected] of amounts.entries()){
     const setup=await shop(),{visitor,owner}=setup
-    const body=checkoutInput('preview',{...buyCart,items:[{key:'shared',tier}]})
+    const body=checkoutInput('preview',{...buyCart,term,items:[{key:'shared',tier}]})
     const {id,attempt,total}=await visitor.call('checkout',body)
     assert.equal(total,expected)
     await visitor.call('order-simulate',{id,ticket:body.ticket,attempt,outcome:'Paid'})
     const {pay,get,service}=await activateRenewals(setup,body,id)
     assert.equal(pay.total,expected)
-    assert.equal((await get()).bill.term,'1 year')
+    assert.equal((await get()).bill.term,label)
     await visitor.call('client-renew',pay)
     await visitor.call('client-renew',{...pay,attempt:1,outcome:'Failed'})
     await visitor.call('client-renew',{...pay,attempt:1})
@@ -2184,10 +2188,19 @@ test('all three annual shared plans keep their price through checkout, failed re
     await visitor.call('client-renew',{...pay,attempt:2,outcome:'Paid'},409)
     assert.equal((await get()).bill.payment,'Paid')
     await owner.call('crm-order',{id:pay.bill,revision:0,action:'In progress',orderRevision:0})
-    await owner.call('crm-client-service',{...service,serviceRevision:1,renewal:'2028-01-10'})
+    await owner.call('crm-client-service',{...service,serviceRevision:1,renewal:next})
     await owner.call('crm-order',{id:pay.bill,revision:0,action:'Completed',orderRevision:1})
-    assert.equal((await get()).renewal,'2028-01-10')
-    assert.equal((await get()).bill,undefined)
+    const renewed=await get()
+    assert.equal(renewed.renewal,next)
+    // The next month falls within the existing 60-day invoice window.
+    if(term==='monthly'){
+      assert.notEqual(renewed.bill.id,pay.bill)
+      assert.equal(renewed.bill.due,next)
+      assert.equal(renewed.bill.total,expected)
+      assert.equal(renewed.bill.attempt,0)
+      assert.equal(renewed.bill.payment,'Due')
+      assert.equal((await get()).bill.id,renewed.bill.id)
+    }else assert.equal(renewed.bill,undefined)
   }
   assert.equal(network.mock.calls.length,0)
 })

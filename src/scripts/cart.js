@@ -207,7 +207,8 @@ function renderCart(){
   $('#payCart small').textContent=payable?'Due today · '+formatINR(estimate.first):''
   $('#cartTerms').textContent=!setupAllowed?'Sandbox checkout is limited to one shared hosting plan on an approved billing term.':payable?'One-time payment. The total includes applicable taxes and the selected domain term. No automatic charges.':cart.registration?
     'The full registration term is included up front. Taxes, setup and unpriced services are separate. No reservation, payment or automatic renewal.':filled?'Domain fees, setup, taxes and unpriced services are separate. We’ll confirm renewal rates. Request confirmation for unpriced items.':''
-  if(payable)$('#cartTerms').textContent+=' '+(data.cart.activation||'Setup starts after verified payment and domain checks. Ask support for timing before ordering.')+' Request plan changes in your dashboard.'
+  if(payable&&data.cart.setupTerms)$('#cartTerms').textContent='Test checkout only. No hosting will be activated. '+data.cart.support
+  else if(payable)$('#cartTerms').textContent+=' '+(data.cart.activation||'Setup starts after verified payment and domain checks. Ask support for timing before ordering.')+' Request plan changes in your dashboard.'
   if(cart.choice===3)$('#cartTerms').textContent='Transfer requests need a registrar review. Enter the domain and send an enquiry to confirm transfer eligibility, price and renewal date. Keep your authorisation code private. No transfer or payment starts here.'
   $('#cartNext').hidden=$('#requestList').hidden=$('#cartKeep').hidden=!filled
   $('#cartForget').hidden=!hasBackup

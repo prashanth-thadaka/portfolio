@@ -1,7 +1,7 @@
 import { cartCatalog } from '../src/components/cart.mjs'
 import fs from 'node:fs'
 import { gzipSync } from 'node:zlib'
-import { legacy, routes, webRedirects } from '../src/config.mjs'
+import { brand, legacy, routes, webRedirects } from '../src/config.mjs'
 const redirects = Object.fromEntries(
   Object.entries(legacy).map(([name, dest]) => {
     const [key, fragment] = dest.split('#')
@@ -50,6 +50,7 @@ fs.writeFileSync(
     fs.readFileSync('src/scripts/hub-model.mjs','utf8').replace(/^export /gm,'') + '\n' +
     fs.readFileSync('src/scripts/crm-model.mjs','utf8').replace(/^export /gm,'') + '\n' +
     fs.readFileSync('src/scripts/messages-model.mjs','utf8').replace(/^export /gm,'') + '\n' +
+    'const setupBrand='+JSON.stringify({name:brand.name,email:brand.mail})+'\n'+
     'const cartCatalog='+JSON.stringify(cartCatalog)+'\n' +
     fs.readFileSync('src/scripts/cart-model.mjs','utf8').replace(/^export /gm,'') + '\n' +
     fs.readFileSync('src/scripts/domain-name.mjs','utf8').replace(/^export /gm,'') + '\n' +

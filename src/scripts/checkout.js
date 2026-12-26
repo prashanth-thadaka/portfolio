@@ -100,7 +100,7 @@ click('#reviewPayment',async()=>{
     if(!['preview','sandbox','live'].includes(channel))throw Error()
     const stamp=await cartStamp(), saved=sessionOrder()
     if(prices?.total!==Math.round(result.first*100))throw Error()
-    const info=['Services before tax · '+formatINR(prices.net/100),'Included tax ('+prices.rate/100+'%) · '+formatINR(prices.tax/100),'Setup fee · '+formatINR(0)]
+    const info=data.cart.setupTerms?['Sandbox only · Tax treatment pending',data.cart.support]:['Services before tax · '+formatINR(prices.net/100),'Included tax ('+prices.rate/100+'%) · '+formatINR(prices.tax/100),'Setup fee · '+formatINR(0)]
     lines.splice(result.lines.length+(result.discount?1:0),0,...info)
     $('#checkoutLines').textContent=lines.join('\n')
     if((requireLogin||!data.preview)&&result.lines.some(l=>l.service==='host')&&!cart.registration&&!hostingDomain){

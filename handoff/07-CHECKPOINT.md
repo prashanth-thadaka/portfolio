@@ -1,5 +1,13 @@
 # 07 • Resume record
 
+## 26 December 2026 • Shared hosting terms and two-provider setup
+
+**Starting revision** [cf9debc](https://github.com/prashanth-thadaka/portfolio/commit/cf9debcfb78a847945ee7864299b1941100739b5). Read HEAD for the latest changes. This update supersedes the earlier annual-only scope. Both monthly and annual shared prices are confirmed. The sandbox uses separate trading and company names, the existing company contact email and 24-hour support. Tax treatment, legal invoice details and activation timing remain pending.
+
+**Provider status** — The owner confirmed PayU and ResellerClub test accounts. Use [the combined profile](../docs/Sandbox-Setup.md) with the [blank template](../sandbox.example.env). No remote authentication has been verified. Keep WHM disconnected. Test host access and provider credentials must be configured privately. Do not request secrets in chat.
+
+**What to verify next** — Validate the five private setup inputs. Only after separate authorisation for a suitable test environment, confirm callback reachability and test-account access. Keep registration, provisioning, messaging, provider writes and production off. A local test passes when the next monthly invoice has a distinct ID, the correct amount, the next due date and no payment attempts.
+
 ## 26 December 2026 • Sandbox preparation
 
 **Starting revision** [53f0e4c](https://github.com/prashanth-thadaka/portfolio/commit/53f0e4cfbe58dda92775b5aaff192aab46bf2396). Read the latest branch HEAD on resume. See [provider setup](../docs/Sandbox-Setup.md) and the [blank private configuration template](../sandbox.example.env).

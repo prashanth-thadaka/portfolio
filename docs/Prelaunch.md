@@ -17,7 +17,7 @@ Run `npm run check:release` and `npm run check:backup`. On the scanner host, sta
 | 3. ResellerClub | Mock registration, contact approval, renewal and uncertain outcomes | Test credentials, nameservers, product mapping and sandbox records |
 | 4. WHM and cPanel | Simulated setup, duplicate prevention, suspension and recovery | Disposable reseller environment, capacity and per-tier mapping checks |
 | 5. Email and WhatsApp | Consent, suppression, templates, reminder timing and configuration | Verified sender, approved templates and a separately authorised internal delivery test, or keep optional messaging disabled |
-| 6. Pricing | Launch, Grow and Scale annual checkout and renewal totals, including failed renewal recovery | Confirm supplier costs, capacity, margins, monthly terms and all other products. Publish disabled entries where appropriate. |
+| 6. Pricing | Launch, Grow and Scale monthly and annual checkout and renewal totals, including failed renewal recovery | Confirm supplier costs, capacity, margins and all other products. Publish disabled entries where appropriate. |
 | 7. Billing | Tax configuration must match the reviewed merchant rate. A missing or conflicting value blocks checkout. | Confirm seller details, applicable tax treatment and invoice wording. Keep unconfirmed values unset. |
 | 8. Access | Owner enrollment, unique factors, assigned support access and revocation tests | Real owner enrollment, permissions review and recovery drill on the target |
 | 9. Security | Dependency audit, scanner contracts and staged source plus both build outputs | Repeat with signatures under 72 hours old on the exact release and verify private scanner binding |

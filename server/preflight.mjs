@@ -11,8 +11,8 @@ export function launchIssues(e, sandbox=false, prepare='') {
   const sender=s=>typeof s==='string'&&s.length<=140&&/^[a-z0-9._%+-]+@[^@]+$/i.test(s)&&hostname(s.toLowerCase().split('@')[1])
   const mode=sandbox?'sandbox':'live', suffix=sandbox?'TEST_':'LIVE_'
   if(!prepare)need('disable setup profile before activation',!e.VH_SANDBOX_SETUP)
-  if(prepare&&(!sandbox||!['all','payu','domains','whm'].includes(prepare)))return ['invalid sandbox preparation scope']
-  const selected=name=>!prepare||prepare==='all'||prepare===name
+  if(prepare&&(!sandbox||!['all','payu','domains','payu-domains','whm'].includes(prepare)))return ['invalid sandbox preparation scope']
+  const selected=name=>!prepare||prepare==='all'||prepare.split('-').includes(name)
   need('remove demo credentials',!e.VH_DEMO_USERS)
   if(selected('payu')){
     need('HTTPS callback origin',e.PAYU_PUBLIC_ORIGIN?.startsWith('https://')&&hostname(e.PAYU_PUBLIC_ORIGIN.slice(8)))
@@ -22,9 +22,9 @@ export function launchIssues(e, sandbox=false, prepare='') {
   if(sandbox){
     if(prepare){
       need('VH_SANDBOX_SETUP matching the selected provider',e.VH_SANDBOX_SETUP===prepare)
-      if(prepare==='payu')need('leave registrar unset for PayU-only setup',!e.RC_MODE)
+      if(!selected('whm'))need('leave WHM disconnected',!present('WHM_TEST_TOKEN')&&!present('WHM_TEST_ORIGIN'))
+      if(!selected('domains'))need('leave registrar unset',!e.RC_MODE)
       if(prepare==='domains'||prepare==='whm')need('keep external checkout disabled',!e.PAYU_MODE||e.PAYU_MODE==='preview')
-      if(prepare==='whm')need('leave registrar unset for WHM-only setup',!e.RC_MODE)
       for(const k of ['RC_TEST_REGISTER','RC_TEST_AUTO_REGISTER','RC_TEST_RENEW','RC_LIVE_REGISTER',
         'RC_LIVE_AUTO_REGISTER','RC_LIVE_RENEW','RENEWALS_ENABLED','BILLING_ALERTS_ENABLED','RC_DAILY_READ','VH_APPROVED_BOOK']){
         need('keep '+k+' off',!e[k]||e[k]==='false')

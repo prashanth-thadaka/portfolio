@@ -4,7 +4,7 @@
   "scripts": {
     "build": "node src/build.mjs && node server/package.mjs",
     "demo:local": "npm run build && node server/local.mjs --demo",
-    "sandbox:pilot": "npm run build && node server/package.mjs test && node --test tests/sandbox.mjs && node --test --test-name-pattern='PayU|ResellerClub|WHM|new domain requires|wrong registrar|all three annual' tests/referrals.mjs",
+    "sandbox:pilot": "npm run build && node server/package.mjs test && node --test tests/sandbox.mjs && node --test --test-name-pattern='PayU|ResellerClub|WHM|new domain requires|wrong registrar|all three (annual|monthly)' tests/referrals.mjs",
     "sandbox:prepare": "node tests/preflight.mjs --sandbox --prepare",
     "check:sandbox": "node tests/preflight.mjs --sandbox",
     "dev": "node server/local.mjs",
