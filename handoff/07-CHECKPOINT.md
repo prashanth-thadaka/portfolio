@@ -1,5 +1,11 @@
 # 07 • Resume record
 
+## 26 December 2026 • Sandbox hostname preparation
+
+Start from the latest branch HEAD. Previous baseline [7f3fb8f](https://github.com/prashanth-thadaka/portfolio/commit/7f3fb8f0f60c845d7e0cc40caabf2b34aa6982ad). See the [setup walkthrough](../docs/Sandbox-Hostname.md). The owner has hosting DNS access. The hostname initially had no A, AAAA or CNAME record. Verify current state before any changes.
+
+The offline Pages build is confined to the sandbox host with encrypted bindings, a password prompt, a separate fresh D1 schema, exact PayU callback paths and no scheduled handler. Run `npm run sandbox:build` for a local build with tests. No Cloudflare account, remote resources, secrets, DNS changes or deployments were created here. Next confirm private project setup and credentials by name only. Do not deploy or change public DNS without explicit approval. Never request credential values in chat.
+
 ## 26 December 2026 • Shared hosting terms and two-provider setup
 
 **Starting revision** [cf9debc](https://github.com/prashanth-thadaka/portfolio/commit/cf9debcfb78a847945ee7864299b1941100739b5). Read HEAD for the latest changes. This update supersedes the earlier annual-only scope. Both monthly and annual shared prices are confirmed. The sandbox uses separate trading and company names, the existing company contact email and 24-hour support. Tax treatment, legal invoice details and activation timing remain pending.

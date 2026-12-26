@@ -16,3 +16,5 @@ dist/
 # Private provider sandbox settings
 *.env
 !sandbox.example.env
+
+.wrangler/

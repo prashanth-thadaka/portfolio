@@ -16,7 +16,8 @@ with tempfile.TemporaryDirectory() as tmp:
             '--max-filesize=128M', '--max-scansize=256M']
     if os.getenv('CLAMAV_DB'):
         scan.extend(['--database', os.environ['CLAMAV_DB']])
-    subprocess.run(scan + [str(snapshot), 'dist', 'build/production'], check=True)
+    extra = [name for name in ('build/sandbox-pages', 'build/sandbox-db.sql') if Path(name).exists()]
+    subprocess.run(scan + [str(snapshot), 'dist', 'build/production', *extra], check=True)
     if os.environ.get('VH_REQUIRE_FRESH_SCAN') == 'true':
         folder = Path(os.environ.get('CLAMAV_DB', '/var/lib/clamav'))
         try:

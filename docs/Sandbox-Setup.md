@@ -1,5 +1,7 @@
 # Provider sandbox and business preparation
 
+For sandbox.veehoster.com, use the [dedicated Pages and cPanel walkthrough](Sandbox-Hostname.md). It supports encrypted dashboard entry without placing any test credentials in a local file. The private-file method below is optional.
+
 ## Safe starting point
 
 Run `npm run sandbox:pilot` with the locked dependencies installed and Node 24. It builds the review Worker and runs isolated tests with synthetic identities, temporary databases and mocked providers. It creates no external accounts and uses no provider credentials. A passing run demonstrates local behavior only.
