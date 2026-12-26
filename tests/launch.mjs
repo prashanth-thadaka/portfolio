@@ -34,7 +34,7 @@ test('full sandbox needs isolated PayU, registrar, renewal and three non-root WH
   const e={PAYU_PUBLIC_ORIGIN:'https://qa.example.org',PAYU_MODE:'sandbox',PAYU_TEST_KEY:secret(),PAYU_TEST_SALT:secret(),
     RC_MODE:'sandbox',RC_TEST_API_KEY:secret(),RC_TEST_USER_ID:'111',RC_TEST_REGISTER:'true',
     RC_TEST_AUTO_REGISTER:'true',RC_TEST_RENEW:'true',RC_TEST_NAMESERVERS:'ns1.example.org,ns2.example.org',
-    SERVICE_AUTOMATION:'sandbox',WHM_TEST_USER:'tester',WHM_TEST_ORIGIN:'https://whm.example.org:2087',
+    SERVICE_AUTOMATION:'sandbox',WHM_TEST_DISPOSABLE:'true',WHM_TEST_USER:'tester',WHM_TEST_ORIGIN:'https://whm.example.org:2087',
     WHM_TEST_TOKEN:secret(),WHM_TEST_PLANS:JSON.stringify({shared:['one','two','three']})}
   assert.deepEqual(launchIssues(e,true),[])
   for(const key of Object.keys(e))assert.ok(launchIssues({...e,[key]:''},true).length,key)
@@ -74,4 +74,25 @@ test('five fresh demo accounts on the packaged review Worker stay separate and c
     await call('demo-session',data,401)
   }
   assert.equal(outbound.mock.calls.length,0)
+})
+
+test('sandbox preparation checks each provider without requesting write permissions',()=>{
+  const payu={PAYU_PUBLIC_ORIGIN:'https://qa.example.org',PAYU_MODE:'sandbox',PAYU_TEST_KEY:secret(),PAYU_TEST_SALT:secret()}
+  const domains={RC_MODE:'sandbox',RC_TEST_API_KEY:secret(),RC_TEST_USER_ID:'123'}
+  const whm={WHM_TEST_USER:'review',WHM_TEST_ORIGIN:'https://panel.example.org:2087',WHM_TEST_DISPOSABLE:'true',
+    WHM_TEST_TOKEN:secret(),WHM_TEST_PLANS:JSON.stringify({shared:['starter','grow','scale']})}
+  const all={...payu,...domains,...whm}
+  for(const [scope,inputs] of Object.entries({payu,domains,whm,all})){
+    const settings={...inputs,VH_SANDBOX_SETUP:scope}
+    assert.deepEqual(launchIssues(settings,true,scope),[])
+    for(const k of Object.keys(settings))assert.ok(launchIssues({...settings,[k]:''},true,scope).length,k)
+    for(const change of [{HUB_LIVE:'true'},{PAYU_LIVE_SALT:secret()},{RC_LIVE_API_KEY:secret()},
+      {WHM_LIVE_TOKEN:secret()},{RC_TEST_REGISTER:'true'},{RC_TEST_RENEW:'true'},{RC_TEST_AUTO_REGISTER:'true'},
+      {WA_ACCESS_TOKEN:secret()},{RESEND_API_KEY:secret()},{SERVICE_AUTOMATION:'sandbox'},{MESSAGING_MODE:'live'}])
+      assert.ok(launchIssues({...settings,...change},true,scope).length)
+  }
+  assert.ok(launchIssues(all,true).length)
+  assert.ok(launchIssues(all,true,'unknown').length)
+  assert.ok(launchIssues({...whm,VH_SANDBOX_SETUP:'whm',WHM_TEST_PLANS:'{"shared":["a","b","a"]}'},true,'whm').length)
+  assert.ok(launchIssues({...domains,VH_SANDBOX_SETUP:'domains',RC_TEST_NAMESERVERS:'ns1.example.org'},true,'domains').length)
 })

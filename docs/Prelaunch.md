@@ -27,6 +27,8 @@ Run `npm run check:release` and `npm run check:backup`. On the scanner host, sta
 
 ## Configuration checks
 
+Start with [sandbox preparation](Sandbox-Setup.md) for provider-by-provider checks with writes disabled. The full pilot below is a later step.
+
 Both commands below are read-only. Neither sends a request nor records owner approval. Run them in separate protected environments. Never copy credentials into this repository, tickets or chat.
 
 - `npm run check:sandbox` checks inputs for a combined PayU, ResellerClub and disposable WHM pilot. It expects matching sandbox modes, the HTTPS callback origin, test merchant credentials, test registrar registration and renewal settings, distinct nameservers, and three shared hosting plan mappings. Keep live credentials and external messaging out. See [PayU](PayU.md), [domains](ResellerClub.md) and [fulfilment](Fulfillment.md). This command does not start a provider pilot.

@@ -1077,7 +1077,7 @@ test('renewal preferences honour unsubscribe, WhatsApp STOP, overdue dates and r
   assert.equal(network.mock.calls.length,0)
 })
 
-const whmEnv={SERVICE_AUTOMATION:'sandbox',WHM_TEST_ORIGIN:'https://panel.example.test:2087',
+const whmEnv={SERVICE_AUTOMATION:'sandbox',WHM_TEST_DISPOSABLE:'true',WHM_TEST_ORIGIN:'https://panel.example.test:2087',
   WHM_TEST_TOKEN:'fixture-only',WHM_TEST_USER:'reseller',WHM_TEST_PLANS:JSON.stringify({shared:['reseller_Launch']})}
 test('WHM setup requires capture and DNS proof, reconciles ambiguous creation once, and keeps secrets out of the portal',async t=>{
   let now=Date.parse('2027-01-31T05:00Z')

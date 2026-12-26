@@ -1279,6 +1279,11 @@ function cartINR(n) {
 function validDomainRate(rate) {
   return Number.isSafeInteger(rate) && rate>0 && rate<=100000
 }
+// Keep estimates usable for enquiries even when sandbox payment is restricted.
+function setupSelectionAllowed(catalog,cart){
+  return !catalog.setupTerms || (catalog.setupTerms.includes(cart?.term)&&(cart.prepaid??1)===1&&
+    cart.code===''&&cart.registration===undefined&&cart.items?.length===1&&cart.items[0]?.key==='shared')
+}
 function cartEstimate(catalog, cart, allowPreview = false) {
   const prepaid=cart?.prepaid??1
   const promotion=cart?.code&&catalog.promotion?.code===cart.code&&catalog.promotion.until>Date.now()?catalog.promotion:null
@@ -1945,11 +1950,12 @@ function renderCart(){
   checkoutProgress(basket,0)
   if(compare.open)compareHosting()
   suggestExtras()
-  const payable=!['Staging','Maintenance'].includes(data.cart.mode)&&filled && cart.choice!==3 && estimate.lines.every(line=>line.price!==null)
+  const setupAllowed=setupSelectionAllowed(data.cart,cartSelection())
+  const payable=setupAllowed&&!['Staging','Maintenance'].includes(data.cart.mode)&&filled && cart.choice!==3 && estimate.lines.every(line=>line.price!==null)
   $('#payCart').hidden=!payable || location.protocol==='file:'
   $('#requestList').className=$('#payCart').hidden?'btn primary':'link'
   $('#payCart small').textContent=payable?'Due today · '+formatINR(estimate.first):''
-  $('#cartTerms').textContent=payable?'One-time payment. The total includes applicable taxes and the selected domain term. No automatic charges.':cart.registration?
+  $('#cartTerms').textContent=!setupAllowed?'Sandbox checkout is limited to one shared hosting plan on an approved billing term.':payable?'One-time payment. The total includes applicable taxes and the selected domain term. No automatic charges.':cart.registration?
     'The full registration term is included up front. Taxes, setup and unpriced services are separate. No reservation, payment or automatic renewal.':filled?'Domain fees, setup, taxes and unpriced services are separate. We’ll confirm renewal rates. Request confirmation for unpriced items.':''
   if(payable)$('#cartTerms').textContent+=' '+(data.cart.activation||'Setup starts after verified payment and domain checks. Ask support for timing before ordering.')+' Request plan changes in your dashboard.'
   if(cart.choice===3)$('#cartTerms').textContent='Transfer requests need a registrar review. Enter the domain and send an enquiry to confirm transfer eligibility, price and renewal date. Keep your authorisation code private. No transfer or payment starts here.'
@@ -3670,7 +3676,8 @@ if (pricingRoot) {
       const planKey=$('[data-category][aria-pressed=true]')?.dataset.key||'design'
       const currentPlan=data.cart.plans[planKey]
       const buy=$('[data-cart-plan]',card)
-      buy.disabled=!!currentPlan?.disabled?.[i]
+      const allowed=data.cart.setupTerms
+      buy.disabled=!!currentPlan?.disabled?.[i]||!!allowed&&!allowed.includes(annual()?'annual':'monthly')
       buy.title=buy.disabled?'Temporarily unavailable':annual()?'Annual renewal · '+currency(currentPlan.renewal?.[i]??group.annual[i]):'Monthly renewal · '+currency(group.monthly[i])
       $('[data-plan-enquiry] span', card).textContent = 'Enquire about ' + group.names[i]
       $('.tierSubtitle', card).textContent = design ? 'Website scope' : 'Plan resources'

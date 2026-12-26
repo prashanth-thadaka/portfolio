@@ -4,6 +4,8 @@
   "scripts": {
     "build": "node src/build.mjs && node server/package.mjs",
     "demo:local": "npm run build && node server/local.mjs --demo",
+    "sandbox:pilot": "npm run build && node server/package.mjs test && node --test tests/sandbox.mjs && node --test --test-name-pattern='PayU|ResellerClub|WHM|new domain requires|wrong registrar|all three annual' tests/referrals.mjs",
+    "sandbox:prepare": "node tests/preflight.mjs --sandbox --prepare",
     "check:sandbox": "node tests/preflight.mjs --sandbox",
     "dev": "node server/local.mjs",
     "build:production": "node src/build.mjs production && node server/package.mjs production",
@@ -14,7 +16,7 @@
     "check:backup": "python3 tests/backup.py",
     "check:rc": "npm run check:release && npm run check:backup && npm run check:security:fresh",
     "check:launch": "node tests/preflight.mjs",
-    "test": "node server/package.mjs test && node --test tests/referrals.mjs tests/foundation.mjs tests/launch.mjs && node tests/prices.mjs && node tests/domain.mjs && node tests/planner.mjs",
+    "test": "node server/package.mjs test && node --test tests/referrals.mjs tests/foundation.mjs tests/launch.mjs tests/sandbox.mjs && node tests/prices.mjs && node tests/domain.mjs && node tests/planner.mjs",
     "refresh:static": "npm run build && node server/static-preview.mjs"
   },
   "devDependencies": {

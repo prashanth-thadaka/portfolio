@@ -61,7 +61,20 @@ function validateProduct(sku,x,stage,env){
   }
   return values
 }
+// A disposable setup DB must never publish sample prices or infer an approved tax rate.
+function setupBusiness(env){
+  const plans=structuredClone(cartCatalog.plans)
+  for(const [key,plan] of Object.entries(plans)){
+    plan.disabled=plan.names.map((_,i)=>key!=='shared'||i>2)
+  }
+  plans.shared.renewal=plans.shared.annual.slice()
+  const retail={plans,examplePricing:true,setupTerms:['annual'],mode:env.PAYU_MODE==='sandbox'?'Preview':'Staging'}
+  const book={merchant:{name:'Veehoster',address:'',gst:'',tax:null},approved:false,mode:'Preview',
+    public:retail,revision:1,catalog:{...cartCatalog,...retail},costs:{},rates:null}
+  return {...env,book}
+}
 async function loadBusiness(env,now){
+  if(env.VH_SANDBOX_SETUP&&!productionBuild)return setupBusiness(env)
   const channel=clientChannel(env)
   if(!channel)return env
   const {results}=await env.DB.prepare(`SELECT sku,payload,version FROM book_versions v WHERE channel=? AND stage='Published'
@@ -199,6 +212,7 @@ async function businessDesk(request,env,q,now,data,viewer){
   if(!channel)return fail('Check deployment mode.',503)
   const list=async(sql,...args)=>(await q(sql,...args).all()).results
   const action=data.action
+  if(env.VH_SANDBOX_SETUP&&action)return fail('Business settings are read-only during sandbox setup.',409)
   const reviews=await list('SELECT * FROM release_checks WHERE channel=?',channel)
   const launch=env.book?.mode||(channel==='live'?'Staging':'Preview')
   if(!action){

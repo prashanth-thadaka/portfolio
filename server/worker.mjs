@@ -1,5 +1,9 @@
 function runtimeReady(env){
   if(env.VH_ENVIRONMENT&&env.VH_ENVIRONMENT!==(productionBuild?'production':fixtureBuild?'fixture':'preview'))return false
+  // Setup is an opt-in review profile. Refuse mixed credentials or any provider automation.
+  if(env.VH_SANDBOX_SETUP){
+    if(productionBuild||launchIssues(env,true,env.VH_SANDBOX_SETUP).length)return false
+  }
   if(fixtureBuild)return true
   if(!productionBuild)return env.HUB_LIVE!=='true'&&env.PAYU_MODE!=='live'&&env.RC_MODE!=='live'&&
     env.SERVICE_AUTOMATION!=='live'&&env.MESSAGING_MODE!=='live'&&env.HOSTING_ACCESS!=='live'
@@ -10,7 +14,7 @@ const redirects = /*ALIASES*/ {}
 export default {
   async scheduled(event,env) {
     const now=Date.now()
-    if(!runtimeReady(env))return
+    if(!runtimeReady(env)||env.VH_SANDBOX_SETUP)return
     env=await loadBusiness(env,now)
     // Resolve captures and service transitions before deciding which billing messages are current.
     try{

@@ -1,5 +1,7 @@
 # Automatic service fulfilment
 
+For sandbox WHM, confirm that the server is disposable with `WHM_TEST_DISPOSABLE=true`. Leave this unset on any shared customer server. See [sandbox preparation](Sandbox-Setup.md).
+
 ## Try the private demo
 
 Open `/client-dashboard/?demo=1`. Choose **Try domain registration**, approve the example contact and simulate success. Check the expiry and invoice. Choose **Try hosting renewal**, approve the one-time invoice, start checkout and simulate success. The existing hosting service advances by one year.

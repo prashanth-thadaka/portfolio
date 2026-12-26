@@ -3,6 +3,7 @@ import { database } from './db.mjs'
 import app from '../dist/server/index.js'
 import { localRoles } from '../scripts/local-roles.mjs'
 const isolated=process.argv.includes('--demo')
+if(!isolated&&process.env.VH_SANDBOX_SETUP)throw Error('Use sandbox:prepare for configuration checks or sandbox:pilot for offline tests. This HTTP server cannot receive HTTPS payment callbacks.')
 if(isolated&&!process.stdout.isTTY)throw Error('Use a private interactive terminal for sample access.')
 const demo=isolated?localRoles():null
 const env=demo?{...demo.bindings,DB:database()}:{ VH_DEMO_USERS: process.env.VH_DEMO_USERS, CLIENT_CPANEL_ORIGIN: process.env.CLIENT_CPANEL_ORIGIN, DB: database('test.sqlite'), HUB_LIVE: process.env.HUB_LIVE, OWNER_PARTNER_ID: process.env.OWNER_PARTNER_ID }

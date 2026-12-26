@@ -3,6 +3,7 @@ const sampleRates = {com:[999,1299],in:[599,799],'co.in':[499,699],net:[1199,139
   shop:[999,2999],store:[1299,3999],tech:[1499,4499],online:[999,2799],design:[2499,3699]}
 const rcId = value => typeof value==='string' && /^[1-9]\d{0,15}$/.test(value)
 function registrar(env,mode) {
+  if(env.VH_SANDBOX_SETUP&&env.RC_MODE!=='sandbox')return null
   const channel=env.RC_MODE || 'preview'
   if (mode==='test' && channel==='preview') return {channel,rates:env.book?.rates||sampleRates}
   const live=channel==='live'

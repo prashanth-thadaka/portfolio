@@ -1,5 +1,6 @@
 // The first invoice is a one-time INR payment. No quote-only lines or sample rates in live mode.
 async function payableCart(input,env,channel) {
+  if(!setupSelectionAllowed(baseBook(env),input))return null
   const result=cartEstimate(baseBook(env),input,channel==='preview')
   if (!result || result.lines.some(line=>line.price===null) || result.first<=0) return null
   const r=input.registration
@@ -251,6 +252,7 @@ async function checkoutOptions(request,env,q,now,data){
   const result={channel,edition:policyEdition,terms:serviceTerms,requireLogin:channel==='live'||env.VH_REQUIRE_ACCOUNT==='true'}
   if(account)result.profile=await profileFor(q,account)
   if(!data.cart)return reply(result)
+  if(!setupSelectionAllowed(baseBook(env),data.cart))return reply({channel:'disabled'})
   const estimate=cartEstimate(baseBook(env),data.cart,channel==='preview')
   const host=cartHost(data.cart,data.hostingDomain)
   if(!estimate||estimate.lines.some(l=>l.price===null)||host===null||!validSiteList(baseBook(env),data.cart,host))return fail('Review your cart first.')

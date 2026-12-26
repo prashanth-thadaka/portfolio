@@ -4,7 +4,7 @@ const renewalWindow=`FROM client_services s JOIN shop_orders o ON o.id=s.lead
   JOIN inquiries i ON i.id=o.id LEFT JOIN domain_registrations d ON d.lead=s.lead`
 async function issueRenewals(env,q,now,email=''){
   const channel=clientChannel(env)
-  if(!channel || channel==='live' && (baseBook(env).examplePricing || taxRate(env,channel)===null || env.RENEWALS_ENABLED!=='true'))return
+  if(env.VH_SANDBOX_SETUP||!channel || channel==='live' && (baseBook(env).examplePricing || taxRate(env,channel)===null || env.RENEWALS_ENABLED!=='true'))return
   const {results}=await q(`SELECT s.*,o.cart ${renewalWindow}
     WHERE o.channel=? AND o.payment='Paid' AND s.renewal BETWEEN ? AND ?
     AND (s.kind='hosting' OR d.state=?) AND s.hostname<>''
@@ -43,6 +43,7 @@ async function issueRenewals(env,q,now,email=''){
 // Re-use the original PayU verification, webhook, transaction ledger and owner order queue.
 // Only the account holder can initiate a one-time hosted payment.
 async function payRenewal(request,env,q,now,data,order,service){
+  if(env.VH_SANDBOX_SETUP)return fail('Renewals are paused during sandbox setup.',409)
   const b=service.bill
   const config=await checkoutSettings(request,env,q)
   if(!config||config.channel!==order.channel||config.channel==='live'&&env.RENEWALS_ENABLED!=='true')

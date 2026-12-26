@@ -127,7 +127,8 @@ if (pricingRoot) {
       const planKey=$('[data-category][aria-pressed=true]')?.dataset.key||'design'
       const currentPlan=data.cart.plans[planKey]
       const buy=$('[data-cart-plan]',card)
-      buy.disabled=!!currentPlan?.disabled?.[i]
+      const allowed=data.cart.setupTerms
+      buy.disabled=!!currentPlan?.disabled?.[i]||!!allowed&&!allowed.includes(annual()?'annual':'monthly')
       buy.title=buy.disabled?'Temporarily unavailable':annual()?'Annual renewal · '+currency(currentPlan.renewal?.[i]??group.annual[i]):'Monthly renewal · '+currency(group.monthly[i])
       $('[data-plan-enquiry] span', card).textContent = 'Enquire about ' + group.names[i]
       $('.tierSubtitle', card).textContent = design ? 'Website scope' : 'Plan resources'

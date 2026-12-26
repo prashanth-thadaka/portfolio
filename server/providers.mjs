@@ -16,7 +16,9 @@ function extensionJob(env,q,b,order,kind,now){
     VALUES(?,?,?,?,?,?)`,b.id,order.id,kind,b.hostname,order.channel,now)]
 }
 function whmSettings(env,channel,item){
+  if(env.VH_SANDBOX_SETUP)return null
   if(channel==='preview')return {plan:'Simulated hosting',owner:'preview'}
+  if(channel==='sandbox'&&(env.WHM_TEST_DISPOSABLE!=='true'||env.WHM_TEST_ORIGIN===env.WHM_LIVE_ORIGIN))return null
   const prefix=channel==='live'?'WHM_LIVE_':'WHM_TEST_'
   const origin=env[prefix+'ORIGIN'],owner=env[prefix+'USER'],token=env[prefix+'TOKEN']
   if(!/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}:2087$/.test(origin||'') ||

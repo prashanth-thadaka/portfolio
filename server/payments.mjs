@@ -13,6 +13,7 @@ function payuSettings(env) {
 }
 const checkoutPaused=env=>['Staging','Maintenance'].includes(env.book?.mode)||productionBuild&&!fixtureBuild&&env.book?.mode!=='Open'
 async function checkoutSettings(request,env,q) {
+  if(env.VH_SANDBOX_SETUP&&env.PAYU_MODE!=='sandbox')return null
   if(checkoutPaused(env))return null
   const config=payuSettings(env)
   if (!config || (config.origin && new URL(request.url).origin!==config.origin)) return null

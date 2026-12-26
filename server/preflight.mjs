@@ -1,6 +1,6 @@
 // Pure configuration checks shared by the operator CLI and the Open transition.
 // Return only fixed labels. Do not echo identities, credentials or parsed values.
-export function launchIssues(e, sandbox=false) {
+export function launchIssues(e, sandbox=false, prepare='') {
   const missing=new Set()
   const need=(label,ok)=>{if(!ok)missing.add(label)}
   const present=k=>typeof e[k]==='string'&&e[k].trim().length>0
@@ -10,16 +10,35 @@ export function launchIssues(e, sandbox=false) {
     s.split('.').every(x=>/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(x))
   const sender=s=>typeof s==='string'&&s.length<=140&&/^[a-z0-9._%+-]+@[^@]+$/i.test(s)&&hostname(s.toLowerCase().split('@')[1])
   const mode=sandbox?'sandbox':'live', suffix=sandbox?'TEST_':'LIVE_'
+  if(!prepare)need('disable setup profile before activation',!e.VH_SANDBOX_SETUP)
+  if(prepare&&(!sandbox||!['all','payu','domains','whm'].includes(prepare)))return ['invalid sandbox preparation scope']
+  const selected=name=>!prepare||prepare==='all'||prepare===name
   need('remove demo credentials',!e.VH_DEMO_USERS)
-  need('HTTPS callback origin',e.PAYU_PUBLIC_ORIGIN?.startsWith('https://')&&hostname(e.PAYU_PUBLIC_ORIGIN.slice(8)))
-  need('PAYU_MODE',e.PAYU_MODE===mode)
-  keys('PAYU_'+suffix+'KEY','PAYU_'+suffix+'SALT')
+  if(selected('payu')){
+    need('HTTPS callback origin',e.PAYU_PUBLIC_ORIGIN?.startsWith('https://')&&hostname(e.PAYU_PUBLIC_ORIGIN.slice(8)))
+    need('PAYU_MODE',e.PAYU_MODE===mode)
+    keys('PAYU_'+suffix+'KEY','PAYU_'+suffix+'SALT')
+  }
   if(sandbox){
+    if(prepare){
+      need('VH_SANDBOX_SETUP matching the selected provider',e.VH_SANDBOX_SETUP===prepare)
+      if(prepare==='payu')need('leave registrar unset for PayU-only setup',!e.RC_MODE)
+      if(prepare==='domains'||prepare==='whm')need('keep external checkout disabled',!e.PAYU_MODE||e.PAYU_MODE==='preview')
+      if(prepare==='whm')need('leave registrar unset for WHM-only setup',!e.RC_MODE)
+      for(const k of ['RC_TEST_REGISTER','RC_TEST_AUTO_REGISTER','RC_TEST_RENEW','RC_LIVE_REGISTER',
+        'RC_LIVE_AUTO_REGISTER','RC_LIVE_RENEW','RENEWALS_ENABLED','BILLING_ALERTS_ENABLED','RC_DAILY_READ','VH_APPROVED_BOOK']){
+        need('keep '+k+' off',!e[k]||e[k]==='false')
+      }
+      for(const k of ['SERVICE_AUTOMATION','HOSTING_ACCESS','CLIENT_SSO','RC_READS'])
+        need('keep '+k+' off',!e[k]||e[k]==='off')
+      need('preview messaging only',!e.MESSAGING_MODE||e.MESSAGING_MODE==='preview')
+    }
     need('isolated preview only',(!e.VH_ENVIRONMENT||e.VH_ENVIRONMENT==='preview')&&
+      e.PAYU_MODE!=='live'&&e.RC_MODE!=='live'&&e.SERVICE_AUTOMATION!=='live'&&
       e.HUB_LIVE!=='true'&&e.PAYU_LIVE_ENABLED!=='true'&&e.MESSAGING_MODE!=='live'&&
       e.HOSTING_ACCESS!=='live'&&e.RC_READS!=='live')
     need('remove live provider credentials from sandbox',!Object.keys(e).some(k=>
-      /^(?:(?:PAYU|RC|WHM)_LIVE_(?:USER|USER_ID|TOKEN|KEY|SALT|API_KEY)|AUTH_RESEND_KEY|RESEND_API_KEY|WA_ACCESS_TOKEN)$/.test(k)&&present(k)))
+      /^(?:(?:PAYU|RC|WHM)_LIVE_(?:USER|USER_ID|TOKEN|KEY|SALT|API_KEY)|AUTH_RESEND_KEY|RESEND_API_KEY|WA_ACCESS_TOKEN|WA_APP_SECRET|WA_VERIFY_TOKEN)$/.test(k)&&present(k)))
   }else{
     for(const key of ['VH_APPROVED_BOOK','HUB_LIVE','PAYU_LIVE_ENABLED'])need(key,e[key]==='true')
     need('VH_ENVIRONMENT production',e.VH_ENVIRONMENT==='production')
@@ -46,22 +65,23 @@ export function launchIssues(e, sandbox=false) {
   if(e.RC_READS&&e.RC_READS!=='off'){
     need('matching registrar read channel and INR currency',e.RC_READS===mode&&e.RC_CURRENCY==='INR')
   }
-  if(sandbox||e.RC_MODE||register||auto||renew||e.RC_READS===mode){
+  if(selected('domains')&&(sandbox||e.RC_MODE||register||auto||renew||e.RC_READS===mode)){
     need('RC_MODE',e.RC_MODE===mode)
     keys(rc+'API_KEY')
     need(rc+'USER_ID',/^[1-9]\d{0,15}$/.test(e[rc+'USER_ID']||''))
-    if(sandbox||register||auto){
-      need(rc+'REGISTER',register)
+    if((sandbox&&!prepare)||register||auto||present(rc+'NAMESERVERS')){
+      if(!prepare)need(rc+'REGISTER',register)
       const ns=(e[rc+'NAMESERVERS']||'').toLowerCase().split(',').map(s=>s.trim())
       need('two to five distinct registrar nameservers',ns.length>=2&&ns.length<=5&&new Set(ns).size===ns.length&&ns.every(hostname))
     }
-    if(sandbox){need(rc+'RENEW',renew);need(rc+'AUTO_REGISTER',auto)}
+    if(sandbox&&!prepare){need(rc+'RENEW',renew);need(rc+'AUTO_REGISTER',auto)}
     if(renew&&!sandbox)need('renewal invoices enabled',e.RENEWALS_ENABLED==='true')
   }
   const automation=e.SERVICE_AUTOMATION&&e.SERVICE_AUTOMATION!=='off'
   const access=e.HOSTING_ACCESS&&e.HOSTING_ACCESS!=='off'
-  if(sandbox||auto||renew||automation||access){
-    need('SERVICE_AUTOMATION',e.SERVICE_AUTOMATION===mode)
+  if(selected('whm')&&(sandbox||auto||renew||automation||access)){
+    if(!prepare)need('SERVICE_AUTOMATION',e.SERVICE_AUTOMATION===mode)
+    if(sandbox)need('dedicated disposable WHM confirmed',e.WHM_TEST_DISPOSABLE==='true'&&e.WHM_TEST_ORIGIN!==e.WHM_LIVE_ORIGIN)
     const origin=e[whm+'ORIGIN']||'',user=e[whm+'USER']||''
     need(whm+'ORIGIN',origin.startsWith('https://')&&origin.endsWith(':2087')&&hostname(origin.slice(8,-5)))
     need('non-root reseller account',/^[a-z][a-z0-9]{0,15}$/.test(user)&&user!=='root')
@@ -71,6 +91,7 @@ export function launchIssues(e, sandbox=false) {
     // The owner gate also checks every enabled product against its approved mapping.
     const tiers=sandbox?[0,1,2]:[0]
     need('WHM shared plan mappings',typeof plans==='object'&&tiers.every(i=>typeof plans?.[i]==='string'&&/^[-a-zA-Z0-9_ .]{1,100}$/.test(plans[i])&&plans[i].trim()))
+    if(sandbox&&plans&&typeof plans==='object')need('distinct shared WHM packages',new Set(tiers.map(i=>String(plans[i]).trim())).size===tiers.length)
     if(access){
       need('matching hosting access mode',e.HOSTING_ACCESS===mode)
       need('hosting grace period',/^(?:[0-9]|1[0-9]|2[0-7])$/.test(e.HOSTING_GRACE_DAYS??'7'))

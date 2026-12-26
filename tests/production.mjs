@@ -51,7 +51,7 @@ test('production refuses test bindings and has no demo or test checkout fallback
   await call('demo-login',{},404)
   assert.equal((await call('checkout-options')).channel,'disabled')
   await call('account-code',{purpose:'join',email:'fake@example.test'},400)
-  for(const options of [{VH_ENVIRONMENT:'preview'},{HUB_LIVE:'false'},{PAYU_MODE:'sandbox'},{RC_MODE:'preview'},{VH_DEMO_USERS:'{}'},{PAYU_PUBLIC_ORIGIN:'https://wrong.example.org'}])
+  for(const options of [{VH_SANDBOX_SETUP:'payu'},{VH_ENVIRONMENT:'preview'},{HUB_LIVE:'false'},{PAYU_MODE:'sandbox'},{RC_MODE:'preview'},{VH_DEMO_USERS:'{}'},{PAYU_PUBLIC_ORIGIN:'https://wrong.example.org'}])
     await visit({...env,...options})('checkout-options',{},503)
 })
 test('production registration requires mailbox proof and ignores role fields',async t=>{

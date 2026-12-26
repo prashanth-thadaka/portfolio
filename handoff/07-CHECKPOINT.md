@@ -1,5 +1,13 @@
 # 07 • Resume record
 
+## 26 December 2026 • Sandbox preparation
+
+**Starting revision** [53f0e4c](https://github.com/prashanth-thadaka/portfolio/commit/53f0e4cfbe58dda92775b5aaff192aab46bf2396). Read the latest branch HEAD on resume. See [provider setup](../docs/Sandbox-Setup.md) and the [blank private configuration template](../sandbox.example.env).
+
+**Scope** — Separate PayU, registrar and WHM configuration checks. The optional preparation profile limits checkout to the confirmed annual shared plans, keeps the catalogue read-only and suppresses scheduled actions. Sample access stays local. The offline pilot uses mocked providers. No external provider acceptance, hosted changes or business publication has taken place.
+
+**Next** — Establish which test accounts are available. Validate one profile at a time with private settings. Confirm business details and provider mappings separately. Keep all customer communication, live operations and deployments off. Never store completed settings in Git.
+
 ## 26 December 2026 • Critical pre-launch work
 
 **Starting revision** [6e3921b](https://github.com/prashanth-thadaka/portfolio/commit/6e3921b41f0a16c5d7e347c55b9444904f395f20). Read the latest branch HEAD for the current revision. The private v49 review stays on the earlier build. No production, DNS, live provider, hosted role or messaging changes.

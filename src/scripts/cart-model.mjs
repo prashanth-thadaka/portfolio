@@ -5,6 +5,11 @@ export function cartINR(n) {
 export function validDomainRate(rate) {
   return Number.isSafeInteger(rate) && rate>0 && rate<=100000
 }
+// Keep estimates usable for enquiries even when sandbox payment is restricted.
+export function setupSelectionAllowed(catalog,cart){
+  return !catalog.setupTerms || (catalog.setupTerms.includes(cart?.term)&&(cart.prepaid??1)===1&&
+    cart.code===''&&cart.registration===undefined&&cart.items?.length===1&&cart.items[0]?.key==='shared')
+}
 export function cartEstimate(catalog, cart, allowPreview = false) {
   const prepaid=cart?.prepaid??1
   const promotion=cart?.code&&catalog.promotion?.code===cart.code&&catalog.promotion.until>Date.now()?catalog.promotion:null
