@@ -16,15 +16,15 @@ async function operationSignal(env,area,ok){
   }catch{console.error('Health record unavailable',area)}
 }
 function readiness(env,now,health){
-  const recent=health.some(r=>r.area==='Scheduler'&&r.ok&&r.recorded>now-600000)
+  const recent=health.some(r=>r.area==='Scheduler'&&r.ok&&r.recorded<=now&&r.recorded>now-600000)
   return {
     Pricing:!baseBook(env).examplePricing&&taxRate(env,'live')!==null,
     PayU:payuSettings(env)?.channel==='live',
     ResellerClub:env.RC_MODE==='live'&&!!(env.RC_LIVE_USER_ID&&env.RC_LIVE_API_KEY&&(env.book?.rates?Object.keys(env.book.rates).length:env.RC_PRICES_INR)),
     Hosting:env.SERVICE_AUTOMATION==='live'&&!!whmSettings(env,'live',{key:'shared',tier:0}),
     Email:!!env.AUTH_RESEND_KEY&&!!identityEmail(env.AUTH_FROM,'live'),
-    WhatsApp:env.MESSAGING_MODE==='live'&&env.WA_TEMPLATES_APPROVED==='true',
-    Database:!!env.DB,Security:!!env.OWNER_PARTNER_ID&&!!env.VH_STAFF&&/^[0-9a-f]{64}$/.test(env.CLIENT_FACTOR_KEY||''),
+    WhatsApp:messagingMode(env,'WhatsApp')==='Live',
+    Database:!!env.DB,Security:staffIssues(env).length===0,
     Policies:null,Deployment:productionBuild&&runtimeReady(env)&&recent
   }
 }

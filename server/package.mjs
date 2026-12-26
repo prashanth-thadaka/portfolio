@@ -66,6 +66,7 @@ fs.writeFileSync(
     source('commercial') + '\n' +
     source('launch') + '\n' +
     source('editorial') + '\n' +
+    source('preflight').replace('export function launchIssues','function launchIssues') + '\n' +
     source('business') + '\n' +
     source('finance') + '\n' +
     source('service-desk') + '\n' +

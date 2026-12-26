@@ -2164,3 +2164,30 @@ test('v49 nameserver and DNS review cannot initiate registrar writes',async t=>{
   assert.equal((await send({id:order.id,kind:'domain'})).history[0].phase,'Requested')
   assert.equal(writes.length,1)
 })
+
+test('all three annual shared plans keep their price through checkout, failed renewal and recovery',async t=>{
+  const network=t.mock.method(globalThis,'fetch',()=>{throw Error('unexpected provider call')})
+  t.mock.method(Date,'now',()=>Date.parse('2027-01-03T05:00Z'))
+  for(const [tier,expected] of [199000,399000,799000].entries()){
+    const setup=await shop(),{visitor,owner}=setup
+    const body=checkoutInput('preview',{...buyCart,items:[{key:'shared',tier}]})
+    const {id,attempt,total}=await visitor.call('checkout',body)
+    assert.equal(total,expected)
+    await visitor.call('order-simulate',{id,ticket:body.ticket,attempt,outcome:'Paid'})
+    const {pay,get,service}=await activateRenewals(setup,body,id)
+    assert.equal(pay.total,expected)
+    assert.equal((await get()).bill.term,'1 year')
+    await visitor.call('client-renew',pay)
+    await visitor.call('client-renew',{...pay,attempt:1,outcome:'Failed'})
+    await visitor.call('client-renew',{...pay,attempt:1})
+    await visitor.call('client-renew',{...pay,attempt:2,outcome:'Paid'})
+    await visitor.call('client-renew',{...pay,attempt:2,outcome:'Paid'},409)
+    assert.equal((await get()).bill.payment,'Paid')
+    await owner.call('crm-order',{id:pay.bill,revision:0,action:'In progress',orderRevision:0})
+    await owner.call('crm-client-service',{...service,serviceRevision:1,renewal:'2028-01-10'})
+    await owner.call('crm-order',{id:pay.bill,revision:0,action:'Completed',orderRevision:1})
+    assert.equal((await get()).renewal,'2028-01-10')
+    assert.equal((await get()).bill,undefined)
+  }
+  assert.equal(network.mock.calls.length,0)
+})

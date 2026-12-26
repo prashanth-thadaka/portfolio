@@ -12,7 +12,7 @@
 | Priority | Next item | Completion evidence |
 |---|---|---|
 | P0 | Preserve the project before retiring the original account | Branch is readable, current HEAD is identified, the app files match the baseline or newer reviewed work, and the new chat recognises the milestone. |
-| P0 | Decide how to keep demo access | Owner confirms retaining old private site or separately creating a new owner-private preview. Verify final audience and URL. No public access by default. |
+| P0 | Keep role previews local | Use the isolated local launcher. Keep the existing private site unchanged. |
 | P0 | Reconnect GitHub when remote work is wanted | Correct owner, repository, branch and HEAD established. GitHub login and ChatGPT login are independent. |
 | P0 | Rehearse five role experiences in isolation | Each role opens the intended sample view, expires and signs out. No access to real customer or staff records. |
 | P0 | Resolve release evidence gaps | Fresh signature scan, browser/device validation, binding and provider sandbox checks, restore and reversal evidence. Keep checkout paused. |
@@ -24,7 +24,7 @@
 
 ## Decisions the owner still needs to make
 
-- **Demo credentials.** The last offer was to enable five separate demo IDs for Owner, CRM, Billing, Client and Partner. No acceptance was recorded. Prefer a local rehearsal first. Confirm the target private site before any hosted configuration. Do not confuse sample owner access with real admin access.
+- **Demo credentials.** The owner selected local-only access for all five samples. Use `npm run demo:local` and keep hosted logins disabled. Do not confuse sample owner access with real admin access.
 - **Hosting and deployment.** Preserve Worker and D1 for the current dynamic application. Confirm the production host, domain and DNS ownership before any move. Shared cPanel can host static exports, but copying PHP-free public files there does not run the Worker. WHM is also a fulfilment provider for customer hosting.
 - **Provider choices.** Confirm ResellerClub product and term mappings, nameservers, balances, WHM plans and capacity, PayU merchant configuration and which automated writes should eventually be allowed. Earlier intent included manual WHM setup. Later automation exists behind gates. Keep manual review where the target scope is unclear.
 - **Business approvals.** Confirm seller identity, address, tax treatment, invoice details, service limits, guarantees, cancellation, refunds, referral qualification, hold periods and payout terms with the owner. Marketing examples are provisional.

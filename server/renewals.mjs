@@ -4,7 +4,7 @@ const renewalWindow=`FROM client_services s JOIN shop_orders o ON o.id=s.lead
   JOIN inquiries i ON i.id=o.id LEFT JOIN domain_registrations d ON d.lead=s.lead`
 async function issueRenewals(env,q,now,email=''){
   const channel=clientChannel(env)
-  if(!channel || channel==='live' && (baseBook(env).examplePricing || env.RENEWALS_ENABLED!=='true'))return
+  if(!channel || channel==='live' && (baseBook(env).examplePricing || taxRate(env,channel)===null || env.RENEWALS_ENABLED!=='true'))return
   const {results}=await q(`SELECT s.*,o.cart ${renewalWindow}
     WHERE o.channel=? AND o.payment='Paid' AND s.renewal BETWEEN ? AND ?
     AND (s.kind='hosting' OR d.state=?) AND s.hostname<>''

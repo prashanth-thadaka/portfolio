@@ -225,7 +225,8 @@ async function manageOrder(data,env,q,now,before,hosted) {
 function taxRate(env,channel){
   if(channel!=='live')return 0
   if(!/^(0|[1-9]\d{0,3}|10000)$/.test(env.VH_TAX_BPS||''))return null
-  return Number(env.VH_TAX_BPS)
+  const rate=Number(env.VH_TAX_BPS)
+  return env.book?.approved&&rate!==env.book.merchant.tax?null:rate
 }
 function breakdown(estimate,rate,cart){
   const total=Math.round(estimate.first*100)

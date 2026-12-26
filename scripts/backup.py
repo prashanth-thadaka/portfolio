@@ -9,11 +9,26 @@ import subprocess
 import tempfile
 from cryptography.fernet import Fernet
 
-REQUIRED = {'shop_orders', 'client_accounts', 'ticket_posts', 'service_setup', 'access_events', 'client_factors',
-            'book_versions', 'ledger_entries', 'business_documents', 'launch_modes', 'referred_orders',
-            'journey_drafts','campaign_clicks','campaign_sales','commission_cases','failure_log','service_changes','recovery_events',
-            'team_grants','customer_documents','policy_receipts','delivery_choices','site_authority',
-            'shared_plans','managed_sites','migration_events','project_pages','service_backups','project_events','recovery_carts', 'private_files', 'sale_lines', 'supplier_quotes', 'settlement_checks', 'publications'}
+
+def application_schema(db):
+    tables = db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")
+    return {name: db.execute('SELECT name, type, "notnull", pk FROM pragma_table_info(?) ORDER BY cid',
+                             (name,)).fetchall() for name, in tables}
+
+
+def required_schema():
+    # Use the migrations from the same revision as the export. Ignore host bookkeeping tables.
+    migrations = Path(__file__).resolve().parents[1] / 'drizzle'
+    reference = sqlite3.connect(':memory:')
+    try:
+        for file in sorted(migrations.glob('*.sql')):
+            reference.executescript(file.read_text(encoding='utf-8'))
+        schema = application_schema(reference)
+        if not {'shop_orders', 'client_accounts', 'launch_modes', 'private_files'} <= schema.keys():
+            raise ValueError('Missing application migrations')
+        return schema
+    finally:
+        reference.close()
 
 
 def verify(sql):
@@ -24,13 +39,15 @@ def verify(sql):
     try:
         db.execute('PRAGMA trusted_schema=OFF')
         db.executescript(sql)
-        tables = {name for (name,) in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-        if not REQUIRED <= tables or db.execute('PRAGMA integrity_check').fetchall() != [('ok',)]:
+        tables = application_schema(db)
+        expected = required_schema()
+        if any(tables.get(name) != columns for name, columns in expected.items()):
+            raise ValueError('Restore schema does not match this application revision')
+        if db.execute('PRAGMA integrity_check').fetchall() != [('ok',)]:
             raise ValueError('Incomplete or invalid backup')
         if db.execute('PRAGMA foreign_key_check').fetchone():
             raise ValueError('Broken database references')
-        db.execute('SELECT assignee,priority,version FROM client_requests LIMIT 0')
-        print('Restore drill passed for', len(tables), 'tables')
+        print('Restore drill passed for', len(expected), 'tables')
     finally:
         db.close()
 

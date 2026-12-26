@@ -126,7 +126,7 @@ async function loadBusiness(env,now){
   Object.assign(retail,{examplePricing,activation:merchant.activation,support:merchant.support,mode})
   const book={merchant,mode,approved,costs,public:retail,revision:results.length+Number(!!mode),
     catalog:{...cartCatalog,...retail},rates:managed?rates:null}
-  return {...env,book,...approved?{VH_TAX_BPS:String(merchant.tax)}:{}}
+  return {...env,book,...approved&&!live?{VH_TAX_BPS:String(merchant.tax)}:{}}
 }
 async function editBook(env,q,now,data,viewer){
   const channel=clientChannel(env),sku=data.sku
@@ -222,6 +222,7 @@ async function businessDesk(request,env,q,now,data,viewer){
       q('DELETE FROM release_checks WHERE channel=? AND item=?',channel,data.item)
   }else if(action==='mode'&&['Open','Staging','Maintenance'].includes(data.mode)&&data.confirm===data.mode){
     if(data.mode==='Open'){
+      if(channel==='live'&&launchIssues(env).length)return fail('Run the private launch configuration check before opening checkout.',409)
       const latest=await q("SELECT max(recorded) stamp FROM book_versions WHERE channel=? AND stage='Published'",channel).first()
       for(const product of Object.values(env.book?.costs||{})){
         if(!await supplierMatch(q,channel,product))return fail('Refresh the supplier mapping for '+product.sku,409)
@@ -237,7 +238,7 @@ async function businessDesk(request,env,q,now,data,viewer){
       if(!productionBuild||channel!=='live'||!env.book?.approved||env.PAYU_LIVE_ENABLED!=='true'||
         (env.RC_MODE==='live'&&!config.ResellerClub)||(env.SERVICE_AUTOMATION==='live'&&!config.Hosting)||
         !config.Pricing||!config.PayU||!config.Email||!config.Security||!config.Deployment||
-        !releaseItems.every(item=>reviews.some(r=>r.item===item&&r.tested>=latest.stamp&&r.tested>=now-(item==='Fresh malware scan'?3:30)*86400000)))
+        !releaseItems.every(item=>reviews.some(r=>r.item===item&&r.tested<=now&&r.tested>=latest.stamp&&r.tested>=now-(item==='Fresh malware scan'?3:30)*86400000)))
         return fail('Complete production configuration, catalogue and current acceptance reviews before opening checkout.',409)
     }
     stmt=q('INSERT OR REPLACE INTO launch_modes VALUES(?,?,?,?)',channel,data.mode,viewer.id,now)

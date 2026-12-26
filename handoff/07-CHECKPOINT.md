@@ -1,5 +1,13 @@
 # 07 • Resume record
 
+## 26 December 2026 • Critical pre-launch work
+
+**Starting revision** [6e3921b](https://github.com/prashanth-thadaka/portfolio/commit/6e3921b41f0a16c5d7e347c55b9444904f395f20). Read the latest branch HEAD for the current revision. The private v49 review stays on the earlier build. No production, DNS, live provider, hosted role or messaging changes.
+
+**Completed locally** — Isolated role launcher, shared configuration checks for the owner and operator, separate sandbox preflight, tax consistency checks, future-dated evidence rejection and a schema-aware encrypted recovery drill. All three shared annual plan totals were tested through checkout, failed renewal, retry, payment replay and one-year extension. Public visuals remain unchanged.
+
+**Next** — Use the [12-area checklist](../docs/Prelaunch.md). Keep sample access local. The production target is undecided. Only shared annual purchase and renewal totals have been confirmed. Keep the rest of the catalogue, seller and tax settings, provider acceptance and owner reviews pending. Keep private information and sign-offs out of Git. Repeat the scan against every release candidate. No production approval has been given.
+
 ## 25 December 2026 • Move to another account
 
 **Last completed task.** Moved the project handoff into [veehoster-development](https://github.com/prashanth-thadaka/portfolio/tree/veehoster-development). The previous work published an owner-private v49 demo with refined typography. No website feature, hosted access, deployment or production setting changed during the Git handoff.

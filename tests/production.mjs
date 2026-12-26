@@ -101,7 +101,7 @@ test('owner launch requires live controls, reviewed catalogue and evidence, and 
   await owner('account-code',{purpose:'partner',email})
   const {id}=await owner('register',{name:'QA Operator',email,password,recovery:code})
   Object.assign(env,{OWNER_PARTNER_ID:id,VH_STAFF:JSON.stringify({[id]:{secret:'A'.repeat(32)}}),
-    VH_APPROVED_BOOK:'true',CLIENT_FACTOR_KEY:randomBytes(32).toString('hex'),
+    VH_APPROVED_BOOK:'true',VH_ENVIRONMENT:'production',VH_TAX_BPS:'1800',CLIENT_FACTOR_KEY:randomBytes(32).toString('hex'),
     PAYU_LIVE_ENABLED:'true',PAYU_LIVE_KEY:'mock',PAYU_LIVE_SALT:'mock'})
   const step=Buffer.alloc(8)
   step.writeBigUInt64BE(BigInt(Math.floor(Date.now()/30000)))
@@ -126,11 +126,32 @@ test('owner launch requires live controls, reviewed catalogue and evidence, and 
   await env.DB.prepare("UPDATE release_checks SET tested=? WHERE item='Fresh malware scan'").bind(Date.now()-4*86400000).run()
   await save(open,409)
   await save({action:'review',item:'Fresh malware scan',proof:'QA refreshed'})
+  await env.DB.prepare("UPDATE release_checks SET tested=? WHERE item='Fresh malware scan'").bind(Date.now()+86400000).run()
+  await save(open,409)
+  await save({action:'review',item:'Fresh malware scan',proof:'QA refreshed'})
+  delete env.VH_TAX_BPS
+  await save(open,409)
+  env.VH_TAX_BPS='0'
+  await save(open,409)
+  env.VH_TAX_BPS='1800'
+  env.MESSAGING_MODE='live'
+  await save(open,409)
+  env.MESSAGING_MODE='preview'
   await save(open)
   const cart={items:[{key:'shared',tier:0}],term:'annual',code:''}
   const options=await buyer('checkout-options',{cart})
   assert.equal(options.channel,'live')
   assert.equal(options.prices.rate,1800)
+  for(const [tier,total] of [199000,399000,799000].entries()){
+    const selection={...cart,items:[{key:'shared',tier}]}
+    const {prices}=await buyer('checkout-options',{cart:selection})
+    assert.equal(prices.total,total)
+    assert.equal(prices.renewal,total)
+    assert.equal(prices.tax+prices.net,total)
+  }
+  env.VH_TAX_BPS='0'
+  assert.equal((await buyer('checkout-options',{cart})).channel,'disabled')
+  env.VH_TAX_BPS='1800'
   await buyer('checkout-options',{cart:{...cart,code:'QA50'}},400)
   await save({action:'review',item:checks[0],proof:''})
   assert.equal((await buyer('checkout-options',{cart})).channel,'disabled')

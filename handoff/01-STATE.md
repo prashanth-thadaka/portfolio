@@ -4,7 +4,7 @@
 
 This is the Veehoster business website, customer portal and operating software. Continue the actual project. Avoid rebuilding a static mockup or introducing a parallel CRM, cart, dashboard, theme or provider adapter. Use small targeted edits, reuse coverage and minimise credit consumption. Prefer a concise report with an actual deliverable and verified result. Later explicit instructions supersede earlier preferences when they conflict.
 
-The GitHub development branch is the source of truth for application development. The separately published preview uses the same application with a schema tailored to an empty demo database. Private access remains with the original account. Original account access is unnecessary to work locally. Nothing in this handoff grants authority to publish, launch or contact customers.
+The GitHub development branch is the source of truth for application development. The separately published preview uses the earlier v49 baseline with a schema tailored to an empty demo database. Private access remains with the original account. Original account access is unnecessary to work locally. Nothing in this handoff grants authority to publish, launch or contact customers.
 
 ## What the customer can do
 
