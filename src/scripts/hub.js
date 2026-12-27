@@ -1,8 +1,7 @@
 if ($('#toolkit')) {
   const choices = { domains: [], time: 0 }
   const quiz = $('#kitQuiz'), sourcePage = $('#kitSource'), moveForm = $('#kitMove')
-  const reviewBox = $('#kitReview'), sendForm = $('#kitSend'), receipt = $('#kitReceipt')
-  let plan, revision = 0, fileRead = 0
+  let plan, fileRead = 0
 
   function showTool() {
     const links = all('.kitNav a')
@@ -18,7 +17,6 @@ if ($('#toolkit')) {
   showTool()
 
   function updatePlan() {
-    revision++
     const site = $('#kitSite')
     const address = $('#kitAddress')
     address.hidden = !choices.audit && !choices.move
@@ -30,7 +28,7 @@ if ($('#toolkit')) {
     const invalid = !address.hidden && site.value.trim() && !choices.site
     $('#kitSiteError').textContent = invalid ? 'Enter just the domain, such as example.in, or leave it blank.' : ''
     site.setAttribute('aria-invalid',String(!!invalid))
-    $('#kitCart').disabled = $('#kitContact').disabled = $('#kitSave').disabled = !!invalid
+    $('#kitCart').disabled = $('#kitSave').disabled = !!invalid
     plan = hubPlan(choices)
     $('#status-audit').textContent = plan?.score ? plan.score+' passed' : 'Not checked'
     $('#status-migration').textContent = plan?.readiness || 'Not checked'
@@ -46,9 +44,6 @@ if ($('#toolkit')) {
     })
     $('#kitPrompt').textContent = plan?.next || 'Complete one check or save a domain to get your next step.'
     $('#kitReady').hidden = !plan
-    reviewBox.hidden = sendForm.hidden = true
-    sendForm.elements.consent.checked = false
-    receipt.textContent = ''
     $('#kitBrief').textContent = plan?.brief || ''
   }
   on('#kitSite','input',updatePlan)
@@ -200,47 +195,4 @@ if ($('#toolkit')) {
     addProject(items,null,{toolkitService:plan.service,toolkit:plan.brief,...domain})
   })
   click('#kitSave',()=>downloadLocal(plan.report,'Veehoster-action-plan.txt','text/plain'))
-  click('#kitDraft',()=>prepare(plan.service,plan.brief))
-  async function hubApi(op, payload = {}) {
-    const response = await fetch('/api/partner/'+op,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
-    const data = await response.json()
-    if (!response.ok) throw Error(data.error || 'Unable to save.')
-    return data
-  }
-  click('#kitContact',async () => {
-    const version = revision
-    reviewBox.hidden = false
-    const mode = $('#kitMode')
-    mode.textContent = 'Checking direct request options…'
-    reviewBox.scrollIntoView({block:'nearest'})
-    try {
-      if (!/^https?:$/.test(location.protocol)) throw Error()
-      const info = await hubApi('intake')
-      if (version !== revision) return
-      if (!['test','live'].includes(info.mode)) throw Error()
-      mode.textContent = info.mode==='test' ? 'Private preview · Use a fictional name and an address like alex@example.test. Only a test record will be saved.' : 'Or send your request directly to Veehoster.'
-      sendForm.hidden = false
-      $('button',sendForm).textContent = info.mode==='test'?'Save test request':'Send request'
-    } catch {
-      mode.textContent = 'Direct requests are unavailable. Save your plan and try again later.'
-    }
-  })
-  sendForm.onsubmit = async e => {
-    e.preventDefault()
-    const version = revision
-    const button = $('button',sendForm)
-    button.disabled = true
-    receipt.textContent = 'Saving…'
-    try {
-      const {id} = await hubApi('inquiry',{...Object.fromEntries(new FormData(sendForm)),consent:sendForm.elements.consent.checked,choices})
-      if (!id) throw Error()
-      if (version === revision) {
-        sendForm.hidden = true
-        sendForm.reset()
-        receipt.textContent = 'Request saved · '+id+'. Keep this reference for follow-up.'
-      }
-    } catch (err) {
-      if (version === revision) receipt.textContent = err.message.includes('JSON')?'Could not confirm delivery. Check your details and try again.':err.message
-    } finally { button.disabled = false }
-  }
 }

@@ -44,15 +44,13 @@
   }
   click('[data-land-choice],[data-land-term]',button=>{press(button);updatePackage()})
   hosting.onchange = updatePackage
-  const ready = () => all('.landPrep input:checked').map(item=>item.parentNode.textContent.trim())
+  const items = all('.landPrep input')
   on('.landPrep input','change',()=>{
-    const count=ready().length
-    $('.landProgress').textContent = count ? count+' of 3 ready. Your enquiry will list the items you ticked.' : 'Tick what you have ready to include it in your enquiry.'
+    $('.landProgress').textContent = items.filter(item=>item.checked).length+' of '+items.length+' ready'
   })
   $('#landBrief').onclick = () => {
-    const items = ready()
-    prepare('web',[$('.landCategory').textContent.trim(),...details,
-      items.length ? 'Ready to share · '+items.join(', ') : '', 'Please confirm costs and next steps.'].filter(Boolean).join('\n'))
+    const list = items.map(item=>(item.checked?'[x] ':'[ ] ')+item.parentNode.textContent.trim())
+    downloadLocal([$('.landCategory').textContent.trim(),...details,'',...list].join('\n'),'Veehoster-checklist.txt','text/plain')
   }
   updatePackage()
 })()

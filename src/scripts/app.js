@@ -79,9 +79,7 @@ function guideEnquiry(enquiry) {
   enquiry.elements.details.placeholder = hint
 }
 on('.enquiry select[name=service]', 'change', el => guideEnquiry(el.form))
-let planContext,requestSource='Website'
-function prepare(key,note='',planTitle='',channel='Website'){
- requestSource=channel
+function prepare(key,note=''){
  formRevision++
  form.elements.consent.checked=false
  $('[data-enquiry-status]',form).textContent=''
@@ -89,18 +87,20 @@ function prepare(key,note='',planTitle='',channel='Website'){
  form.elements.details.maxLength=1100
  form.elements.service.closest('.picker').hidden=false
  $('#orderReview').hidden=true
- $('#returnGuide').hidden=true
- planContext=planTitle?{key,note,planTitle}:null
- $('#planDomain').hidden=!planTitle||key!=='host'
  form.elements.service.value=key
  if(!form.elements.service.value)form.elements.service.value='general'
  selects.get(form.elements.service)?.()
  guideEnquiry(form)
  form.elements.details.value=note
  all('[aria-invalid]',form).forEach(i=>i.removeAttribute('aria-invalid'));all('.invalid',form).forEach(i=>i.textContent='')
- view($('#compose'),planTitle||({portfolio:'Request a walkthrough',careers:'Express your interest',partners:'Introduce yourself',support:'Prepare support request',access:'Get account access help',registration:'Request account setup'})[key]||'Discuss your project')
+ view($('#compose'),({portfolio:'Request a walkthrough',careers:'Express your interest',partners:'Introduce yourself',support:'Prepare support request',access:'Get account access help',registration:'Request account setup'})[key]||'Discuss your project')
 }
 document.addEventListener('click',e=>{let b=e.target.closest('[data-ask]');if(b)prepare(b.dataset.ask,b.dataset.note)})
+click('[data-brief]',b=>{
+ const note=b.dataset.note
+ if(!note){toast('Complete the details first.');return}
+ downloadLocal([document.title,'',note].join('\n'),'Veehoster-summary.txt','text/plain')
+})
 on('.builder','submit',(f,ev)=>{
  ev.preventDefault()
  const lines=Array.from(new FormData(f),([name,val])=>name+' · '+val)
@@ -110,7 +110,7 @@ on('.builder','submit',(f,ev)=>{
    lines.push('Mail domain · '+address.name)
  }
  lines.push(...[...notes.values()].filter(Boolean))
- prepare(f.dataset.key,lines.join('\n'))
+ downloadLocal([document.title,'',...lines].join('\n'),'Veehoster-brief.txt','text/plain')
 })
 const preset=new URLSearchParams(location.search).get('service'),inline=$('.contactPage form')
 if(inline&&[...inline.elements.service.options].some(o=>o.value===preset)){
@@ -132,23 +132,13 @@ on('.enquiry','submit',(f,ev)=>{
  check(person,person.value.trim().length>1,'Enter your name.')
  const r=reply.value.trim()
  check(reply,reply.validity.valid&&r.includes('.'),'Enter a valid email address.')
- let domainNote=''
- if(f===form&&!$('#planDomain').hidden){
-   const choice=$('#planDomain select')
-   const entry=f.elements.requestedDomain
-   domainNote='Domain · '+choice.value
-   if(choice.selectedIndex){
-     const result=parseDomain(entry.value,choice.selectedIndex===2?'.com':'')
-     check(entry,result.valid,'Enter a domain with its extension, without an email address or path.')
-     if(result.valid)domainNote+=' · '+result.name
-   }
- }
+ if(details.required)check(details,!!details.value.trim(),'Enter a message so we can help.')
  if(first){first.focus();return}
  if(f!==form)activeCart=null
  const role=f.querySelector('[name="Partnership type"]')?.value
  const kind=f===form && activeCart?'Please review the services in my cart.':partnerLabel(f)?'I’d like to discuss '+(role?'the '+role.toLowerCase()+' role':'a partnership')+'.':'I’m getting in touch about '+subject(f)+'.'
  if(!f.elements.consent.checked){f.elements.consent.reportValidity();return}
- submitEnquiry(f,[kind,details.value.trim(),domainNote,organisation.value.trim()].filter(Boolean).join('\n'))
+ submitEnquiry(f,[kind,details.value.trim(),organisation?.value.trim()].filter(Boolean).join('\n'))
 })
 async function copy(text,out){
  try{await navigator.clipboard.writeText(text);out.textContent='Copied to clipboard.'}
@@ -173,24 +163,6 @@ $('#next').onclick=()=>showImage(slide+1)
 panel.addEventListener('keydown',e=>{if(!zoom.hidden&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();showImage(slide+(e.key==='ArrowRight'?1:-1))}})
 // Local suggestions, never availability claims
 /*DOMAIN_NAME*/
-on('#planDomain select','change',el=>{
-  $('#planDomainLabel').hidden=!el.selectedIndex
-  $('#planDomainLabel span').textContent=el.selectedIndex===1?'Existing domain':'Preferred name'
-  form.elements.requestedDomain.required=!!el.selectedIndex
-  form.elements.requestedDomain.removeAttribute('aria-invalid')
-  $('#planDomainError').textContent=''
-})
-on('#compose select[name=service]','change',el=>{
-  if(!planContext)return
-  const {key,planTitle,note}=planContext
-  const match=el.value===key
-  const details=form.elements.details
-  // Never clear text that the visitor has edited.
-  if(!match&&details.value===note)details.value=''
-  if(match&&!details.value)details.value=note
-  title.textContent=match?planTitle:'Discuss your project'
-  $('#planDomain').hidden=!match||key!=='host'
-})
 /*DISCOVER*/
 click('[data-filter]',b=>{
  press(b)
@@ -210,12 +182,13 @@ on('.guide select','change',s=>{
  const paired=$('.builder select');if(paired&&paired.options[s.selectedIndex]?.text===s.value){paired.selectedIndex=s.selectedIndex;selects.get(paired)?.()}
 })
 /*TOOLS*/
-on('#care input','change',()=>{
+function careChecklist(){
  const left=all('#care input:not(:checked)').map(b=>b.parentElement.textContent.trim())
  $('#care progress').value=5-left.length
  $('#care output').textContent=(5-left.length)+' of 5 complete'
- $('.health [data-ask]').dataset.note='Website care · '+(left.length?'Please review '+left.join(', '):'Review my completed checklist.')
-})
+ $('.health [data-brief]').dataset.note='Website care · '+(left.length?'Remaining checks\n'+left.join('\n'):'All checks complete.')
+}
+if($('#care')){careChecklist();on('#care input','change',careChecklist)}
 click('[data-workflow]',b=>{press(b);circle(all('.pipeline'),+b.dataset.workflow)})
 function estimate(){
  const f=$('#estimate'),{fee,rate,count}=f.elements,out=$('output',f)

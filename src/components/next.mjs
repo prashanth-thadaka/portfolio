@@ -357,7 +357,7 @@ const questions = {
     'faq',
     'Search common questions',
     'Is there a faster way to find a service?',
-    'Use the search icon in the header. Try a task such as migration, renewal or email instead of a full page title.',
+    'Open the Help Centre to find answers about migration, renewals and email.',
     'How do I report a broken link?',
     'Send the public page address and where you found the link. Remove any personal query details first.',
   ],
@@ -385,16 +385,7 @@ function checklist(key) {
  <button class="link" type="button" data-copy-list>[i:Copy] Copy checklist</button><div role="status"></div></div></div></section>`
 }
 
-function referrals() {
-  return `<section class="refInvite" id="partners"><div class="wrap"><div class="refStory">
- <p class="eyebrow">[i:Handshake] Refer &amp; Earn</p><h2>Know a business that needs a website?</h2><p>Make the introduction with their permission. We’ll handle the quotation. Track your 30% commission from estimate to payment.</p>
- <div class="actions">${btn('partners', '[i:UserPlus] Become a partner', 'white')}${btn('dashboard', '[i:LayoutDashboard] Dashboard', 'ghost')}</div></div>
- <div class="refSlider"><label for="refValue">Example quotation <strong id="refQuote" aria-hidden="true">₹50,000.00</strong></label>
- <input id="refValue" type="range" min="10000" max="200000" step="5000" value="50000">
- <div class="rangeEnds"><span>₹10,000</span><span>₹2,00,000</span></div>
- <div class="refPay"><div><span>Estimated commission</span><output for="refValue" id="refResult">₹15,000.00</output></div><span class="earnBadge">30% of quote</span></div>
- ${href('partners#calculator', '[i:Calculator] Calculate for more projects', 'link', 'id="openEstimate"')}</div></div></section>`
-}
+
 function hostChoice() {
   const paths = [
     [
@@ -460,7 +451,7 @@ function stages() {
 
 export function enrich(key, body) {
   if (solo || ['help','status','assurance','managed','maintenance'].includes(key) || Object.hasOwn(industryRoutes,key) || key === 'hub' || key === 'websiteplanner' || key === 'cpanel') return body
-  if (key === 'home') return body.replace('<!--REFERRAL-->', referrals())
+  if (key === 'home' || key === 'contact') return body
   if (key === 'host') return body.replace('<!--SELECT-HOST-->', hostChoice())
   if (key === 'partners') return body.replace('<!--LEAD-STAGES-->', stages())
   const extra = key === 'domains' ? domainCost() : essentials[key] ? checklist(key) : pageHelp(key)

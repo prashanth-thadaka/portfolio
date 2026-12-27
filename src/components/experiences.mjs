@@ -1,4 +1,4 @@
-import {head, ask, href, split, checks, btn, e, icon, picks} from '../ui.mjs'
+import {head, summaryButton, href, split, checks, btn, e, icon, picks} from '../ui.mjs'
 import {extensions, sectors} from '../config.mjs'
 
 export function nameGuide(){
@@ -48,21 +48,21 @@ export function searchPreview(){
  `<div class="fields margin">
  <label class="full">Page title<input id="seoTitle" maxlength="110" autocomplete="off"></label>
  <label class="full">Description<textarea rows="3" id="seoCopy" maxlength="240"></textarea></label>
- </div>`,`<div class="snippet"><div>[i:Globe] <b>Your website</b></div><h3>${e('Start with your service and location')}</h3><p>Describe what makes your service useful and give visitors a reason to learn more.</p></div><p class="note" id="searchCount">0 title characters · 0 description characters</p>${ask('growth','Discuss this search result','outline margin')}`,'searchPreview','listing')
+ </div>`,`<div class="snippet"><div>[i:Globe] <b>Your website</b></div><h3>${e('Start with your service and location')}</h3><p>Describe what makes your service useful and give visitors a reason to learn more.</p></div><p class="note" id="searchCount">0 title characters · 0 description characters</p>${summaryButton('Download search preview','outline margin')}`,'searchPreview','listing')
 }
 
 export function colourLab(){
  return split(head('Brand colours','Find a palette for your name.','Try a name on a digital business card. Pick a colour direction and include it in your brief.')+
  `<div class="fields margin"><label class="full">Business name<input id="brandName" maxlength="38" autocomplete="organization"></label></div>
  <div class="swatches" role="group" aria-label="Colour palette">${['Ocean','Forest','Plum','Sunset'].map((name,i)=>`<button class="tone${i}" data-colour="${i}" aria-pressed="${!i}"><span></span>${name}</button>`).join('')}</div>
- ${ask('branding','Discuss this direction','outline margin','I like the Ocean palette.')}`,
+ ${summaryButton('Save palette','outline margin','I like the Ocean palette.')}`,
  `<div class="brandBoard tone0"><div class="businessCard">[i:Layers]<strong>Your business</strong><span>Ocean</span></div><div class="brandColours"><i></i><i></i><i></i></div></div>`,'colourLab')
 }
 
 export function taskTime(){
  return split(head('Workload calculator','What does a repeat task cost in time?','Use your own estimates for one task. This measures time spent today. It doesn’t predict how much automation will save.')+
  `<div class="fields margin"><label>Tasks per week<input type="number" id="volume" min="1" max="100000" step="1" inputmode="numeric"></label><label>Minutes per task<input type="number" id="duration" min="1" max="1440" step="1" inputmode="numeric"></label></div>`,
- `<div class="timeFace">[i:Timer]<output for="volume duration" id="timeTotal">Enter both values</output><p>Current weekly workload</p>${ask('ai','Review this task','white margin')}</div>`,'taskTime')
+ `<div class="timeFace">[i:Timer]<output for="volume duration" id="timeTotal">Enter both values</output><p>Current weekly workload</p>${summaryButton('Download estimate','white margin')}</div>`,'taskTime')
 }
 
 export function industryNav(){
@@ -108,10 +108,6 @@ export function pitch(){
  <button type="button" class="btn primary full" id="pitchNow">[i:Send] Prepare my introduction</button></div></section>`
 }
 
-export function contactShortcuts(){
- return `<div class="quickTopics"><p>Choose a topic to get started</p><div>${[['web','Website','PanelsTopLeft'],['host','Hosting','Server'],['support','Support','Headset'],['partners','Partners','Handshake']].map(([k,n,i])=>`<button data-topic="${k}" aria-pressed="false">${icon(i)}${n}</button>`).join('')}</div></div>`
-}
-
 export function readingPaths(entries){
  return `<nav class="readingPaths wrap" aria-label="Reading paths">${entries.map(([id,cat,q],i)=>`<a href="${({clarity:"~clarity",modernisation:"~modern",purpose:"~purpose"})[id] || "#"+id}"><span>${icon(['Rocket','CalendarDays','GraduationCap','PanelsTopLeft','Workflow','Bot'][i])} ${cat}</span><strong>${['Plan your launch','Prepare for renewals','Open admissions','Simplify a page','Upgrade in stages','Review AI tasks'][i]}</strong><small>Read the guide ${icon('BookOpen')}</small></a>`).join('')}</nav>`
 }
@@ -132,5 +128,5 @@ export function community(k){
   ['Offer materials','List current needs and arrange a collection or drop-off before accepting items.']
  ]
  return `<section class="block community wrap"><div>${head(edu?'Admissions journey':'Community involvement',edu?'Walk through a parent’s first visit.':'Give supporters a practical way to help.',edu?'Explore the steps a family takes before applying.':'Choose a contribution to see what your website should explain.')}</div>
- <div class="journeySteps">${tasks.map(([name,detail],i)=>`<details ${!i?'open':''} name="journey"><summary>${icon((edu?['BookOpen','MapPin','GraduationCap']:['Users','Heart','Package'])[i])}${name}[i:Plus]</summary><p>${detail}</p>${ask(k,edu?'Discuss admissions':'Discuss this contribution','link',name+' · '+detail)}</details>`).join('')}</div></section>`
+ <div class="journeySteps">${tasks.map(([name,detail],i)=>`<details ${!i?'open':''} name="journey"><summary>${icon((edu?['BookOpen','MapPin','GraduationCap']:['Users','Heart','Package'])[i])}${name}[i:Plus]</summary><p>${detail}</p></details>`).join('')}</div></section>`
 }

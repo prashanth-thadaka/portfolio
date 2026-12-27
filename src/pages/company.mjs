@@ -1,6 +1,6 @@
 import {vignette} from '../components/hero-art.mjs'
-import {milestones,brandsGuide,inspiration,caseTrial,workStory,diagnostic,budget,faqQuestion,rescue} from '../components/tools.mjs'
-import {handoff,brandRoutes,tour,caseViews,pitch,contactShortcuts,readingPaths,faqTags} from '../components/experiences.mjs'
+import {milestones,brandsGuide,inspiration,caseTrial,workStory,budget,rescue} from '../components/tools.mjs'
+import {handoff,brandRoutes,tour,caseViews,pitch,readingPaths,faqTags} from '../components/experiences.mjs'
 import {routes} from '../config.mjs'
 import {drawing} from '../components/outlines.mjs'
 import {intro,btn,href,ask,section,split,head,featuresGrid,checks,steps,guide,faqs,brands as showBrands,portfolio as work,contacts,quoteForm,gallery,field,e} from '../ui.mjs'
@@ -21,19 +21,19 @@ export function brands(){
 }
 const shots=()=>`<div class="screens">${[['Homepage','Desktop',1348,926],['Phone','Mobile',390,1135]].map(([file,n,w,h])=>`<button data-title="Veehoster · ${n}" class="preview" aria-label="Enlarge ${n} homepage"><img src="assets/Veehoster-${file}.jpg" alt="Veehoster homepage on ${n.toLowerCase()}" width="${w}" height="${h}"></button>`).join('')}</div>`
 export function portfolio(){
- return intro('portfolio','Explore the work |behind a website.','See how a design adapts to a phone, review our earlier homepage or ask for a guided client walkthrough.',true,ask('web','Start your own project')+btn('cases','Read the case study','outline'),'creative')+
+ return intro('portfolio','Explore the work |behind a website.','See how a design adapts to a phone, review our earlier homepage or ask for a guided client walkthrough.',true,btn('websiteplanner','Plan a website')+btn('cases','Read the case study','outline'),'creative')+
  section('Earlier edition','Our homepage on two screens',shots(),'tint')+
  tour()+
  split(head('Project directory','Choose a walkthrough.','We share client work through guided walkthroughs. Select a project to request one.')+`<div class="fields margin filters">${field('Industry','All industries|Technology|Education')}${field('Service','All services|Project walkthrough|Web design|Brand identity|Print design')}</div>`,work(true)+'<p id="workNone" hidden>No matching walkthroughs. Try another filter or explore the design studies below.</p>','','directory')+gallery()+inspiration()
 }
 export function cases(){
- return intro('cases','How we made hosting |easier to compare.','A closer look at how a single homepage became a place to compare services, plan a project and prepare a clear enquiry.',true,'','editorial')+
+ return intro('cases','How we made hosting |easier to compare.','A closer look at how a single homepage became a place to compare services, plan a project and build a cart.',true,'','editorial')+
  caseViews()+
  split(head('From homepage to full site','The decisions behind the build','A plan name is only useful when you know what it covers. We put the purpose, billing period and renewal question together so customers can request a comparable quote.'),faqs([
  ['What did the design need to solve?','A broad catalogue can leave visitors unsure which product to choose. We grouped the first decisions around building a site, hosting it and finding customers.'],
- ['How did the interface change?','A compact search tool sits alongside service discovery. The hosting comparison keeps the chosen plan and billing preference together in an enquiry.'],
+ ['How did the interface change?','A compact search tool sits alongside service discovery. The hosting comparison keeps the chosen plan and billing preference together in the cart.'],
  ['How does the mobile layout work?','The site moves from a two-column introduction to a single reading order. Cards stack and the navigation becomes a drawer. The most important actions stay visible beside their context.'],
- ['How can someone compare choices later?','Compare the full list of features, choose a billing period and send the plan details with your enquiry. Use the cart to combine services in one enquiry.']
+ ['How can someone compare choices later?','Choose a billing period, then copy a link to your plan or save it in the cart for seven days.']
  ]),'tint')+
  caseTrial()+
  section('Explore by task','Three project briefs',featuresGrid([
@@ -56,17 +56,20 @@ export function careers(){
  split(head('Expressions of interest','No current vacancies are listed.','A short introduction and a public portfolio link are enough. This is an expression of interest for future opportunities. Please omit sensitive records.'),href('partners','Explore independent sales partnerships','link'))
 }
 export function contact(){
- return `<section class="contact contactPage"><div class="wrap"><div class="grid"><div class="contactIntro"><div class="contactKicker">${vignette("contact","MessagesSquare")}<p class="eyebrow">Contact Veehoster</p></div><h1>How can we <span>help you?</span></h1><p class="lead">Tell us what you need and keep your reference to track the response.</p>${contacts()}<button type="button" class="link margin" data-track>[i:Search] Track an enquiry</button></div><div class="formPanel"><h2>Prepare your enquiry</h2>${contactShortcuts()}${quoteForm('contact','general')}</div></div></div></section>`+
- section('Ways to start','What do you need help with?',featuresGrid([
- ['MessageSquare','Project consultation','Tell us who the website or application is for and what they need to do.','web#planner','Plan a website'],
- ['Server','Domains and hosting','Share your current setup, traffic and preferences for migration or renewal.','host','Compare hosting'],
- ['Handshake','Partnerships','Choose an introduction, agency collaboration or white-label project.','partners','Explore partnerships']
- ]))+split(head('Account help','New here or returning?','Tell us which service you need. For an existing account, include the affected domain and use the email associated with the account. Keep passwords and verification codes private.'),
- `<div class="helpActions">${ask('registration','[i:UserRoundPlus] Request account setup','outline','I would like help setting up a hosting account.')}
- ${ask('access','[i:KeyRound] Get access help','outline','I need help accessing my existing account.')}
- ${ask('support','[i:Headset] Technical support','outline','I need help with an existing service.')}</div>`,'tint','account')+
- diagnostic()+
- split(head('Enquiry privacy','You control what you share.','Direct submission saves your reviewed request for the owner. Use your email and reference to check its status.'),checks(['Your cart keeps selections, project notes and domain choices in this tab.','When you take a name to hosting, this tab passes it to the plan form. Only opening ICANN Lookup shares the name with ICANN.','Contact form fields are never added to your saved cart.','Your enquiry does not authorise marketing messages.']),'','privacy')
+ return `<section class="contact contactPage" data-scene="contact"><div class="wrap grid">
+   <div class="contactIntro">
+    <p class="eyebrow">24-hour support</p><h1>How can we <span>help you?</span></h1>
+    <p class="lead">Talk to our team about a new website or get help with an existing service.</p>
+    ${contacts()}
+    <div id="account" class="contactHelp">
+     ${href('help','[i:BookOpen] Help Centre','link')}
+     ${href('client','[i:UserRound] My account','link')}
+     <button type="button" class="link" data-track>[i:Search] Track a request</button>
+    </div>
+   </div>
+   <div class="formPanel" id="diagnostic"><h2>Send a message</h2>${quoteForm('contact','general')}
+   <p id="privacy">${href('privacy','Privacy policy','link')}</p></div>
+ </div></section>`
 }
 export const articles=[
  ['launch','Websites','What Every Small Business Needs Before Launching a Website','Decide what a visitor should be able to do before choosing a page layout.','web',[
@@ -112,7 +115,7 @@ const questions=[
  ['Hosting','host','backups','What should I check about backups?','Ask what is included, how often copies are made, how long they are kept, and who can request a restore. Confirm any recovery costs.'],
  ['Email','email','inboxes','Can I move my existing business email?','Start with a list of addresses, forwarding rules, mailbox sizes and devices. Ask for a migration review before changing where new messages arrive.'],
  ['Website development','web','outline','Can I plan the pages before discussing design?','Open the sitemap builder, choose pages and continue to the planner. The page count and list will be included in your website brief.'],
- ['Support','contact','issue-report','What helps when I report a website problem?','Use the support request on Contact. Mention when it began, which public page was affected and what you expected to happen. Leave out private records and passwords.'],
+ ['Support','contact','issue-report','What helps when I report a website problem?','Choose existing customer support on the contact page. Mention when it began, which public page was affected and what you expected to happen. Leave out private records and passwords.'],
  ['Domains','domains','domain-hosting','What is the difference between a domain and hosting?','A domain is the name people use to reach you. Hosting provides the resources that run your site. DNS connects the two.'],
  ['Domains','domains','existing-name','Can I use my existing domain?','Yes. Keep access to your registrar and share the domain name. We can discuss pointing the site to new hosting while keeping your mail records intact.'],
  ['Hosting','host','hosting-only','Can I get hosting without website development?','Yes. Ask for hosting alone and describe your existing platform, storage and email needs.'],
@@ -124,7 +127,7 @@ const questions=[
  ['Branding','branding','files','Can I request editable logo files?','Include required formats, print sizes and usage rights in the project brief so the final handover can cover them.'],
  ['Partners','partners','referrals','How do I become a Veehoster partner?','Create your partner ID, sign in and submit a lead with permission. Track the quotation, your 30% commission and payment status in the partner dashboard.'],
  ['Billing and renewals','host','renew','How do website renewals work?','Domain, hosting, email, software licences and maintenance can have different renewal dates. Ask for the next charge and billing cycle for each service.'],
- ['Billing and renewals','contact','pay','How do I request an itemised quote?','Select a plan and choose its enquiry button. You can also combine several services in your cart. You can ask us to separate project fees, renewals and optional services before you decide.']
+ ['Billing and renewals','contact','pay','How do I request an itemised quote?','Add plans to your cart to compare first invoices and renewals. For custom work, use Contact us and describe the scope you need.']
 ]
 function library(isFAQ){
  const cats=isFAQ?[...new Set(questions.map(q=>q[0]))]:[...new Set(articles.map(a=>a[1]))]
@@ -133,6 +136,6 @@ function library(isFAQ){
  ${isFAQ?faqTags():''}<div class="resultBar"><p id="count" role="status"></p>${isFAQ?'<button class="link" id="expand">Expand all</button>':''}</div><h2 class="visually">${isFAQ?'Questions':'Articles'}</h2><div class="accordion">${isFAQ?questions.map(([cat,l,id,q,a])=>item(id,cat,q,'<p>'+a+'</p>',l)).join(''):articles.map(([id,cat,q,intro,l,parts],i)=>item(id,cat,q,`<p>${intro}</p>${parts.map(([t,p])=>'<h3>'+t+'</h3><p>'+p+'</p>').join('')}<a class="link margin related" href="#${articles[(i+1)%3][0]}">Read next · ${articles[(i+1)%3][2]}</a>`,l,' · '+Math.ceil((intro+' '+parts.flat().join(' ')).split(/\s+/).length/200)+' min read')).join('')}</div><p class="empty" hidden>No matches here yet. Try another term or clear the category.</p><p id="shareStatus" role="status"></p></section>`
 }
 export const blog=()=>intro('blog','Guides for running |a business online.','Practical guides for planning a launch, comparing running costs and helping customers find the right information.',true,'','editorial')+readingPaths(articles)+library(false)+budget()
-export const faq=()=>intro('faq','How can we help? |Find an answer.','Explore common questions about websites, technology and ongoing support.',true,btn('#search','[i:Search] Search questions'),'help')+library(true)+faqQuestion()
+export const faq=()=>intro('faq','How can we help? |Find an answer.','Explore common questions about websites, technology and ongoing support.',true,btn('#search','[i:Search] Search questions'),'help')+library(true)+`<div class="planLink wrap">${href('help','Browse the Help Centre','btn outline')}</div>`
 export const lost=()=>intro('lost','This page has |flown off course.','The address may have changed. Return home or tell us what you were looking for.',true,btn('home','Back to home')+btn('contact','Contact us','outline'),'','', 'Error 404')+rescue()
 

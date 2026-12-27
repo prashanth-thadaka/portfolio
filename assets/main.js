@@ -336,19 +336,6 @@ revealBrief(location.hash)
       count === total ? 'Ready for the next step' : count + ' of ' + total + ' ready'
     $('[role=status]', area).replaceChildren()
   })
-  // Commission scenarios illustrate the agreed 30% rate, without recording a lead.
-  const revenue = $('#refValue')
-  if (revenue) {
-    function recalc() {
-      const amount = Number(revenue.value)
-      $('#refQuote').textContent = money(amount)
-      $('#refResult').textContent = money(amount * 0.3)
-      revenue.style.setProperty('--portion', (100 * (amount - revenue.min)) / (revenue.max - revenue.min) + '%')
-      $('#openEstimate').search = '?quote=' + amount
-    }
-    revenue.oninput = recalc
-    recalc()
-  }
   const proposal = Number(new URLSearchParams(location.search).get('quote'))
   if ($('#estimate') && Number.isInteger(proposal) && proposal >= 10000 && proposal <= 200000) {
     $('#estimate').elements.fee.value = proposal
@@ -859,9 +846,7 @@ function guideEnquiry(enquiry) {
   enquiry.elements.details.placeholder = hint
 }
 on('.enquiry select[name=service]', 'change', el => guideEnquiry(el.form))
-let planContext,requestSource='Website'
-function prepare(key,note='',planTitle='',channel='Website'){
- requestSource=channel
+function prepare(key,note=''){
  formRevision++
  form.elements.consent.checked=false
  $('[data-enquiry-status]',form).textContent=''
@@ -869,18 +854,20 @@ function prepare(key,note='',planTitle='',channel='Website'){
  form.elements.details.maxLength=1100
  form.elements.service.closest('.picker').hidden=false
  $('#orderReview').hidden=true
- $('#returnGuide').hidden=true
- planContext=planTitle?{key,note,planTitle}:null
- $('#planDomain').hidden=!planTitle||key!=='host'
  form.elements.service.value=key
  if(!form.elements.service.value)form.elements.service.value='general'
  selects.get(form.elements.service)?.()
  guideEnquiry(form)
  form.elements.details.value=note
  all('[aria-invalid]',form).forEach(i=>i.removeAttribute('aria-invalid'));all('.invalid',form).forEach(i=>i.textContent='')
- view($('#compose'),planTitle||({portfolio:'Request a walkthrough',careers:'Express your interest',partners:'Introduce yourself',support:'Prepare support request',access:'Get account access help',registration:'Request account setup'})[key]||'Discuss your project')
+ view($('#compose'),({portfolio:'Request a walkthrough',careers:'Express your interest',partners:'Introduce yourself',support:'Prepare support request',access:'Get account access help',registration:'Request account setup'})[key]||'Discuss your project')
 }
 document.addEventListener('click',e=>{let b=e.target.closest('[data-ask]');if(b)prepare(b.dataset.ask,b.dataset.note)})
+click('[data-brief]',b=>{
+ const note=b.dataset.note
+ if(!note){toast('Complete the details first.');return}
+ downloadLocal([document.title,'',note].join('\n'),'Veehoster-summary.txt','text/plain')
+})
 on('.builder','submit',(f,ev)=>{
  ev.preventDefault()
  const lines=Array.from(new FormData(f),([name,val])=>name+' · '+val)
@@ -890,7 +877,7 @@ on('.builder','submit',(f,ev)=>{
    lines.push('Mail domain · '+address.name)
  }
  lines.push(...[...notes.values()].filter(Boolean))
- prepare(f.dataset.key,lines.join('\n'))
+ downloadLocal([document.title,'',...lines].join('\n'),'Veehoster-brief.txt','text/plain')
 })
 const preset=new URLSearchParams(location.search).get('service'),inline=$('.contactPage form')
 if(inline&&[...inline.elements.service.options].some(o=>o.value===preset)){
@@ -912,23 +899,13 @@ on('.enquiry','submit',(f,ev)=>{
  check(person,person.value.trim().length>1,'Enter your name.')
  const r=reply.value.trim()
  check(reply,reply.validity.valid&&r.includes('.'),'Enter a valid email address.')
- let domainNote=''
- if(f===form&&!$('#planDomain').hidden){
-   const choice=$('#planDomain select')
-   const entry=f.elements.requestedDomain
-   domainNote='Domain · '+choice.value
-   if(choice.selectedIndex){
-     const result=parseDomain(entry.value,choice.selectedIndex===2?'.com':'')
-     check(entry,result.valid,'Enter a domain with its extension, without an email address or path.')
-     if(result.valid)domainNote+=' · '+result.name
-   }
- }
+ if(details.required)check(details,!!details.value.trim(),'Enter a message so we can help.')
  if(first){first.focus();return}
  if(f!==form)activeCart=null
  const role=f.querySelector('[name="Partnership type"]')?.value
  const kind=f===form && activeCart?'Please review the services in my cart.':partnerLabel(f)?'I’d like to discuss '+(role?'the '+role.toLowerCase()+' role':'a partnership')+'.':'I’m getting in touch about '+subject(f)+'.'
  if(!f.elements.consent.checked){f.elements.consent.reportValidity();return}
- submitEnquiry(f,[kind,details.value.trim(),domainNote,organisation.value.trim()].filter(Boolean).join('\n'))
+ submitEnquiry(f,[kind,details.value.trim(),organisation?.value.trim()].filter(Boolean).join('\n'))
 })
 async function copy(text,out){
  try{await navigator.clipboard.writeText(text);out.textContent='Copied to clipboard.'}
@@ -974,24 +951,6 @@ function parseDomain(input, extension=''){
   return {root,suffix,name,valid:true}
 }
 
-on('#planDomain select','change',el=>{
-  $('#planDomainLabel').hidden=!el.selectedIndex
-  $('#planDomainLabel span').textContent=el.selectedIndex===1?'Existing domain':'Preferred name'
-  form.elements.requestedDomain.required=!!el.selectedIndex
-  form.elements.requestedDomain.removeAttribute('aria-invalid')
-  $('#planDomainError').textContent=''
-})
-on('#compose select[name=service]','change',el=>{
-  if(!planContext)return
-  const {key,planTitle,note}=planContext
-  const match=el.value===key
-  const details=form.elements.details
-  // Never clear text that the visitor has edited.
-  if(!match&&details.value===note)details.value=''
-  if(match&&!details.value)details.value=note
-  title.textContent=match?planTitle:'Discuss your project'
-  $('#planDomain').hidden=!match||key!=='host'
-})
 function draftTools(tool,anchor,snapshot,apply){
   if(!anchor)return
   const box=document.createElement('details')
@@ -1047,9 +1006,6 @@ if($('#domainCarry')){
  click('#dropDomain',()=>{
    carry=null
    $('#domainCarry').hidden=true
-   $('#planDomain select').selectedIndex=0
-   $('#planDomain select').dispatchEvent(new Event('change',{bubbles:true}))
-   form.elements.requestedDomain.value=''
    $('[data-period][aria-pressed=true]').focus()
  })
 }
@@ -1165,10 +1121,8 @@ if(domain){
      button.setAttribute('aria-pressed',chosen)
      button.disabled=!chosen&&selected.size>=5
    }
-   $('#requestNames').disabled=!own&&!selected.size
    $('#copyNames').disabled=!selected.size
    $('#nameCount').textContent=own?'':selected.size===5?'5 selected. Remove one to add another.':selected.size+' of 5 selected'
-   $('#requestNames span').textContent=own?'Discuss my domain':selected.size>1?'Check '+selected.size+' names with us':'Request a domain check'
    status.replaceChildren()
    if(focusIndex!==undefined){
      const next=list.children[focusIndex]||list.lastElementChild
@@ -1233,7 +1187,7 @@ if(domain){
      if(results.getBoundingClientRect().bottom>innerHeight-24)results.scrollIntoView({block:'start'})
    }
  }
- draftTools('domain',$('#domainSearch'),()=>({name:parseDomain(domain.value.trim(),own?'':choice).name}),p=>{
+ draftTools('domain',document.body.classList.contains('page-home')?null:$('#domainSearch'),()=>({name:parseDomain(domain.value.trim(),own?'':choice).name}),p=>{
    domain.value=p.name
    domain.dispatchEvent(new Event('input',{bubbles:true}))
    hint.textContent='Review the saved name and search again for availability.'
@@ -1241,13 +1195,6 @@ if(domain){
  $('#domainSearch').onsubmit=e=>{e.preventDefault();search(true)}
  click('#copyName',()=>copy($('#primaryName').textContent,status))
  click('#copyNames',()=>copy([...selected].join('\n'),status))
- click('#requestNames',()=>{
-   if(own)prepare('domains',task.value+' · '+match.name+'\nPlease confirm the next steps and costs.')
-   else {
-     const others=[...selected].filter(name=>name!==preferred)
-     prepare('domains','Please confirm availability, first-year and renewal prices, taxes and eligibility.\nFirst choice: '+preferred+(others.length?'\nAlternatives: '+others.join(', '):''))
-   }
- })
  click('#withHosting',()=>{
    const name=$('#primaryName').textContent
    if($('#domainCarry')){
@@ -1261,7 +1208,7 @@ if(domain){
      sessionStorage.setItem(carryKey,JSON.stringify({name,owned:own,time:Date.now()}))
      location.assign($('#hostingDestination').href)
    }catch{
-     prepare('host',(own?'Existing domain':'Preferred name')+' · '+name+'\nPlease help me choose hosting.')
+     location.assign($('#hostingDestination').href)
    }
  })
 }
@@ -1428,7 +1375,10 @@ if(!data.cart.examplePricing&&$('.startingNote span')){
   for(const [type,sku] of [['web','design'],['host','shared']]){
     const plan=data.cart.plans[sku],prices=plan.annual.filter((n,i)=>!plan.disabled?.[i])
     const price=$('.service-'+type+' .startingPrice strong')
-    if(price)price.textContent=prices.length?cartINR(Math.min(...prices)):'Ask for availability'
+    if(price){
+      price.textContent=prices.length?cartINR(Math.min(...prices)/12):'Unavailable'
+      price.nextElementSibling.hidden=!prices.length
+    }
   }
 }
 const resource=$('#foot-faq')
@@ -1638,6 +1588,7 @@ function checkoutProgress(node,stage){
     `<span role="listitem" ${Math.min(3,stage)===i?'aria-current="step"':''}>${i+1} · ${name}</span>`).join('')
 }
 const compare=document.createElement('details')
+compare.id='hostingComparison'
 compare.className='vhCompare'
 compare.innerHTML=`<summary>Compare hosting and find a plan</summary>
   <div class="actions">${[['shared','Personal'],['wordpress','WordPress'],['business','Business'],['reseller','Agency']].map(([key,name])=>
@@ -1649,6 +1600,7 @@ compare.innerHTML=`<summary>Compare hosting and find a plan</summary>
   <label>Mailboxes needed<input id="fitMail" type="number" min="0" value="0"></label>
   <div role="status"></div>`
 $('#cartAdd').before(compare)
+makePicker($('#trafficFit'))
 const fitCount=$('input',compare)
 let fitKey=''
 function compareHosting(){
@@ -1688,29 +1640,29 @@ function compareHosting(){
       cart.planner=''
       addProject([{key,tier}])
       compare.open=false
-      compare.querySelector('summary').focus()
+      $('#cartTools summary').focus()
     }
     item.append(b)
     target.append(item)
   }
 }
 compare.ontoggle=()=>{if(compare.open){journey('Plans');compareHosting()}}
-for(const i of all('input',compare))i.oninput=compareHosting
+for(const i of all('input[type=number]',compare))i.oninput=compareHosting
 $('#trafficFit').onchange=compareHosting
 click('[data-fit]',b=>{fitKey=b.dataset.fit;compareHosting()})
 const extras=document.createElement('details')
 extras.className='vhCompare'
-$('#basketDomain').after(extras)
+$('#cartAdd').after(extras)
 function suggestExtras(){
   const have=cart.items.map(itemService)
   const choices=have.includes('host')?['email','growth']:have.includes('web')?['host','branding']:have.includes('domains')?['host','email']:[]
   const useful=choices.filter(k=>!have.includes(k))
-  extras.hidden=!useful.length&&!have.includes('host')
-  extras.innerHTML='<summary>Optional services for this project</summary><p>Unpriced services require an enquiry. Remove them to continue to payment.</p>'
+  extras.hidden=!useful.length
+  extras.innerHTML='<summary>Optional services for this project</summary><p>Custom services require a review before payment.</p>'
   for(const key of useful){
     const b=document.createElement('button')
     b.className='link'
-    b.textContent=key==='host'?'Compare hosting plans':'Discuss '+data.cart.extras[key]
+    b.textContent=key==='host'?'Compare hosting plans':'Add '+data.cart.extras[key]
     b.onclick=()=>{
       if(key==='host'){compare.open=true;compare.querySelector('summary').focus()}
       else addProject([{key}])
@@ -1718,16 +1670,6 @@ function suggestExtras(){
     const p=document.createElement('p')
     p.append(b)
     extras.append(p)
-  }
-  if(have.includes('host')){
-    const options=document.createElement('button')
-    options.className='link'
-    options.textContent='Ask about backups, SSL or maintenance'
-    options.onclick=()=>{
-      const hosting=costOf(cart)?.lines.find(l=>l.service==='host')
-      prepare('host','Please confirm backup frequency, SSL coverage and optional maintenance costs for '+(hosting?.label||'my hosting plan')+'.')
-    }
-    extras.append(options)
   }
 }
 const paymentTitle=document.title
@@ -1862,7 +1804,8 @@ function renderCart(){
   if(cart.code&&!costOf(cart)){cart.code='';saveCart()}
   const estimate=costOf(cart)
   const filled=!!estimate, priced=!!estimate?.subtotal
-  $('#cartIntro').textContent=filled?'Review your services and choose how to continue.':'Start with a plan or add a service. You can ask for advice before choosing a package.'
+  $('#cartIntro').hidden=filled
+  $('#cartIntro').textContent=filled?'':'Your cart is empty. Choose a plan to get started.'
   $('#cartBilling').hidden=!priced
   $('#termYears').hidden=cart.term!=='annual'||!cart.items.some(i=>itemService(i)==='host'&&i.tier!==undefined)
   all('[data-prepaid]').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.prepaid)===(cart.prepaid||1)))
@@ -1887,7 +1830,7 @@ function renderCart(){
       else saveCart()
       renderCart()
       $('#basketInfo').textContent=line.label+' removed.'
-      ;(all('button',list)[index]||$('summary',$('#cartAdd'))).focus()
+      ;(all('button',list)[index]||$('summary',$('#cartTools'))).focus()
     }
     li.append(row(line.label,line.price===null?'Confirm price':formatINR(line.price)),remove)
     const plan=data.cart.plans[cart.items[index].key], next=cart.items[index].tier+1
@@ -1953,19 +1896,27 @@ function renderCart(){
   const setupAllowed=setupSelectionAllowed(data.cart,cartSelection())
   const payable=setupAllowed&&!['Staging','Maintenance'].includes(data.cart.mode)&&filled && cart.choice!==3 && estimate.lines.every(line=>line.price!==null)
   $('#payCart').hidden=!payable || location.protocol==='file:'
-  $('#requestList').className=$('#payCart').hidden?'btn primary':'link'
+  const reviewRequired=cart.choice===3||estimate?.lines.some(line=>line.price===null)
+  $('#requestList').className='btn primary'
+  $('#requestList').hidden=!filled||!reviewRequired
+  $('#cartExplore').hidden=filled
+  $('#cartTools summary').lastChild.textContent=filled?' Change services and save cart':' Find or add a service'
   $('#payCart small').textContent=payable?'Due today · '+formatINR(estimate.first):''
-  $('#cartTerms').textContent=!setupAllowed?'Sandbox checkout is limited to one shared hosting plan on an approved billing term.':payable?'One-time payment. The total includes applicable taxes and the selected domain term. No automatic charges.':cart.registration?
-    'The full registration term is included up front. Taxes, setup and unpriced services are separate. No reservation, payment or automatic renewal.':filled?'Domain fees, setup, taxes and unpriced services are separate. We’ll confirm renewal rates. Request confirmation for unpriced items.':''
+  $('#cartTerms').textContent=!setupAllowed?'Sandbox checkout is limited to one shared hosting plan on an approved billing term.':payable?'Includes applicable taxes. No automatic renewal.':cart.registration?
+    'The full registration term is included up front. Taxes, setup and unpriced services are separate. No reservation, payment or automatic renewal.':filled?'Domain fees, setup, taxes and unpriced services are separate. We’ll confirm renewal rates. Request a review for custom pricing.':''
   if(payable&&data.cart.setupTerms)$('#cartTerms').textContent='Test checkout only. No hosting will be activated. '+data.cart.support
-  else if(payable)$('#cartTerms').textContent+=' '+(data.cart.activation||'Setup starts after verified payment and domain checks. Ask support for timing before ordering.')+' Request plan changes in your dashboard.'
-  if(cart.choice===3)$('#cartTerms').textContent='Transfer requests need a registrar review. Enter the domain and send an enquiry to confirm transfer eligibility, price and renewal date. Keep your authorisation code private. No transfer or payment starts here.'
-  $('#cartNext').hidden=$('#requestList').hidden=$('#cartKeep').hidden=!filled
+  else if(payable)$('#cartTerms').textContent+=' '+(data.cart.activation||'Setup starts after verified payment and domain checks. Ask support for timing before ordering.')+''
+  if(cart.choice===3)$('#cartTerms').textContent='Transfer requests need a registrar review. Enter the domain and request a review to confirm transfer eligibility, price and renewal date. Keep your authorisation code private. No transfer or payment starts here.'
+  $('#cartNext').hidden=!filled||($('#payCart').hidden&&!reviewRequired)
+  $('#cartKeep').hidden=!filled
+  $('#savedOptions').hidden=!filled
   $('#cartForget').hidden=!hasBackup
-  $('#cartAdd').open=!filled
-  $('#basketInfo').textContent=memoryOnly?'Storage unavailable. Keep this page open.':resumed?'Restored saved selections. Add your project details before requesting a review.':'This tab keeps your selections. A seven-day save keeps only services, plans and billing on this device.'
+  $('#cartAdd').open=false
+  if(filled&&setupAllowed&&$('#payCart').hidden&&!reviewRequired)$('#cartTerms').textContent=location.protocol==='file:'?'Open the hosted website for checkout.':'Checkout is unavailable for this selection. Your cart is saved in this tab.'
+  $('#basketInfo').textContent=memoryOnly?'Storage unavailable. Keep this page open.':resumed?'Restored your saved plans. Check your domain and project details.':''
 }
 function showList(){
+  $('#cartTools').open=false
   renderCart()
   view(basket,'Your cart')
 }
@@ -1995,7 +1946,7 @@ async function showAvailability(name,hint,button,current){
       addProject([{key:'domains'}],null,{domain:name,choice:1,registration:{domain:name,channel,price,renewal,years}})
     }
   }catch(error){
-    if(current())hint.textContent=error.message.startsWith('Search limit')?error.message:'Availability check unavailable. You can still request a manual check.'
+    if(current())hint.textContent=error.message.startsWith('Search limit')?error.message:'Availability check unavailable. Try again later or contact support.'
   }
 }
 let cartCheck=0
@@ -2106,7 +2057,7 @@ click('#cartForget',()=>{
 })
 click('#requestList',()=>{
   const result=costOf(cart)
-  if(!result)return
+  if(!result||$('#requestList').hidden)return
   let domain=''
   if(!$('#basketDomain').hidden){
     domain='Domain · '+domainChoice.value
@@ -2132,7 +2083,7 @@ click('#requestList',()=>{
   activeCart.cart.items=cart.items.map(item=>({...item}))
   $('#orderReview strong').textContent=result.lines.map(l=>l.label).join(' + ')+(result.first?' · '+formatINR(result.first)+' first invoice':' · Confirm price')
   $('#orderReview').hidden=false
-  title.textContent='Guest enquiry'
+  title.textContent='Request a review'
 })
 click('#editBasket',showList)
 readCart()
@@ -2162,6 +2113,7 @@ packageGuide.innerHTML=`<summary>Find a package for my business</summary>
   <div id="recentPackages"></div>`
 packageGuide.id='bundleGuide'
 compare.after(packageGuide)
+all('select',packageGuide).forEach(makePicker)
 const recentlyViewed='vh.recent.packages'
 function rememberPackage(key,tier){
   try{
@@ -2185,9 +2137,9 @@ function recommendPackage(){
   const review=estimate?.lines.some(l=>l.price===null)
   advice.textContent=!estimate?'This package is unavailable. Choose a different goal.':title+' · '+why+' '+
     (estimate.first?(data.cart.examplePricing?'Example · ':'')+formatINR(estimate.first)+' first year · '+formatINR(estimate.recurring)+' at renewal. ':'')+
-    (review?'Custom work needs an enquiry. ':'')+(over?'Above budget. Ask for a smaller scope.':'')
+    (review?'Custom work needs a review. ':'')+(over?'Above budget. Ask for a smaller scope.':'')
   choose.disabled=!estimate||budget<0
-  choose.textContent=over?'Request a smaller scope':review?'Prepare package enquiry':'Add recommended plans'
+  choose.textContent=over?'Request a smaller scope':review?'Add for review':'Add recommended plans'
   choose.onclick=()=>{
     if(over){prepare('web',title+' · Annual budget '+formatINR(budget)+' · '+why);return}
     packageGuide.open=false
@@ -2219,7 +2171,7 @@ recoveryTools.innerHTML=`<summary>Save to my client account</summary><p>Save pla
   <label><input type="checkbox"> Remind me once in my dashboard after 24 hours</label>
   <label><input type="checkbox" data-include-sites> Include existing site names and my migration choice</label>
   <button type="button" class="link">Save plans</button><p role="status"></p>`
-$('#basketInfo').before(recoveryTools)
+$('#savedOptions').append(recoveryTools)
 $('button',recoveryTools).onclick=async()=>{
   const out=$('[role=status]',recoveryTools)
   try{
@@ -2269,7 +2221,7 @@ function configureSites(){
   area.dataset.limit=limit
   $('label',area).hidden=limit<=1&&!cart.additional
   $('input',area).value=cart.additional||''
-  const guide=['Keep your registrar. Connect DNS after setup and preserve your mail records.','Check availability and add the registration to include it in payment.','Choose a domain route now or ask for help before checkout.','Transfer review is separate from hosting. Keep your transfer code private.','Keep your current hosting active. Submit the migration brief under Websites after payment. Migration scope and fees require separate approval.']
+  const guide=['Keep your registrar. Connect DNS after setup and preserve your mail records.','Check availability and add the registration to include it in payment.','Use an existing domain or search for a new one before checkout.','Transfer review is separate from hosting. Keep your transfer code private.','Keep your current hosting active. Submit the migration brief under Websites after payment. Migration scope and fees require separate approval.']
   $('[data-tip]',area).textContent=guide[cart.choice]
   $('small',area).textContent=(limit>1?'List up to '+(limit-1)+' extra sites for staff review. Registration is separate. ':'')+
     'Hosting only · '+formatINR(plan.monthly[tier]*12)+' over 12 monthly invoices or '+formatINR(plan.annual[tier])+' annually. Annual renewal '+formatINR(plan.renewal?.[tier]??plan.annual[tier])+'.'
@@ -2319,7 +2271,7 @@ async function submitEnquiry(f,message){
   const revision=formRevision
   const {person,reply,service,consent}=f.elements
   const order=f===form?activeCart:null
-  const payload={source:order?'Cart':f===form?requestSource:'Contact',topic:service.value,
+  const payload={source:order?'Cart':f===form?'Website':'Contact',topic:service.value,
     name:person.value.trim(),email:reply.value.trim(),message,consent:consent.checked,...order}
   const snapshot=[order?.summary,message].filter(Boolean).join('\n\n')
   submit.disabled=true
@@ -2519,6 +2471,14 @@ editContact.onclick=()=>{billingStage(false);checkoutForm.elements.buyer.focus()
 click('#reviewPayment',async()=>{
   const result=costOf(cart)
   if(cart.choice===3||!result || result.lines.some(line=>line.price===null))return
+  if(hasHosting()&&!cart.registration&&(![0,4].includes(cart.choice)||!cart.domain)){
+    $('#domainFeedback').textContent=cart.choice===1?'Check the name and add it to your cart first.':'Choose an existing domain or register a new one first.'
+    if(cart.choice===2)$('#siteOptions [role=alert]').textContent=$('#domainFeedback').textContent
+    const field=cart.choice===2?$('.picker [role=combobox]',$('#basketDomain'))||domainChoice:domainField
+    field.focus()
+    field.scrollIntoView({block:'center'})
+    return
+  }
   if(!validateSites())return
   keepBilling()
   journey('Cart')
@@ -2668,7 +2628,7 @@ click('#reviewPayment',async()=>{
     }
     checkoutForm.hidden=false
     billingStage(false)
-  }catch{mode.textContent='Checkout could not be confirmed. Check your orders or return to the cart to send an enquiry.'}
+  }catch{mode.textContent='Checkout could not be confirmed. Check your orders before trying again.'}
 })
 checkoutForm.onsubmit=async event=>{
   event.preventDefault()
@@ -2811,7 +2771,7 @@ if(/^#payment\/(paid|failed|pending|review)$/.test(location.hash)){
   const choices = $('#guideChoices'), result = $('#guideResult')
   const answers = []
   const back = $('#guideBack'), restart = $('#guideRestart')
-  let key, brief, request, selectedPlan
+  let key, brief, selectedPlan
   function render() {
     const [goal, need, detail] = answers
     const path = paths[goal], step = answers.length
@@ -2856,8 +2816,6 @@ if(/^#payment\/(paid|failed|pending|review)$/.test(location.hash)){
       $('#guideAnswers').textContent = label + ' · ' + context
       selectedPlan = plan ? {key:group,tier:level} : {key}
       $('#guideSave span').textContent = plan ? 'Add plan to cart' : 'Add to cart'
-      request = [path.title + ' · ' + label, context, name, plan?.cost,
-        'Please confirm the scope, setup costs and any recurring fees.'].filter(Boolean).join('\n')
       brief = [path.title, label, context, name, plan?.cost, plan?.scope, reason, tip].filter(Boolean).join('\n')
     } else {
       const labels = step ? (step === 1 ? path.choices : path.details).map(row => row[0]) : paths.map(p => p.title)
@@ -2871,25 +2829,12 @@ if(/^#payment\/(paid|failed|pending|review)$/.test(location.hash)){
     }
     view(guide, heading)
   }
-  restart.onclick = () => { answers.length = 0; previous = edited = null; render() }
+  restart.onclick = () => { answers.length = 0; render() }
   back.onclick = () => { answers.pop(); render() }
   click('[data-advisor]', () => render())
   $('#guideDownload').onclick = () => downloadLocal(brief, 'Veehoster-project.txt', 'text/plain')
   $('#guideSave').onclick = () => {
     addProject([selectedPlan],selectedPlan.tier===undefined?null:'annual',{guideService:key,guide:$('#guideAnswers').textContent})
-  }
-  let edited, previous
-  $('#guideAsk').onclick = () => {
-    prepare(key, request, 'Discuss your project')
-    if (previous === brief) form.elements.details.value = edited
-    $('#returnGuide').hidden = false
-  }
-  $('#returnGuide').onclick = () => {
-    if (form.elements.service.value === key) {
-      previous = brief
-      edited = form.elements.details.value
-    }
-    render()
   }
   $('#guideLink').onclick = close
 })()
@@ -2951,7 +2896,7 @@ function websiteEstimate(data, state) {
   }
   const inr = n => '₹' + n.toLocaleString('en-IN')
   const profile = () => model.industries[sector.selectedIndex]
-  let cartProject, startingPackage, manualTier, message, download, step = 0, reached = 0
+  let cartProject, startingPackage, manualTier, download, step = 0, reached = 0
   function selectIndustry() {
     startingPackage = null
     const p = profile()
@@ -3056,7 +3001,6 @@ function websiteEstimate(data, state) {
     text('Next',tip)
     text('Disclaimer',note)
     const lines = [...brief,...costs].map(([key,value])=>key+' · '+value)
-    message = [...lines,note,'Please confirm the scope and costs.'].join('\n')
     download = ['Veehoster · Website Planner',name,...lines,note,'','Launch notes',tip,data.mail].join('\n')
   }
   function show(index, moveFocus = true) {
@@ -3103,14 +3047,9 @@ function websiteEstimate(data, state) {
   $('#wpCart').onclick=()=>{
     refresh()
     const {items,term,planner,choice}=cartProject
-    form.elements.organisation.value=org.value.trim()
     // Respect “Arrange my own” even after a previous planner configuration.
     if(items.length===1 && getCart().plannerHost)getCart().items=getCart().items.filter(item=>itemService(item)!=='host')
     addProject(items,term,{industry:profile().id,planner,plannerHost:items.length>1,choice,domain:choice===2?'':getCart().domain})
-  }
-  $('#wpEnquire').onclick = () => {
-    prepare('web',message,'Discuss your website','Planner')
-    form.elements.organisation.value = org.value.trim()
   }
   // Only public catalogue choices may be passed from an industry or guide link.
   const params = new URLSearchParams(location.search)
@@ -3206,15 +3145,13 @@ function websiteEstimate(data, state) {
   }
   click('[data-land-choice],[data-land-term]',button=>{press(button);updatePackage()})
   hosting.onchange = updatePackage
-  const ready = () => all('.landPrep input:checked').map(item=>item.parentNode.textContent.trim())
+  const items = all('.landPrep input')
   on('.landPrep input','change',()=>{
-    const count=ready().length
-    $('.landProgress').textContent = count ? count+' of 3 ready. Your enquiry will list the items you ticked.' : 'Tick what you have ready to include it in your enquiry.'
+    $('.landProgress').textContent = items.filter(item=>item.checked).length+' of '+items.length+' ready'
   })
   $('#landBrief').onclick = () => {
-    const items = ready()
-    prepare('web',[$('.landCategory').textContent.trim(),...details,
-      items.length ? 'Ready to share · '+items.join(', ') : '', 'Please confirm costs and next steps.'].filter(Boolean).join('\n'))
+    const list = items.map(item=>(item.checked?'[x] ':'[ ] ')+item.parentNode.textContent.trim())
+    downloadLocal([$('.landCategory').textContent.trim(),...details,'',...list].join('\n'),'Veehoster-checklist.txt','text/plain')
   }
   updatePackage()
 })()
@@ -3304,8 +3241,7 @@ function hubPlan(input) {
 if ($('#toolkit')) {
   const choices = { domains: [], time: 0 }
   const quiz = $('#kitQuiz'), sourcePage = $('#kitSource'), moveForm = $('#kitMove')
-  const reviewBox = $('#kitReview'), sendForm = $('#kitSend'), receipt = $('#kitReceipt')
-  let plan, revision = 0, fileRead = 0
+  let plan, fileRead = 0
 
   function showTool() {
     const links = all('.kitNav a')
@@ -3321,7 +3257,6 @@ if ($('#toolkit')) {
   showTool()
 
   function updatePlan() {
-    revision++
     const site = $('#kitSite')
     const address = $('#kitAddress')
     address.hidden = !choices.audit && !choices.move
@@ -3333,7 +3268,7 @@ if ($('#toolkit')) {
     const invalid = !address.hidden && site.value.trim() && !choices.site
     $('#kitSiteError').textContent = invalid ? 'Enter just the domain, such as example.in, or leave it blank.' : ''
     site.setAttribute('aria-invalid',String(!!invalid))
-    $('#kitCart').disabled = $('#kitContact').disabled = $('#kitSave').disabled = !!invalid
+    $('#kitCart').disabled = $('#kitSave').disabled = !!invalid
     plan = hubPlan(choices)
     $('#status-audit').textContent = plan?.score ? plan.score+' passed' : 'Not checked'
     $('#status-migration').textContent = plan?.readiness || 'Not checked'
@@ -3349,9 +3284,6 @@ if ($('#toolkit')) {
     })
     $('#kitPrompt').textContent = plan?.next || 'Complete one check or save a domain to get your next step.'
     $('#kitReady').hidden = !plan
-    reviewBox.hidden = sendForm.hidden = true
-    sendForm.elements.consent.checked = false
-    receipt.textContent = ''
     $('#kitBrief').textContent = plan?.brief || ''
   }
   on('#kitSite','input',updatePlan)
@@ -3503,49 +3435,6 @@ if ($('#toolkit')) {
     addProject(items,null,{toolkitService:plan.service,toolkit:plan.brief,...domain})
   })
   click('#kitSave',()=>downloadLocal(plan.report,'Veehoster-action-plan.txt','text/plain'))
-  click('#kitDraft',()=>prepare(plan.service,plan.brief))
-  async function hubApi(op, payload = {}) {
-    const response = await fetch('/api/partner/'+op,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
-    const data = await response.json()
-    if (!response.ok) throw Error(data.error || 'Unable to save.')
-    return data
-  }
-  click('#kitContact',async () => {
-    const version = revision
-    reviewBox.hidden = false
-    const mode = $('#kitMode')
-    mode.textContent = 'Checking direct request options…'
-    reviewBox.scrollIntoView({block:'nearest'})
-    try {
-      if (!/^https?:$/.test(location.protocol)) throw Error()
-      const info = await hubApi('intake')
-      if (version !== revision) return
-      if (!['test','live'].includes(info.mode)) throw Error()
-      mode.textContent = info.mode==='test' ? 'Private preview · Use a fictional name and an address like alex@example.test. Only a test record will be saved.' : 'Or send your request directly to Veehoster.'
-      sendForm.hidden = false
-      $('button',sendForm).textContent = info.mode==='test'?'Save test request':'Send request'
-    } catch {
-      mode.textContent = 'Direct requests are unavailable. Save your plan and try again later.'
-    }
-  })
-  sendForm.onsubmit = async e => {
-    e.preventDefault()
-    const version = revision
-    const button = $('button',sendForm)
-    button.disabled = true
-    receipt.textContent = 'Saving…'
-    try {
-      const {id} = await hubApi('inquiry',{...Object.fromEntries(new FormData(sendForm)),consent:sendForm.elements.consent.checked,choices})
-      if (!id) throw Error()
-      if (version === revision) {
-        sendForm.hidden = true
-        sendForm.reset()
-        receipt.textContent = 'Request saved · '+id+'. Keep this reference for follow-up.'
-      }
-    } catch (err) {
-      if (version === revision) receipt.textContent = err.message.includes('JSON')?'Could not confirm delivery. Check your details and try again.':err.message
-    } finally { button.disabled = false }
-  }
 }
 
 // The catalogue and the first view are generated from the same price list.
@@ -3593,7 +3482,7 @@ if (pricingRoot) {
       const active = i === index
       card.classList.toggle('chosen', active)
       $('input', card).checked = active
-      const button = $('[data-plan-enquiry]', card)
+      const button = $('[data-cart-plan]', card)
       button.classList.toggle('primary', active)
       button.classList.toggle('outline', !active)
       if (!active) expand(card, false)
@@ -3680,7 +3569,8 @@ if (pricingRoot) {
       const allowed=data.cart.setupTerms
       buy.disabled=!!currentPlan?.disabled?.[i]||!!allowed&&!allowed.includes(annual()?'annual':'monthly')
       buy.title=buy.disabled?'Temporarily unavailable':annual()?'Annual renewal · '+currency(currentPlan.renewal?.[i]??group.annual[i]):'Monthly renewal · '+currency(group.monthly[i])
-      $('[data-plan-enquiry] span', card).textContent = 'Enquire about ' + group.names[i]
+      $('span',buy).textContent=buy.disabled?'Unavailable':'Add to cart'
+      buy.setAttribute('aria-label',buy.disabled?group.names[i]+' unavailable':'Add '+group.names[i]+' to cart')
       $('.tierSubtitle', card).textContent = design ? 'Website scope' : 'Plan resources'
       all('.tierMain li', card).forEach((el, j) => {
         const title = group.rows[j + 2][0]
@@ -3726,7 +3616,6 @@ if (pricingRoot) {
       group.names.map((name, i) => name + ' ' + invoice(i)).join('. ')
   }
   cards.forEach((card, i) => {
-    $('.tierRepeat', card).onclick = () => $('[data-plan-enquiry]', card).click()
     const radio = $('input', card)
     radio.addEventListener('change', () => select(i, true))
     radio.addEventListener('keydown', (event) => {
@@ -3757,27 +3646,6 @@ if (pricingRoot) {
       const domain=carry && service().service==='host' ? {domain:carry.name,choice:carry.owned?0:1} : {}
       addProject([{key,tier:i}],annual()?'annual':'monthly',domain)
     }
-    $('[data-plan-enquiry]', card).addEventListener('click', () => {
-      select(i, true)
-      const group = service()
-      const type = group.service === 'host' ? group.label + ' hosting' : group.label
-      const billing = annual() ? 'Annual' : 'Monthly'
-      const note =
-        type +
-        ' · ' +
-        group.names[i] +
-        ' · ' +
-        billing +
-        '\n' +
-        (examplePricing ? 'Example budget · ' : 'Budget · ') +
-        invoice(i) +
-        '.\nPlease confirm the features, setup cost, taxes and renewal price.'
-      prepare(group.service, note, group.names[i] + ' · ' + type,'Pricing')
-      if (carry && group.service === 'host') {
-        chooseValue($('#planDomain select'), carry.owned ? 1 : 2)
-        form.elements.requestedDomain.value = carry.name
-      }
-    })
   })
   click('[data-period],[data-category]', (button) => {
     if (button.getAttribute('aria-pressed') === 'true') return
@@ -3925,7 +3793,7 @@ on('.searchPreview input,.searchPreview textarea','input',()=>{
   $('.snippet h3').textContent=title||'Start with your service and location'
   $('.snippet p').textContent=desc||'Describe what makes your service useful and give visitors a reason to learn more.'
   $('#searchCount').textContent=title.length+' title characters · '+desc.length+' description characters'
-  $('.searchPreview [data-ask]').dataset.note=['I’d like to discuss search visibility.',title,desc].filter(Boolean).join('\n')
+  $('.searchPreview [data-brief]').dataset.note=['Search preview',title,desc].filter(Boolean).join('\n')
 })
 function showBrand(){
   const name=$('#brandName').value.trim()
@@ -3933,18 +3801,18 @@ function showBrand(){
   $('.brandBoard').className='brandBoard tone'+active.dataset.colour
   $('.businessCard strong').textContent=name||'Your business'
   $('.businessCard span').textContent=active.textContent
-  $('.colourLab [data-ask]').dataset.note='I like the '+active.textContent+' palette'+(name?' for '+name:'')+'.'
+  $('.colourLab [data-brief]').dataset.note='Palette · '+active.textContent+(name?' for '+name:'')+'.'
 }
 on('#brandName','input',showBrand)
 click('[data-colour]',b=>{press(b);showBrand()})
 on('.taskTime input','input',()=>{
-  const a=$('#volume'),b=$('#duration'),out=$('#timeTotal'),action=$('.timeFace [data-ask]')
+  const a=$('#volume'),b=$('#duration'),out=$('#timeTotal'),action=$('.timeFace [data-brief]')
   const valid=a.value&&b.value&&a.validity.valid&&b.validity.valid
   action.dataset.note=''
   if(valid){
     const minutes=a.valueAsNumber*b.valueAsNumber
     out.textContent=Math.floor(minutes/60).toLocaleString('en-IN')+' hr '+minutes%60+' min'
-    action.dataset.note='I’d like to review a task performed '+a.value+' times a week, taking about '+b.value+' minutes each time.'
+    action.dataset.note='Task frequency · '+a.value+' times a week, taking about '+b.value+' minutes each time.'
   }else out.textContent=!a.validity.valid?'Use 1 to 1,00,000 whole tasks':!b.validity.valid?'Use 1 to 1,440 whole minutes':'Enter both values'
 })
 click('[data-sector-index]',el=>chooseValue($('.guide select'),+el.dataset.sectorIndex))
@@ -4002,13 +3870,6 @@ click('#pitchNow',()=>{
   if(!valid){url.focus();return}
   prepare('careers',[$('.guide select').value,url.value,$('#contribution').value.trim()].filter(Boolean).join('\n'))
 })
-if(inline){
- const field=inline.elements.service
- const syncTopic=()=>all('[data-topic]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.topic===field.value))
- click('[data-topic]',el=>{field.value=el.dataset.topic;field.dispatchEvent(new Event('change',{bubbles:true}))})
- field.addEventListener('change',syncTopic)
- syncTopic()
-}
 click('[data-find]',el=>{
  const search=$('#search')
  $('#clear').click()
@@ -4065,12 +3926,11 @@ function appendNote(field,note,out){
  out.textContent='Included in your introduction.'
  field.focus()
 }
-switcher('#launch',(box,i)=>circle(all('.journeyMap article',box),i))
 switcher('#milestones',(box,i)=>circle(all('.milestones article',box),i))
-for(const [id,label] of [['#moveList','I would like to move'],['#designNotes','Design details to discuss']]){
+for(const [id,label] of [['#moveList','Migration items'],['#designNotes','Design details']]){
  multi(id,'',(box,values)=>{
-   $('.toolCount',box).textContent=values.length?values.length+' selected':'Choose one or more items for a tailored enquiry.'
-   $('[data-ask]',box).dataset.note=values.length?label+' · '+values.join(', '):label+'. Please help me start a checklist.'
+   $('.toolCount',box).textContent=values.length?values.length+' selected':'Choose one or more items for your checklist.'
+   $('[data-brief]',box).dataset.note=values.length?label+' · '+values.join(', '):''
  })
 }
 if($('#renewal')){
@@ -4133,11 +3993,7 @@ multi('#siteMap','',(box,values,changed)=>{
  const count=values.length+1
  paintList($('ul',box),values)
  $('output',box).textContent=count+(count===1?' page':' pages')
- if(changed){
-   const size=$('.builder select[name="Page count"]')
-   if(size)chooseValue(size,count===1?0:count<=5?1:2)
-   notes.set('sitemap','Pages · '+['Home',...values].join(', '))
- }
+ $('[data-brief]',box).dataset.note='Website pages\n'+['Home',...values].join('\n')
 })
 if($('#permissions')){
  const controls=all('.matrix input')
@@ -4183,7 +4039,7 @@ if($('#contrastTest')){
    const [low,high]=[luminance(a),luminance(b)].sort((a,b)=>a-b)
    const ratio=(high+.05)/(low+.05)
    $('#contrast').textContent=(Math.floor(ratio*100)/100).toFixed(2)+':1 · '+(ratio>=4.5?'Good contrast for body text':'Try a stronger contrast')
-   $('.contrastPanel [data-ask]').dataset.note='Please review these colours for my brand. Text '+a+' on '+b+'.'
+   $('.contrastPanel [data-brief]').dataset.note='Text '+a+' on '+b+'.'
  }
  on('.inkWells input','input',pair)
  click('#reverseInk',()=>{const a=back.value;back.value=textColour.value;textColour.value=a;pair()})
@@ -4191,7 +4047,7 @@ if($('#contrastTest')){
 }
 multi('#humanCheck','',(box,values)=>{
  $('.reviewLane p',box).textContent=values.length?values.join(' · '):'Choose the actions that should wait for approval.'
- $('.reviewLane [data-ask]',box).dataset.note=values.length?'I want a review step for '+values.join(', ').toLowerCase()+'.':'Help me choose human approval points.'
+ $('.reviewLane [data-brief]',box).dataset.note=values.length?'Review required for '+values.join(', ').toLowerCase()+'.':'No approval points selected.'
 })
 const priority=switcher('#priority',(box,index)=>{
  const sector=$('.guide select').value
@@ -4206,7 +4062,7 @@ const priority=switcher('#priority',(box,index)=>{
  $('article .eyebrow',box).textContent=area
  $('article h3',box).textContent=focus
  $('article h3+p',box).textContent=['What information should a visitor see before they get in touch?','Who should receive the request and what would count as a completed task?','Which customer action should the campaign encourage?'][index]
- $('[data-ask]',box).dataset.note=[sector,area,focus].join(' · ')
+ $('[data-brief]',box).dataset.note=[sector,area,focus].join(' · ')
 })
 if(priority)on('.guide select','change',priority)
 
@@ -4249,20 +4105,7 @@ on('#budget input','input',()=>{
  const totals=[start,next,start+next]
  all('.sumBoard dd').forEach((el,i)=>el.textContent=valid?money(totals[i]):'—')
  $('.sumBoard [role=status]').textContent=valid?'Monthly care is included for both years.':'Enter four non-negative amounts up to ₹10,00,00,000 each.'
- $('.sumBoard [data-ask]').dataset.note=valid?'My estimated budget is '+money(start)+' for year one and '+money(next)+' for year two. Please help me compare costs.':'I need help estimating total website costs.'
-})
-click('#diagnostic .switchSet button',press)
-click('#reportIssue',()=>{
- const issue=$('#issue'),out=$('#diagnostic [role=alert]')
- if(!issue.value.trim()){out.textContent='Tell us what happened first.';issue.focus();return}
- out.textContent=''
- prepare('support',[$('#diagnostic [aria-pressed=true]').textContent,$('#issuePage').value.trim(),$('#issueTime').value.trim(),issue.value.trim()].filter(Boolean).join('\n'))
-})
-click('#sendQuestion',()=>{
- const field=$('#personalQuestion'),out=$('#ownQuestion [role=alert]')
- if(!field.value.trim()){out.textContent='Write a question first.';field.focus();return}
- out.textContent=''
- prepare('general',field.value.trim())
+ $('.sumBoard [data-brief]').dataset.note=valid?'My estimated budget is '+money(start)+' for year one and '+money(next)+' for year two. Please help me compare costs.':'I need help estimating total website costs.'
 })
 multi('#visitorPlan','Information for visitors')
 function downloadLocal(body,name,type){
@@ -4279,21 +4122,10 @@ const formatButtons = all('[data-format]')
 if (formatButtons.length) {
   const panels = all('.formatPanel'),
     storeGuide = $('#storeGuide')
-  const type = $('.builder select[name="Website type"]')
-  let manualType = false,
-    settingType = false
-  type?.addEventListener('change', () => {
-    if (!settingType) manualType = true
-  })
   function showFormat(index) {
     const selected = formatButtons[index]
     press(selected)
     circle(panels, index)
-    if (type && !manualType) {
-      settingType = true
-      chooseValue(type, index)
-      settingType = false
-    }
   }
   function selectFromLink() {
     const hash = location.hash.slice(1)
@@ -4312,12 +4144,13 @@ if (formatButtons.length) {
   selectFromLink()
 }
 
-on('#care input','change',()=>{
+function careChecklist(){
  const left=all('#care input:not(:checked)').map(b=>b.parentElement.textContent.trim())
  $('#care progress').value=5-left.length
  $('#care output').textContent=(5-left.length)+' of 5 complete'
- $('.health [data-ask]').dataset.note='Website care · '+(left.length?'Please review '+left.join(', '):'Review my completed checklist.')
-})
+ $('.health [data-brief]').dataset.note='Website care · '+(left.length?'Remaining checks\n'+left.join('\n'):'All checks complete.')
+}
+if($('#care')){careChecklist();on('#care input','change',careChecklist)}
 click('[data-workflow]',b=>{press(b);circle(all('.pipeline'),+b.dataset.workflow)})
 function estimate(){
  const f=$('#estimate'),{fee,rate,count}=f.elements,out=$('output',f)

@@ -43,7 +43,7 @@ if (pricingRoot) {
       const active = i === index
       card.classList.toggle('chosen', active)
       $('input', card).checked = active
-      const button = $('[data-plan-enquiry]', card)
+      const button = $('[data-cart-plan]', card)
       button.classList.toggle('primary', active)
       button.classList.toggle('outline', !active)
       if (!active) expand(card, false)
@@ -130,7 +130,8 @@ if (pricingRoot) {
       const allowed=data.cart.setupTerms
       buy.disabled=!!currentPlan?.disabled?.[i]||!!allowed&&!allowed.includes(annual()?'annual':'monthly')
       buy.title=buy.disabled?'Temporarily unavailable':annual()?'Annual renewal · '+currency(currentPlan.renewal?.[i]??group.annual[i]):'Monthly renewal · '+currency(group.monthly[i])
-      $('[data-plan-enquiry] span', card).textContent = 'Enquire about ' + group.names[i]
+      $('span',buy).textContent=buy.disabled?'Unavailable':'Add to cart'
+      buy.setAttribute('aria-label',buy.disabled?group.names[i]+' unavailable':'Add '+group.names[i]+' to cart')
       $('.tierSubtitle', card).textContent = design ? 'Website scope' : 'Plan resources'
       all('.tierMain li', card).forEach((el, j) => {
         const title = group.rows[j + 2][0]
@@ -176,7 +177,6 @@ if (pricingRoot) {
       group.names.map((name, i) => name + ' ' + invoice(i)).join('. ')
   }
   cards.forEach((card, i) => {
-    $('.tierRepeat', card).onclick = () => $('[data-plan-enquiry]', card).click()
     const radio = $('input', card)
     radio.addEventListener('change', () => select(i, true))
     radio.addEventListener('keydown', (event) => {
@@ -207,27 +207,6 @@ if (pricingRoot) {
       const domain=carry && service().service==='host' ? {domain:carry.name,choice:carry.owned?0:1} : {}
       addProject([{key,tier:i}],annual()?'annual':'monthly',domain)
     }
-    $('[data-plan-enquiry]', card).addEventListener('click', () => {
-      select(i, true)
-      const group = service()
-      const type = group.service === 'host' ? group.label + ' hosting' : group.label
-      const billing = annual() ? 'Annual' : 'Monthly'
-      const note =
-        type +
-        ' · ' +
-        group.names[i] +
-        ' · ' +
-        billing +
-        '\n' +
-        (examplePricing ? 'Example budget · ' : 'Budget · ') +
-        invoice(i) +
-        '.\nPlease confirm the features, setup cost, taxes and renewal price.'
-      prepare(group.service, note, group.names[i] + ' · ' + type,'Pricing')
-      if (carry && group.service === 'host') {
-        chooseValue($('#planDomain select'), carry.owned ? 1 : 2)
-        form.elements.requestedDomain.value = carry.name
-      }
-    })
   })
   click('[data-period],[data-category]', (button) => {
     if (button.getAttribute('aria-pressed') === 'true') return

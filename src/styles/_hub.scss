@@ -35,7 +35,7 @@
   fieldset input:is(:checked,:hover)+span {background:var(--pale);color:var(--blue-text);border-color:var(--blue)}
   fieldset input:focus-visible+span {outline:2px solid var(--focus);outline-offset:2px}
   #kitSource {display:block;padding:16px 10px;width:100%;border:1px dashed #8ca9de;background:#f6faff;margin-top:10px;border-radius:10px}
-  #kitFile>label,#kitSend label {display:block;font-weight:500;font-size:.92rem;margin-top:16px}
+  #kitFile>label {display:block;font-weight:500;font-size:.92rem;margin-top:16px}
   [role=alert]:not(:empty) {color:var(--error)}
   .kitResult {background:#f3f8ff;border-radius:14px;padding:20px;margin-top:20px;outline:none;scroll-margin-top:18px}
   ol {padding-left:20px;margin:12px 0}
@@ -58,9 +58,6 @@
   #kitPlan .fields {grid-template-columns:1fr}
   #kitSave {display:flex;margin:16px auto}
   #kitBrief {white-space:pre-line}
-  #kitSend .kitConsent {display:flex;gap:10px;font-weight:400}
-  #kitSend input[type=checkbox] {flex:none;align-self:start;width:18px;height:18px;margin:3px 0}
-  #kitSend .link {margin-top:12px}
   #kitReceipt:not(:empty) {color:var(--blue-text);font-weight:600}
   @media(max-width:1050px) {
     .kitGrid {grid-template-columns:minmax(0,1.6fr) minmax(295px,1fr)}

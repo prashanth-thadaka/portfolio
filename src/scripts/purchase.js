@@ -75,6 +75,7 @@ function checkoutProgress(node,stage){
     `<span role="listitem" ${Math.min(3,stage)===i?'aria-current="step"':''}>${i+1} · ${name}</span>`).join('')
 }
 const compare=document.createElement('details')
+compare.id='hostingComparison'
 compare.className='vhCompare'
 compare.innerHTML=`<summary>Compare hosting and find a plan</summary>
   <div class="actions">${[['shared','Personal'],['wordpress','WordPress'],['business','Business'],['reseller','Agency']].map(([key,name])=>
@@ -86,6 +87,7 @@ compare.innerHTML=`<summary>Compare hosting and find a plan</summary>
   <label>Mailboxes needed<input id="fitMail" type="number" min="0" value="0"></label>
   <div role="status"></div>`
 $('#cartAdd').before(compare)
+makePicker($('#trafficFit'))
 const fitCount=$('input',compare)
 let fitKey=''
 function compareHosting(){
@@ -125,29 +127,29 @@ function compareHosting(){
       cart.planner=''
       addProject([{key,tier}])
       compare.open=false
-      compare.querySelector('summary').focus()
+      $('#cartTools summary').focus()
     }
     item.append(b)
     target.append(item)
   }
 }
 compare.ontoggle=()=>{if(compare.open){journey('Plans');compareHosting()}}
-for(const i of all('input',compare))i.oninput=compareHosting
+for(const i of all('input[type=number]',compare))i.oninput=compareHosting
 $('#trafficFit').onchange=compareHosting
 click('[data-fit]',b=>{fitKey=b.dataset.fit;compareHosting()})
 const extras=document.createElement('details')
 extras.className='vhCompare'
-$('#basketDomain').after(extras)
+$('#cartAdd').after(extras)
 function suggestExtras(){
   const have=cart.items.map(itemService)
   const choices=have.includes('host')?['email','growth']:have.includes('web')?['host','branding']:have.includes('domains')?['host','email']:[]
   const useful=choices.filter(k=>!have.includes(k))
-  extras.hidden=!useful.length&&!have.includes('host')
-  extras.innerHTML='<summary>Optional services for this project</summary><p>Unpriced services require an enquiry. Remove them to continue to payment.</p>'
+  extras.hidden=!useful.length
+  extras.innerHTML='<summary>Optional services for this project</summary><p>Custom services require a review before payment.</p>'
   for(const key of useful){
     const b=document.createElement('button')
     b.className='link'
-    b.textContent=key==='host'?'Compare hosting plans':'Discuss '+data.cart.extras[key]
+    b.textContent=key==='host'?'Compare hosting plans':'Add '+data.cart.extras[key]
     b.onclick=()=>{
       if(key==='host'){compare.open=true;compare.querySelector('summary').focus()}
       else addProject([{key}])
@@ -155,16 +157,6 @@ function suggestExtras(){
     const p=document.createElement('p')
     p.append(b)
     extras.append(p)
-  }
-  if(have.includes('host')){
-    const options=document.createElement('button')
-    options.className='link'
-    options.textContent='Ask about backups, SSL or maintenance'
-    options.onclick=()=>{
-      const hosting=costOf(cart)?.lines.find(l=>l.service==='host')
-      prepare('host','Please confirm backup frequency, SSL coverage and optional maintenance costs for '+(hosting?.label||'my hosting plan')+'.')
-    }
-    extras.append(options)
   }
 }
 const paymentTitle=document.title

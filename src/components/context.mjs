@@ -323,25 +323,5 @@ const details = {
     'partners',
     'Explore the referral programme',
   ],
-  contact: [
-    'Where to start',
-    'Need help with an existing service?',
-    'Keep the domain or reference number handy. Never share credentials in an enquiry.',
-    [
-      [
-        'Website or mailbox problem',
-        'Include the affected address, when the problem began and what changed recently. Remove personal details from screenshots.',
-      ],
-      [
-        'Domain renewal',
-        'Confirm the exact name and expiry date using your registrar account. If the date is close, contact your current registrar directly.',
-      ],
-      [
-        'Referral payment',
-        'Find the lead ID and latest payment reference in your dashboard. Include those references in your question and leave out bank details.',
-      ],
-    ],
-    'dashboard',
-    'Open the partner dashboard',
-  ],
+
 }

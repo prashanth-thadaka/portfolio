@@ -208,9 +208,6 @@
 #comparison td {
   padding-block: 13px;
 }
-#planDomain .fields:has([hidden]#planDomainLabel) {
-  grid-template-columns: 1fr;
-}
 @media (max-width: 980px) {
   .rateControls {
     gap: 12px;

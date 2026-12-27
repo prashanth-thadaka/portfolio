@@ -13,7 +13,10 @@ if(!data.cart.examplePricing&&$('.startingNote span')){
   for(const [type,sku] of [['web','design'],['host','shared']]){
     const plan=data.cart.plans[sku],prices=plan.annual.filter((n,i)=>!plan.disabled?.[i])
     const price=$('.service-'+type+' .startingPrice strong')
-    if(price)price.textContent=prices.length?cartINR(Math.min(...prices)):'Ask for availability'
+    if(price){
+      price.textContent=prices.length?cartINR(Math.min(...prices)/12):'Unavailable'
+      price.nextElementSibling.hidden=!prices.length
+    }
   }
 }
 const resource=$('#foot-faq')

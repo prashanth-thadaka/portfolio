@@ -46,7 +46,10 @@ def check(folder):
   local=str(p.relative_to(root));total=p.stat().st_size;assets=set()
   assert html.h1==1 and html.meta['description'] and html.meta['og:image'] and 'rel="canonical"' in html.src
   assert html.actions or 'page-dashboard ' in html.src or 'page-client ' in html.src,local
+  assert not {'kitSend','wpEnquire','planDomain'}.intersection(html.ids),local
+  assert 'data-plan-enquiry' not in html.src,local
   if local=='index.html':
+   assert 'data-ask=' not in html.src and 'id="contact"' not in html.src
    assert set(html.goals)=={'websiteplanner','host','domains','migrate','maintenance','growth','help'}
    assert len(set(html.goals.values()))==7
   if local.startswith('industries/') and local.count('/')==2:

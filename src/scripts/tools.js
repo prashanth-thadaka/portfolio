@@ -42,12 +42,11 @@ function appendNote(field,note,out){
  out.textContent='Included in your introduction.'
  field.focus()
 }
-switcher('#launch',(box,i)=>circle(all('.journeyMap article',box),i))
 switcher('#milestones',(box,i)=>circle(all('.milestones article',box),i))
-for(const [id,label] of [['#moveList','I would like to move'],['#designNotes','Design details to discuss']]){
+for(const [id,label] of [['#moveList','Migration items'],['#designNotes','Design details']]){
  multi(id,'',(box,values)=>{
-   $('.toolCount',box).textContent=values.length?values.length+' selected':'Choose one or more items for a tailored enquiry.'
-   $('[data-ask]',box).dataset.note=values.length?label+' · '+values.join(', '):label+'. Please help me start a checklist.'
+   $('.toolCount',box).textContent=values.length?values.length+' selected':'Choose one or more items for your checklist.'
+   $('[data-brief]',box).dataset.note=values.length?label+' · '+values.join(', '):''
  })
 }
 if($('#renewal')){
@@ -110,11 +109,7 @@ multi('#siteMap','',(box,values,changed)=>{
  const count=values.length+1
  paintList($('ul',box),values)
  $('output',box).textContent=count+(count===1?' page':' pages')
- if(changed){
-   const size=$('.builder select[name="Page count"]')
-   if(size)chooseValue(size,count===1?0:count<=5?1:2)
-   notes.set('sitemap','Pages · '+['Home',...values].join(', '))
- }
+ $('[data-brief]',box).dataset.note='Website pages\n'+['Home',...values].join('\n')
 })
 if($('#permissions')){
  const controls=all('.matrix input')
@@ -160,7 +155,7 @@ if($('#contrastTest')){
    const [low,high]=[luminance(a),luminance(b)].sort((a,b)=>a-b)
    const ratio=(high+.05)/(low+.05)
    $('#contrast').textContent=(Math.floor(ratio*100)/100).toFixed(2)+':1 · '+(ratio>=4.5?'Good contrast for body text':'Try a stronger contrast')
-   $('.contrastPanel [data-ask]').dataset.note='Please review these colours for my brand. Text '+a+' on '+b+'.'
+   $('.contrastPanel [data-brief]').dataset.note='Text '+a+' on '+b+'.'
  }
  on('.inkWells input','input',pair)
  click('#reverseInk',()=>{const a=back.value;back.value=textColour.value;textColour.value=a;pair()})
@@ -168,7 +163,7 @@ if($('#contrastTest')){
 }
 multi('#humanCheck','',(box,values)=>{
  $('.reviewLane p',box).textContent=values.length?values.join(' · '):'Choose the actions that should wait for approval.'
- $('.reviewLane [data-ask]',box).dataset.note=values.length?'I want a review step for '+values.join(', ').toLowerCase()+'.':'Help me choose human approval points.'
+ $('.reviewLane [data-brief]',box).dataset.note=values.length?'Review required for '+values.join(', ').toLowerCase()+'.':'No approval points selected.'
 })
 const priority=switcher('#priority',(box,index)=>{
  const sector=$('.guide select').value
@@ -183,7 +178,7 @@ const priority=switcher('#priority',(box,index)=>{
  $('article .eyebrow',box).textContent=area
  $('article h3',box).textContent=focus
  $('article h3+p',box).textContent=['What information should a visitor see before they get in touch?','Who should receive the request and what would count as a completed task?','Which customer action should the campaign encourage?'][index]
- $('[data-ask]',box).dataset.note=[sector,area,focus].join(' · ')
+ $('[data-brief]',box).dataset.note=[sector,area,focus].join(' · ')
 })
 if(priority)on('.guide select','change',priority)
 
@@ -226,20 +221,7 @@ on('#budget input','input',()=>{
  const totals=[start,next,start+next]
  all('.sumBoard dd').forEach((el,i)=>el.textContent=valid?money(totals[i]):'—')
  $('.sumBoard [role=status]').textContent=valid?'Monthly care is included for both years.':'Enter four non-negative amounts up to ₹10,00,00,000 each.'
- $('.sumBoard [data-ask]').dataset.note=valid?'My estimated budget is '+money(start)+' for year one and '+money(next)+' for year two. Please help me compare costs.':'I need help estimating total website costs.'
-})
-click('#diagnostic .switchSet button',press)
-click('#reportIssue',()=>{
- const issue=$('#issue'),out=$('#diagnostic [role=alert]')
- if(!issue.value.trim()){out.textContent='Tell us what happened first.';issue.focus();return}
- out.textContent=''
- prepare('support',[$('#diagnostic [aria-pressed=true]').textContent,$('#issuePage').value.trim(),$('#issueTime').value.trim(),issue.value.trim()].filter(Boolean).join('\n'))
-})
-click('#sendQuestion',()=>{
- const field=$('#personalQuestion'),out=$('#ownQuestion [role=alert]')
- if(!field.value.trim()){out.textContent='Write a question first.';field.focus();return}
- out.textContent=''
- prepare('general',field.value.trim())
+ $('.sumBoard [data-brief]').dataset.note=valid?'My estimated budget is '+money(start)+' for year one and '+money(next)+' for year two. Please help me compare costs.':'I need help estimating total website costs.'
 })
 multi('#visitorPlan','Information for visitors')
 function downloadLocal(body,name,type){

@@ -30,7 +30,7 @@ on('.searchPreview input,.searchPreview textarea','input',()=>{
   $('.snippet h3').textContent=title||'Start with your service and location'
   $('.snippet p').textContent=desc||'Describe what makes your service useful and give visitors a reason to learn more.'
   $('#searchCount').textContent=title.length+' title characters · '+desc.length+' description characters'
-  $('.searchPreview [data-ask]').dataset.note=['I’d like to discuss search visibility.',title,desc].filter(Boolean).join('\n')
+  $('.searchPreview [data-brief]').dataset.note=['Search preview',title,desc].filter(Boolean).join('\n')
 })
 function showBrand(){
   const name=$('#brandName').value.trim()
@@ -38,18 +38,18 @@ function showBrand(){
   $('.brandBoard').className='brandBoard tone'+active.dataset.colour
   $('.businessCard strong').textContent=name||'Your business'
   $('.businessCard span').textContent=active.textContent
-  $('.colourLab [data-ask]').dataset.note='I like the '+active.textContent+' palette'+(name?' for '+name:'')+'.'
+  $('.colourLab [data-brief]').dataset.note='Palette · '+active.textContent+(name?' for '+name:'')+'.'
 }
 on('#brandName','input',showBrand)
 click('[data-colour]',b=>{press(b);showBrand()})
 on('.taskTime input','input',()=>{
-  const a=$('#volume'),b=$('#duration'),out=$('#timeTotal'),action=$('.timeFace [data-ask]')
+  const a=$('#volume'),b=$('#duration'),out=$('#timeTotal'),action=$('.timeFace [data-brief]')
   const valid=a.value&&b.value&&a.validity.valid&&b.validity.valid
   action.dataset.note=''
   if(valid){
     const minutes=a.valueAsNumber*b.valueAsNumber
     out.textContent=Math.floor(minutes/60).toLocaleString('en-IN')+' hr '+minutes%60+' min'
-    action.dataset.note='I’d like to review a task performed '+a.value+' times a week, taking about '+b.value+' minutes each time.'
+    action.dataset.note='Task frequency · '+a.value+' times a week, taking about '+b.value+' minutes each time.'
   }else out.textContent=!a.validity.valid?'Use 1 to 1,00,000 whole tasks':!b.validity.valid?'Use 1 to 1,440 whole minutes':'Enter both values'
 })
 click('[data-sector-index]',el=>chooseValue($('.guide select'),+el.dataset.sectorIndex))
@@ -107,13 +107,6 @@ click('#pitchNow',()=>{
   if(!valid){url.focus();return}
   prepare('careers',[$('.guide select').value,url.value,$('#contribution').value.trim()].filter(Boolean).join('\n'))
 })
-if(inline){
- const field=inline.elements.service
- const syncTopic=()=>all('[data-topic]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.topic===field.value))
- click('[data-topic]',el=>{field.value=el.dataset.topic;field.dispatchEvent(new Event('change',{bubbles:true}))})
- field.addEventListener('change',syncTopic)
- syncTopic()
-}
 click('[data-find]',el=>{
  const search=$('#search')
  $('#clear').click()

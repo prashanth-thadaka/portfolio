@@ -1,4 +1,3 @@
-import { vignette } from './components/hero-art.mjs'
 import { e, icon } from './ui.mjs'
 
 // Both amounts are full INR invoice totals. Keep sample status until the complete offer is signed off.
@@ -145,8 +144,7 @@ function tier(group, i) {
   <p class="tierTag">${group.tag[i]}</p>
   <div class="cost"><strong>${currency(total / 12)}</strong><span>/month</span><button type="button" class="tipButton rateHelp" aria-label="How billing works" data-tip="Annual plans show a monthly equivalent. The full yearly amount is due together. Monthly plans are billed one month at a time.">[i:CircleHelp]</button></div>
   <div class="invoiceRow"><p class="invoice">${currency(total)} billed annually</p><small>Save ${currency(group.monthly[i] * 12 - total)}</small></div>
-  <button class="btn ${selected ? 'primary' : 'outline'}" data-plan-enquiry>[i:MessageSquareText]<span>Enquire about ${name}</span></button>
-  <button type="button" class="link cartPlan" data-cart-plan>[i:ShoppingBag] Add to cart</button>
+  <button type="button" class="btn ${selected ? 'primary' : 'outline'} cartPlan" data-cart-plan aria-label="Add ${name} to cart">[i:ShoppingBag]<span>Add to cart</span></button>
   </div>
   <div class="tierBody"><h4 class="tierSubtitle">${group.service === 'host' ? 'Plan resources' : 'Website scope'}</h4>
   <div class="capacityPair">${group.rows
@@ -164,7 +162,7 @@ function tier(group, i) {
     .slice(8)
     .map((row) => `<div><dt>${e(row[0])}</dt><dd>${e(row[i + 1])}</dd></div>`)
     .join('')}</dl>
-  <p class="extraText"></p><button class="link tierRepeat" type="button">[i:MessageSquareText] Discuss this plan</button></div></div>
+  <p class="extraText"></p></div></div>
  </article>`
 }
 
@@ -198,9 +196,9 @@ export function pricing(context) {
   const detail = examplePricing
     ? 'Example prices and features in INR. Confirm the final scope, taxes and renewal price with us.'
     : 'Prices in INR. Ask about taxes and renewal terms before ordering.'
-  return `<section class="pricing block" id="${context === 'web' ? 'packages' : 'hosting'}" aria-labelledby="pricingTitle">
+  return `<section class="pricing block"${context === 'pricing' ? ' data-scene="pricing"' : ''} id="${context === 'web' ? 'packages' : 'hosting'}" aria-labelledby="pricingTitle">
   <div class="wrap">
-    <div class="pricingHeading">${context === 'pricing' ? vignette('pricing') : ''}<p class="eyebrow">${examplePricing ? 'Example pricing · INR' : 'Plans &amp; pricing'}</p><${context === 'pricing' ? 'h1' : 'h2'} id="pricingTitle">${heading}</${context === 'pricing' ? 'h1' : 'h2'}>${context === 'pricing' ? '<button class="link guideEntry" data-advisor>[i:Compass] Help me choose a service</button>' : ''}</div>
+    <div class="pricingHeading"><p class="eyebrow">${examplePricing ? 'Example pricing · INR' : 'Plans &amp; pricing'}</p><${context === 'pricing' ? 'h1' : 'h2'} id="pricingTitle">${heading}</${context === 'pricing' ? 'h1' : 'h2'}>${context === 'pricing' ? '<button class="link guideEntry" data-advisor>[i:Compass] Help me choose a service</button>' : ''}</div>
     <div class="rateControls">${filters}
       <div class="cycle" role="group" aria-label="Billing cycle"><button data-period="0" aria-pressed="false">Monthly</button><button data-period="1" aria-pressed="true">Annual <span class="yearBadge">Save 16.7%</span></button></div>
     </div>

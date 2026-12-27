@@ -1,29 +1,36 @@
 import { industryDirectory } from './industry-sites.mjs'
 import {serviceCatalogue} from '../components/catalogue.mjs'
-import {launchPath,launchFAQ,renewal,migration,disk,inboxRoles} from '../components/tools.mjs'
+import {launchFAQ,renewal,migration,disk,inboxRoles} from '../components/tools.mjs'
 import {domainSearch as domain} from '../components/search.mjs'
 import {nameGuide,presets,mailPreview} from '../components/experiences.mjs'
 import {pricing} from '../pricing.mjs'
-import {heroArt} from '../components/hero-art.mjs'
+import {hostingScene} from '../components/hosting-scene.mjs'
 import {guides} from '../components/cpanel-tools.mjs'
 import {cpanelScene} from '../components/referral-scenes.mjs'
-import {promotions} from '../config.mjs'
-import {intro,btn,href,ask,section,split,head,featuresGrid,checks,steps,guide,builder,common,portfolio,brands} from '../ui.mjs'
+import {intro,btn,href,summaryButton,section,split,head,featuresGrid,checks,steps,guide,builder,common} from '../ui.mjs'
 
-export const offer=()=>`<section id="offer"><div class="wrap offerBox"><div class="offerDrawing">[i:PanelsTopLeft]</div><div>${head('Website development','Start with a focused business website.',promotions.starter.active?promotions.starter.message:'Plan a mobile-friendly starter site alongside your domain and hosting. Ask for the design scope and recurring costs together.')}</div>${ask('web','Discuss a starter site','primary','Please confirm starter website eligibility, design scope and total cost, including renewals.')}</div></section>`
 export function home(){
- return `<section class="hero"><div class="wrap grid heroGrid"><div class="intro"><p class="chapter">Web design · Hosting · Domains</p>
- <h1>Your website.<br><span>Built to grow.</span></h1><p class="lead">Get your domain, website and hosting from one team. Answer three questions to find a starting point, or compare plans directly.</p>
- <div class="actions"><button class="btn primary" data-advisor>[i:Compass] Plan my project</button>${href('pricing','[i:Tags] View pricing','btn outline')}</div></div><div class="showcase">${heroArt('home')}</div></div></section>
- <nav class="paths wrap" aria-label="Start with your goal">${[['websiteplanner','PanelsTopLeft','Website Planner','Build a personalised package'],['host#hosting','Server','Find your hosting','Compare plans and resources'],['migrate','ArrowRightLeft','Move your website','Plan your transfer in six steps']].map(([key,i,title,detail])=>href(key,`[i:${i}]<span><strong>${title}</strong><small>${detail}</small></span>[i:ArrowUpRight]`)).join('')}</nav>
- <div class="wrap hubInvite">Already have a website? ${href('hub','[i:ScanLine] Run a free website audit','link')}</div>
+ return `<section class="frontHero" data-scene="home"><div class="wrap heroLayout">
+   <div class="frontCopy">
+    <p class="heroLabel">Web design <span>·</span> Hosting <span>·</span> Domains</p>
+    <h1>Your website.<br><span>Built and hosted.</span></h1>
+    <p class="lead">From your first domain to a custom website, get design, hosting and 24-hour support from one team.</p>
+    <div class="actions">${href('host#hosting','Explore hosting [i:ArrowRight]','btn primary','data-goal="host"')}${href('websiteplanner','Plan a website [i:PanelsTopLeft]','btn outline','data-goal="websiteplanner"')}</div>
+    <p class="moveSite">Already online? ${href('migrate','Move your website [i:ArrowUpRight]','link','data-goal="migrate"')}</p>
+   </div>
+   ${hostingScene()}
+ </div></section>
  ${domain()}
  ${serviceCatalogue()}
+ ${pricing('home')}
+ <section class="studioFeature wrap" id="portfolio">
+  <img src="assets/studio-2.webp" width="900" height="600" alt="A design team reviewing a website together" loading="lazy">
+  <div>${head('Website design','Designed around your customers.','Make it easy for parents to book a school visit, diners to reserve a table or shoppers to complete an order. Start with a plan tailored to your industry.')}
+   <div class="actions">${href('industries','Explore industries','btn primary')}${href('portfolio','See our work','link')}</div>
+  </div>
+ </section>
  ${industryDirectory(true)}
- ${pricing('home')}${launchPath()}${offer()}${brands()}
- <section class="portfolio" id="portfolio"><div class="wrap grid"><div>${head('Selected work','See a project up close','Pick a project to see how the pages, forms and mobile layout work together. Ask us for a walkthrough.') }${href('portfolio','View our portfolio [i:GalleryHorizontalEnd]','link')}</div>${portfolio()}</div></section>
- <!--REFERRAL-->
- ${split(head('Why Veehoster','Keep one point of contact.','The team that builds your site can also manage its hosting, troubleshoot email and help customers find you in search.')+href('about','Get to know us','link'),checks(['Plan design and infrastructure together.','Separate setup costs from recurring fees.','Choose where you need ongoing support.']),'why') }${launchFAQ()}`
+ ${launchFAQ()}`
 }
 export function domains(){
  return intro('domains','Your name. |Your place online.','Compare domain names, connect an address you already own or add a renewal reminder to your calendar.',true,btn('#domains','Search domains')+btn('transfer','Transfer a domain','outline'),'dark depth overlap')+domain()+`<div class="wrap hubInvite">Need a name? ${href('hub#names','Explore domain ideas','link')}</div>`+nameGuide()+
@@ -79,7 +86,7 @@ export function vps(){
  ['Resource-intensive databases','Dedicated server','Discuss sustained CPU load, storage performance and physical isolation.']
  ],'Discuss workload','plain')+
  presets()+disk()+
- builder('vps','What will your server need?','These are preferences for a quote. We’ll confirm the available combinations, locations and licence fees.',[
+ builder('vps','What will your server need?','Save your preferred configuration. We’ll confirm the available combinations, locations and licence fees.',[
  ['CPU','Recommend for me|2 vCPU|4 vCPU|8+ vCPU'],['RAM','Recommend for me|4 GB|8 GB|16+ GB'],['Storage','Recommend for me|80 GB|160 GB|320+ GB'],['Location preference','India|Asia Pacific|Europe|United States|Flexible'],['Operating system','Linux|Windows|Advise me'],['Management','Managed|Self-managed|Compare both'],['Control panel','No preference|cPanel|Plesk|None']
  ],'Review server request',['Off-server backups','Monitoring','Migration'])+
  common('Before provisioning',[['Managed or self-managed?','On a self-managed server your team operates the system. For managed work, agree the exact service window, patching and escalation responsibilities in writing.'],['What costs are separate?','Ask about control-panel and OS licences, backup space, data transfer, monitoring and initial migration.'],['How should we plan migration?','Outline dependencies, create a recoverable copy, test application behaviour in the new environment and schedule a cutover with a rollback option.']])
@@ -88,6 +95,6 @@ export function email(){
  return intro('email','Business email. |A safer website.','Give your team a business address and plan the day-to-day care of your website.',true,btn('#planner','Plan business email')+btn('#checklist','Website checklist','outline'))+
  mailPreview()+inboxRoles()+
  builder('email','Set up your team.','Plan mailbox counts, migration and domain settings. Keep the old inboxes accessible until you’ve checked the transfer.',[['Mailboxes','1 to 5|6 to 20|21 to 50|More than 50'],['Domain','Already owned|Need a domain'],['Existing email','New setup|Move mail and contacts|Keep current mail'],['Storage per user','Advise me|Up to 10 GB|10 to 50 GB|More than 50 GB']],'Review email needs')+
- split(head('Website care','Check your maintenance routine.','Mark the steps you have completed. Save the remaining items in a maintenance request.')+ask('email','Review remaining items','primary','Maintenance review'),`<div id="care">${['Check SSL expiry and HTTPS redirects','Review administrator access','Schedule application updates','Check for malware and unusual changes','Test backup recovery'].map(t=>'<label><input type="checkbox"> '+t+'</label>').join('')}<progress max="5" value="0" aria-label="Checks complete"></progress><output>0 of 5 complete</output></div>`,'health','checklist')+
+ split(head('Website care','Check your maintenance routine.','Mark the steps you have completed. Download a list of the checks still to do.')+summaryButton('Download checklist','primary','Maintenance review'),`<div id="care">${['Check SSL expiry and HTTPS redirects','Review administrator access','Schedule application updates','Check for malware and unusual changes','Test backup recovery'].map(t=>'<label><input type="checkbox"> '+t+'</label>').join('')}<progress max="5" value="0" aria-label="Checks complete"></progress><output>0 of 5 complete</output></div>`,'health','checklist')+
  common('Mail and maintenance',[['Will a domain alone create an inbox?','No. A mail service hosts your messages. Domain records route incoming mail to that service.'],['Does SSL cover all site security?','HTTPS protects a connection in transit. You’ll still need application updates, access management and tested recovery procedures.']])
 }

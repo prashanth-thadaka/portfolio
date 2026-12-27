@@ -128,19 +128,6 @@
       count === total ? 'Ready for the next step' : count + ' of ' + total + ' ready'
     $('[role=status]', area).replaceChildren()
   })
-  // Commission scenarios illustrate the agreed 30% rate, without recording a lead.
-  const revenue = $('#refValue')
-  if (revenue) {
-    function recalc() {
-      const amount = Number(revenue.value)
-      $('#refQuote').textContent = money(amount)
-      $('#refResult').textContent = money(amount * 0.3)
-      revenue.style.setProperty('--portion', (100 * (amount - revenue.min)) / (revenue.max - revenue.min) + '%')
-      $('#openEstimate').search = '?quote=' + amount
-    }
-    revenue.oninput = recalc
-    recalc()
-  }
   const proposal = Number(new URLSearchParams(location.search).get('quote'))
   if ($('#estimate') && Number.isInteger(proposal) && proposal >= 10000 && proposal <= 200000) {
     $('#estimate').elements.fee.value = proposal

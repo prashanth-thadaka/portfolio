@@ -71,22 +71,9 @@ export function hub() {
           <label class="formLabel" id="kitAddress" hidden>Current website (optional)<input id="kitSite" type="text" inputmode="url" maxlength="100" placeholder="example.in" autocomplete="off" aria-describedby="kitSiteError"></label>
           <p role="alert" id="kitSiteError"></p>
           <div class="fields">${picker('When do you need help?','kitTime',timelines)}</div>
-          <button class="btn primary" id="kitContact">[i:MessageCircle] Review enquiry</button>
-          <button class="link" id="kitCart" type="button">[i:ShoppingBag] Add to cart</button>
-          <button class="link" id="kitSave">[i:Download] Download plan</button>
-          <div id="kitReview" hidden>
-            <h3>Details to share</h3><p id="kitBrief"></p>
-            <button id="kitDraft" class="btn outline">[i:Mail] Review enquiry</button>
-            <p id="kitMode" role="status"></p>
-            <form id="kitSend" hidden>
-              <label class="formLabel">Name<input name="name" minlength="2" maxlength="70" required></label>
-              <label class="formLabel">Email<input name="email" type="email" maxlength="140" required></label>
-              <label class="kitConsent"><input name="consent" type="checkbox" required> I agree to Veehoster storing these details and contacting me about this request.</label>
-              <button class="btn primary">[i:Send] Send request</button>
-              ${href('privacy','Privacy policy','link')}
-            </form>
-            <p role="status" id="kitReceipt"></p>
-          </div>
+          <button class="btn primary" id="kitCart" type="button">[i:ShoppingBag] Add to cart</button>
+          <button class="link" id="kitSave" type="button">[i:Download] Download plan</button>
+          <details id="kitReview"><summary>Preview plan</summary><p id="kitBrief"></p></details>
         </div>
         <small>[i:LockKeyhole] Results stay here until you choose to share them. Download before leaving.</small>
       </aside>
@@ -94,6 +81,6 @@ export function hub() {
       ['What does the audit score mean?', 'Each of seven checks is worth one point. A guided score reflects your answers. A file check looks for markup in a saved page. Neither measures speed, search rankings or full accessibility.'],
       ['Will this move my website?', 'No. The assessment creates a checklist. Agree on the scope, timing, testing and rollback plan with your provider before making changes.'],
       ['Can I reserve a suggested domain?', 'Saving a name adds it to your plan for this visit. Registration needs a live availability check and confirmation from a registrar.'],
-      ['What reaches Veehoster?', 'Review the summary first. A direct request shares your contact details and plan with the owner. You can edit the message before submitting it. Your page file is never included.'],
+      ['What reaches Veehoster?', 'Download your plan for yourself or add it to your cart for review. Only the summary goes into the cart. Your page file stays on this device.'],
     ])
 }

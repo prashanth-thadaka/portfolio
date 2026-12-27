@@ -1,7 +1,7 @@
 import {sitemap,access,campaign,colours,oversight} from '../components/tools.mjs'
 import {softwareMap,searchPreview,colourLab,taskTime} from '../components/experiences.mjs'
 import {pricing} from '../pricing.mjs'
-import {photo,intro,btn,href,ask,section,split,head,featuresGrid,checks,steps,guide,builder,common,picks,gallery} from '../ui.mjs'
+import {photo,intro,btn,href,section,split,head,featuresGrid,checks,steps,guide,builder,common,picks,gallery} from '../ui.mjs'
 import {webFormats,storeWalkthrough,designQuestions} from '../components/web-design.mjs'
 export function web(){
  return intro('web','Web design for |the way you work.','Compare static websites, editable pages, online stores and custom development. Choose how visitors get in touch, book or buy.',true,btn('#types','[i:LayoutGrid] Compare site types')+btn('websiteplanner','[i:Compass] Website Planner','outline'),'creative')+
@@ -13,13 +13,7 @@ export function web(){
  ['Launch and care','Test links, plan hosting and agree on maintenance after release.']
  ])+
  sitemap()+
- builder('web','Plan your website.','Share a first outline, even if your content or launch date is still undecided.',[
- ['Business category','Professional services|Retail|Education|Nonprofit|Technology|Hospitality|Other'],
- ['Website type','Static website|Dynamic website|Online store|Custom web development|Business|Corporate|Landing page|Redesign|Maintenance|Help me choose'],
- ['Page count','One page|2–5 pages|6–15 pages|16+ pages|Unsure'],['Content','I have content|I need writing|I need imagery|Help with both'],
- ['Main function','Enquiries|Bookings|Catalogue|Purchases|Member access|Other'],
- ['Hosting','Need hosting|Keep existing|Migrate to Veehoster'],['Target launch','Flexible|This month|1–3 months|Later']
- ],'Review website brief',['Editor access','Product catalogue','Online payments','Delivery tracking','Booking integration','Content migration','Maintenance and backups'])+
+ `<div id="planner" class="wrap planLink">${href('websiteplanner','Customise your website plan','btn primary')}</div>`+
  common('Planning a website',[...designQuestions,['Can you redesign my current site?','Yes. Start with an inventory of useful content, existing addresses and customer actions. Agree which URLs need redirects.'],['What does a starter website include?','Ask for the page allowance, revisions, content requirements, paid extras, hosting and renewal terms before choosing a package.'],['Can I use my current host?','We’ll check the technical requirements against your existing hosting before recommending a change.']])
 }
 export function software(){
@@ -43,7 +37,7 @@ export function software(){
  ],'Prepare project brief',['Approvals','Reporting','Notifications','Access controls'])
 }
 export function growth(){
- return intro('growth','Reach the people |looking for you.','Choose the customer action that matters, then connect your website, content and campaigns to it.',true,btn('#guide','Choose a marketing goal')+ask('growth','Discuss a campaign','outline'),'skyline')+
+ return intro('growth','Reach the people |looking for you.','Choose the customer action that matters, then connect your website, content and campaigns to it.',true,btn('#guide','Choose a marketing goal')+btn('contact?service=growth','Discuss a campaign','outline'),'skyline')+
  guide('growth','What should change first?','Marketing goal',[
  ['Improve visibility','Technical SEO and useful pages','Review indexing, page structure and the questions customers actually search for. Track impressions and qualified visits.'],
  ['Generate enquiries','A campaign with a focused landing page','Match a specific offer to Google Search or Meta Ads. Track qualified conversations alongside cost per enquiry.'],
@@ -73,7 +67,7 @@ export function ai(){
  ['Appointment','Receive a request','Identify the service','Check a calendar','Confirm with staff','Send the agreed time'],
  ['Internal task','Log a request','Check required fields','Assign an owner','Approve the change','Update the record']
  ]
- return intro('ai','Put routine tasks |in motion.','Let software organise routine work while your team makes the decisions that need context and care.',true,btn('#workflow','Explore a workflow')+ask('ai','Discuss automation','ghost'),'dark depth')+
+ return intro('ai','Put routine tasks |in motion.','Let software organise routine work while your team makes the decisions that need context and care.',true,btn('#workflow','Explore a workflow')+btn('contact?service=ai','Discuss automation','ghost'),'dark depth')+
  section('Workflow explorer','Follow a request from start to finish.',`<div class="workflows">${picks('Workflow example',examples.map(x=>x[0]),'workflow')}${examples.map(([n,...arr],i)=>`<ol class="pipeline" ${i?'hidden':''}>${arr.map((t,j)=>`<li style="--delay:${j*90}ms">[i:${['MessageSquare','ListFilter','BellRing','UserRoundCheck','Send'][j]}]${t}</li>`).join('')}</ol>`).join('')}<p>Choose a task to see where a person reviews the work before the final action.</p></div>`,'','workflow')+
  section('Automation services','Start with a task your team repeats.',featuresGrid([
  ['Bot','Assistants and chatbots','Draft replies from approved information and escalate uncertain questions to a person.'],
@@ -81,5 +75,5 @@ export function ai(){
  ['Waypoints','Connected applications','Move agreed fields between systems, record failures and give staff a way to retry.']
  ]),'tint')+
  taskTime()+oversight()+
- split(head('Responsible use','Keep a person in the loop.','Choose what data a tool can see, who approves the output and how the team handles exceptions.')+ask('ai','Discuss your workflow'),checks(['Minimise sensitive information and define retention.','Test with non-sensitive examples before connecting live systems.','Review accuracy and keep a manual fallback.']))
+ split(head('Responsible use','Keep a person in the loop.','Choose what data a tool can see, who approves the output and how the team handles exceptions.'),checks(['Minimise sensitive information and define retention.','Test with non-sensitive examples before connecting live systems.','Review accuracy and keep a manual fallback.']))
 }

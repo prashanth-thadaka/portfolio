@@ -81,9 +81,9 @@ function landing(key,p) {
     ${packages(p,industry,url)}
     <section class="landPrep wrap">
       <div><p class="eyebrow">Before you start</p><h2>What to bring to your first call</h2>
-      <button type="button" class="link" id="landBrief">[i:Mail] Prepare an enquiry</button></div>
+      <button type="button" class="link" id="landBrief">[i:Download] Download checklist</button></div>
       <div>${p.prepare.map(label=>`<label><input type="checkbox">${e(label)}</label>`).join('')}
-      <p class="landProgress" role="status">Tick what you have ready to include it in your enquiry.</p></div>
+      <p class="landProgress" role="status">Tick the items you already have. Save the list with your package details.</p></div>
     </section>
     ${common(p.name+' website questions',p.faq)}
     ${industryDirectory(true)}

@@ -6,20 +6,15 @@ export function cartView({field,href,solo,review}) {
   </div>`
   return `<div id="basketView" hidden>
     <p id="cartIntro"></p>
+    <ul id="basketItems"></ul>
     <div id="cartBilling" class="picks" role="group" aria-label="Billing for all packages">
       <button type="button" data-cycle="monthly" aria-pressed="false">Monthly</button>
       <button type="button" data-cycle="annual" aria-pressed="true">Annual</button>
     </div>
-    <ul id="basketItems"></ul>
     <div id="cartSetup">
-      <details id="cartAdd"><summary>[i:Plus] Add or change services</summary>
-        <div class="fields"><label class="full">Package or service<select id="cartOptions"></select></label></div>
-        <button type="button" class="link" id="cartApply">[i:ShoppingBag] Add or replace selection</button>
-        <small>One design and one hosting plan per project. A new selection replaces the previous plan of that type.</small>
-      </details>
-      <div id="basketDomain" hidden><div class="fields">${field('Domain choice','I already own a domain|I need a new domain|Help me decide')}
+      <div id="basketDomain" hidden><div class="fields">${field('Domain choice','I already own a domain|I need a new domain|Choose a domain')}
         <label><span id="domainCaption">Existing domain</span><input type="text" id="shortlistName" inputmode="url" autocapitalize="off" spellcheck="false" maxlength="253" aria-describedby="domainFeedback"><span id="domainFeedback" class="invalid" role="alert"></span></label>
-      </div><small>Hosting checkout requires an existing domain or a new registration. Choose Help me decide to send an enquiry.</small>
+      </div>
         <div id="domainLookup" hidden>
           <button type="button" class="link" id="checkCartDomain">[i:Search] Check availability</button>
           <p role="status" id="cartAvailability"></p>
@@ -46,13 +41,21 @@ export function cartView({field,href,solo,review}) {
       <button type="button" class="btn primary" id="reviewPayment">[i:LockKeyhole] Proceed to checkout</button>
       <small>One-time payment via PayU</small>
     </div>
-    <button class="link" id="requestList">Send an enquiry [i:ArrowRight]</button></div>
+    <button class="link" id="requestList">Request a review [i:ArrowRight]</button></div>
+    <details id="cartTools"><summary>[i:SlidersHorizontal] Change services and save cart</summary>
+      <details id="cartAdd"><summary>[i:Plus] Add or change services</summary>
+        <div class="fields"><label class="full">Package or service<select id="cartOptions"></select></label></div>
+        <button type="button" class="link" id="cartApply">[i:ShoppingBag] Add or replace selection</button>
+        <small>One design and one hosting plan per project. A new selection replaces the previous plan of that type.</small>
+      </details>
     <div class="actions">
     <button class="link" id="cartKeep">[i:Bookmark] Save for 7 days</button>
     <button class="link" id="cartForget" hidden>Forget saved cart</button>
     ${solo?'':'<button class="link" data-advisor>[i:Compass] Help me choose</button>'}</div>
-    <p class="note" id="basketInfo" role="status"></p>${navigation}
-    <div class="actions"><button type="button" class="link" data-track>[i:Search] Track an enquiry</button>
+    <div id="savedOptions"></div>
+    </details>
+    <p class="note" id="basketInfo" role="status"></p><div id="cartExplore">${navigation}</div>
+    <div class="actions">
     <button type="button" class="link" id="trackOrder">[i:ShoppingBag] Track an order</button></div>
   </div>`
 }

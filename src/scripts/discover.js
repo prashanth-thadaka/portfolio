@@ -18,9 +18,6 @@ if($('#domainCarry')){
  click('#dropDomain',()=>{
    carry=null
    $('#domainCarry').hidden=true
-   $('#planDomain select').selectedIndex=0
-   $('#planDomain select').dispatchEvent(new Event('change',{bubbles:true}))
-   form.elements.requestedDomain.value=''
    $('[data-period][aria-pressed=true]').focus()
  })
 }
@@ -136,10 +133,8 @@ if(domain){
      button.setAttribute('aria-pressed',chosen)
      button.disabled=!chosen&&selected.size>=5
    }
-   $('#requestNames').disabled=!own&&!selected.size
    $('#copyNames').disabled=!selected.size
    $('#nameCount').textContent=own?'':selected.size===5?'5 selected. Remove one to add another.':selected.size+' of 5 selected'
-   $('#requestNames span').textContent=own?'Discuss my domain':selected.size>1?'Check '+selected.size+' names with us':'Request a domain check'
    status.replaceChildren()
    if(focusIndex!==undefined){
      const next=list.children[focusIndex]||list.lastElementChild
@@ -204,7 +199,7 @@ if(domain){
      if(results.getBoundingClientRect().bottom>innerHeight-24)results.scrollIntoView({block:'start'})
    }
  }
- draftTools('domain',$('#domainSearch'),()=>({name:parseDomain(domain.value.trim(),own?'':choice).name}),p=>{
+ draftTools('domain',document.body.classList.contains('page-home')?null:$('#domainSearch'),()=>({name:parseDomain(domain.value.trim(),own?'':choice).name}),p=>{
    domain.value=p.name
    domain.dispatchEvent(new Event('input',{bubbles:true}))
    hint.textContent='Review the saved name and search again for availability.'
@@ -212,13 +207,6 @@ if(domain){
  $('#domainSearch').onsubmit=e=>{e.preventDefault();search(true)}
  click('#copyName',()=>copy($('#primaryName').textContent,status))
  click('#copyNames',()=>copy([...selected].join('\n'),status))
- click('#requestNames',()=>{
-   if(own)prepare('domains',task.value+' · '+match.name+'\nPlease confirm the next steps and costs.')
-   else {
-     const others=[...selected].filter(name=>name!==preferred)
-     prepare('domains','Please confirm availability, first-year and renewal prices, taxes and eligibility.\nFirst choice: '+preferred+(others.length?'\nAlternatives: '+others.join(', '):''))
-   }
- })
  click('#withHosting',()=>{
    const name=$('#primaryName').textContent
    if($('#domainCarry')){
@@ -232,7 +220,7 @@ if(domain){
      sessionStorage.setItem(carryKey,JSON.stringify({name,owned:own,time:Date.now()}))
      location.assign($('#hostingDestination').href)
    }catch{
-     prepare('host',(own?'Existing domain':'Preferred name')+' · '+name+'\nPlease help me choose hosting.')
+     location.assign($('#hostingDestination').href)
    }
  })
 }

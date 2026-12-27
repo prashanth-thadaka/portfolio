@@ -6,7 +6,7 @@
   const choices = $('#guideChoices'), result = $('#guideResult')
   const answers = []
   const back = $('#guideBack'), restart = $('#guideRestart')
-  let key, brief, request, selectedPlan
+  let key, brief, selectedPlan
   function render() {
     const [goal, need, detail] = answers
     const path = paths[goal], step = answers.length
@@ -51,8 +51,6 @@
       $('#guideAnswers').textContent = label + ' · ' + context
       selectedPlan = plan ? {key:group,tier:level} : {key}
       $('#guideSave span').textContent = plan ? 'Add plan to cart' : 'Add to cart'
-      request = [path.title + ' · ' + label, context, name, plan?.cost,
-        'Please confirm the scope, setup costs and any recurring fees.'].filter(Boolean).join('\n')
       brief = [path.title, label, context, name, plan?.cost, plan?.scope, reason, tip].filter(Boolean).join('\n')
     } else {
       const labels = step ? (step === 1 ? path.choices : path.details).map(row => row[0]) : paths.map(p => p.title)
@@ -66,25 +64,12 @@
     }
     view(guide, heading)
   }
-  restart.onclick = () => { answers.length = 0; previous = edited = null; render() }
+  restart.onclick = () => { answers.length = 0; render() }
   back.onclick = () => { answers.pop(); render() }
   click('[data-advisor]', () => render())
   $('#guideDownload').onclick = () => downloadLocal(brief, 'Veehoster-project.txt', 'text/plain')
   $('#guideSave').onclick = () => {
     addProject([selectedPlan],selectedPlan.tier===undefined?null:'annual',{guideService:key,guide:$('#guideAnswers').textContent})
-  }
-  let edited, previous
-  $('#guideAsk').onclick = () => {
-    prepare(key, request, 'Discuss your project')
-    if (previous === brief) form.elements.details.value = edited
-    $('#returnGuide').hidden = false
-  }
-  $('#returnGuide').onclick = () => {
-    if (form.elements.service.value === key) {
-      previous = brief
-      edited = form.elements.details.value
-    }
-    render()
   }
   $('#guideLink').onclick = close
 })()

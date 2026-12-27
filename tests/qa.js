@@ -119,8 +119,7 @@ async function run() {
           if (panel.hidden || many('.formatPanel:not([hidden])').length !== 1) errors.push('format selection')
           if (panel.scrollWidth > panel.offsetWidth + 2 || button.scrollWidth > button.clientWidth + 2)
             errors.push('format width ' + button.id)
-          if (d.querySelector('[name="Website type"]').selectedIndex !== +button.dataset.format)
-            errors.push('brief type')
+          if (!d.querySelector('#planner a[href*="website-planner"]')) errors.push('missing website planner')
           const plan = panel.querySelector('[data-match]')
           if (plan) {
             plan.click()
@@ -173,7 +172,7 @@ async function run() {
         reader.click()
         if (d.getElementById(reader.getAttribute('aria-controls')).hidden) errors.push('guide selection')
       }
-      if (!many('.accordion details').length) errors.push('missing questions')
+      if (!d.querySelector('.page-managed,.page-maintenance,.page-help,.page-status,.page-assurance,.page-contact') && !many('.accordion details').length) errors.push('missing questions')
       if (d.querySelector('#jumpButton,#jumpList,.pageIndex')) errors.push('retired section menu')
       if (many('.essentials').length) {
         const row = d.querySelector('.essentials input')
@@ -202,7 +201,7 @@ async function run() {
         }
         if (area === '.fitResult') for (const button of controls.reverse()) button.click()
       }
-      const art = d.querySelector('.vx-scene')
+      const art = d.querySelector('.vx-scene,.cloudArt>svg')
       if (
         art &&
         d.defaultView.matchMedia('(prefers-reduced-motion:no-preference)').matches &&
@@ -212,7 +211,7 @@ async function run() {
       if (d.querySelector('.refHero, .accessHub') && !d.querySelector('.vx-scene.currents g path'))
         errors.push('background illustration')
       if (many('.motion').length) errors.push('animation controls')
-      if (!many('.vx-scene').length && !d.querySelector('#portalWelcome')) errors.push('art')
+      if (!many('.vx-scene').length && !d.querySelector('#clientBrand')?.content.querySelector('.vx-scene') && !d.querySelector('#portalWelcome,.cloudArt,.page-pricing,.page-contact')) errors.push('art')
       for (const el of many('.vx-scene use'))
         if (!d.getElementById(el.getAttribute('href').slice(1))) errors.push('symbol')
       for (const b of many('[data-period],[data-category]')) {
@@ -288,9 +287,8 @@ async function run() {
         const review = wp('.wpReview').innerText
         for(const token of ['Green Valley School','Admissions portal','₹32,376','Business','Shared Launch','Domain registration']) if(!review.includes(token)) errors.push('summary '+token)
         widthCheck('summary')
-        wp('#wpEnquire').click()
-        const details = wp('#compose textarea').value
-        if (!details.includes('Admissions portal') || !details.includes('₹32,376') || details.length > 1100) errors.push('planner enquiry')
+        wp('#wpCart').click()
+        if (!wp('#cartContext').textContent.includes('Admissions portal') || !wp('#cartBill').textContent.includes('2,698')) errors.push('planner cart')
         wp('#close').click()
         go(1)
         if (!wp('#wpExtra').checked || wp('#wpHost').selectedIndex!==1) errors.push('package editing')
@@ -313,14 +311,7 @@ async function run() {
         options[1].click()
         if (d.querySelector('#primaryName').textContent !== options[1].nextElementSibling.textContent)
           errors.push('preference')
-        d.querySelector('#requestNames').click()
-        if (
-          !d
-            .querySelector('dialog[open] textarea')
-            ?.value.includes(d.querySelector('#primaryName').textContent)
-        )
-          errors.push('draft')
-        d.querySelector('dialog[open]')?.close()
+        if (d.querySelector('dialog[open],#requestNames')) errors.push('unexpected domain request')
         if (d.querySelector('#domainCarry')) {
           d.querySelector('#withHosting').click()
           if (
@@ -362,7 +353,8 @@ async function run() {
         const message = contact.elements.details
         message.value = 'Keep my draft'
         for (const topic of ['support', 'host', 'partners', 'web']) {
-          d.querySelector('[data-topic="' + topic + '"]').click()
+          contact.elements.service.value=topic
+          contact.elements.service.dispatchEvent(new d.defaultView.Event('change',{bubbles:true}))
           if (contact.elements.service.value !== topic || message.value !== 'Keep my draft' || !message.placeholder)
             errors.push('enquiry topic ' + topic)
         }
@@ -378,10 +370,10 @@ async function run() {
         } else if (!group.offsetWidth || button.offsetWidth) errors.push('wide footer')
       }
       if (!d.querySelector('.footerIntro [data-advisor]')) errors.push('missing project guide')
-      if (d.querySelector('.hero [data-advisor]') && !homeOnly) {
+      if (d.querySelector('.page-home .footerIntro [data-advisor]') && !homeOnly) {
         const hit = sel => d.querySelector(sel).click()
         const choose = i => hit('#guideChoices button:nth-child(' + (i+1) + ')')
-        hit('.hero [data-advisor]')
+        hit('.page-home .footerIntro [data-advisor]')
         const goals = many('#guideChoices button').length
         if (goals !== 5) errors.push('guide goals')
         for (let g=0; g<goals; g++) {
@@ -393,25 +385,14 @@ async function run() {
               if (link.searchParams.has('package') !== plan || (plan && link.searchParams.get('level') !== String(g===0?n:a))) errors.push('guide plan')
               const panel = d.querySelector('#panel')
               if (panel.scrollWidth>panel.clientWidth+1 || !d.querySelector('#guideResult').offsetWidth || !d.querySelector('#guideName').textContent) errors.push('guide result')
-              hit('#guideAsk')
-              const form = d.querySelector('#compose form')
-              if (!form.elements.details.value.includes(d.querySelector('#guideName').textContent) || form.elements.service.value==='general') errors.push('guide handoff')
-              form.elements.details.value += ' Test edit'
-              hit('#returnGuide'); hit('#guideAsk')
-              if (!form.elements.details.value.endsWith(' Test edit')) errors.push('guide edit')
-              hit('#returnGuide'); hit('#guideBack'); hit('#guideRestart')
+              if (d.querySelector('#guideAsk') || !d.querySelector('#guideSave').offsetWidth) errors.push('unexpected guide action')
+              hit('#guideBack'); hit('#guideRestart')
             }
           }
         }
         choose(0); choose(2); choose(1)
-        hit('#guideAsk')
-        const enquiry = d.querySelector('#compose form')
-        enquiry.elements.person.value = 'Example visitor'
-        enquiry.elements.reply.value = 'test@example.com'
-        hit('#compose [type=submit]')
-        if (!enquiry.elements.details.value.includes('Commerce') || !enquiry.elements.details.value.includes('41,988')) errors.push('enquiry details')
-        if (d.querySelector('#summary,#chat,#mail')||enquiry.elements.consent.checked) errors.push('unexpected sharing or consent')
-        hit('#returnGuide'); hit('#guideRestart')
+        hit('#guideSave')
+        if (!d.querySelector('#basketItems').textContent.includes('Commerce') || !d.querySelector('#requestList').hidden) errors.push('guide checkout')
         hit('#close')
       }
       const toggle = d.querySelector('.burger')
@@ -485,8 +466,7 @@ async function industryJourneys() {
       }
     }
     hit('.landPrep input')
-    hit('#landBrief')
-    if (!source.querySelector('#compose textarea').value.includes(source.querySelector('.landPrep label').textContent.trim())) throw Error('Checklist '+path)
+    if (!source.querySelector('.landProgress').textContent.includes('1 of 3') || !source.querySelector('#landBrief').textContent.includes('Download')) throw Error('Checklist '+path)
     for (const {url,option,total,hosted,term} of checks) {
       frame.width = term==='annual' ? 1280 : 375
       const d = await load(url)
@@ -500,11 +480,12 @@ async function industryJourneys() {
           d.querySelectorAll('#wpPages input:checked').length!==(option.single?1:6)) throw Error('Planner preset '+url)
       get('.wpFoot [data-wp-step="1"]').click()
       get('.wpBill [data-wp-step="2"]').click()
-      get('#wpEnquire').click()
-      const message=get('#compose textarea').value
+      const message=get('.wpReview').innerText
       if (![option.title,option.action,total].every(t=>message.includes(t)) ||
           message.includes(data.extra)!==option.extra ||
-          message.includes('Live checkout')!==(option.goal===3)) throw Error('Enquiry '+url)
+          message.includes('Live checkout')!==(option.goal===3)) throw Error('Summary '+url)
+      get('#wpCart').click()
+      if(!get('#cartContext').textContent.includes(option.title))throw Error('Cart '+url)
       get('#close').click()
     }
     log.innerText += path+' · '+checks.length+' passed\n'
@@ -564,16 +545,16 @@ async function kitJourneys() {
     hit('#status-names button:last-child')
     get('#kitSite').value='https://example.test/private'
     change('#kitTime',1)
-    assert(get('#kitContact').disabled,'path rejected')
+    assert(get('#kitCart').disabled && get('#kitSave').disabled,'path rejected')
     get('#kitSite').value='https://example.test'
     change('#kitTime',2)
-    hit('#kitContact')
-    assert(!get('#kitSend input[type=checkbox]').checked,'automatic consent')
+    hit('#kitReview summary')
+    assert(!get('#kitSend,#kitContact'),'duplicate contact form')
     fits()
-    hit('#kitDraft')
-    const brief=get('#compose textarea').value
+    hit('#kitCart')
+    const brief=get('#cartContext p').textContent
     assert(['example.test','lotusstudio.store','4/7','Within a week','Online store'].every(t=>brief.includes(t)) &&
-      !brief.includes('Private title') && get('#compose select[name=service]').value==='host','draft '+brief)
+      !brief.includes('Private title'),'draft '+brief)
     log.innerText += w+' hub journey passed\n'
   }
 }
@@ -615,23 +596,24 @@ async function cartJourneys(){
           assert(get('#cartBill').textContent.includes('2 years hosting'),'hosting term')
           hit('[data-prepaid="1"]')
         }
+        hit('#cartTools summary')
         hit('#bundleGuide summary')
         change('#bundleType','education')
         change('#bundleBudget','500','input')
         assert(get('#bundleAdvice').textContent.includes('School Digital')&&get('#bundleAdvice').textContent.includes('Above budget'),'recommendation')
         fits()
         hit('#bundleGuide summary')
-        hit('.vhCompare summary')
+        hit('#hostingComparison summary')
         hit('[data-fit=wordpress]')
-        change('.vhCompare input','3','input')
-        assert(get('.vhCompare').textContent.includes('Recommended for this capacity · Grow'),'capacity recommendation')
+        change('#hostingComparison input[type=number]','3','input')
+        assert(get('#hostingComparison').textContent.includes('Recommended for this capacity · Grow'),'capacity recommendation')
         change('#fitBudget','2000','input')
-        assert(get('.vhCompare').textContent.includes('No matching package'),'budget mismatch')
+        assert(get('#hostingComparison').textContent.includes('No matching package'),'budget mismatch')
         change('#fitBudget','10000','input')
         change('#fitSpace','60','input')
-        assert(get('.vhCompare').textContent.includes('Recommended for this capacity · Scale'),'storage fit')
+        assert(get('#hostingComparison').textContent.includes('Recommended for this capacity · Scale'),'storage fit')
         fits()
-        hit('.vhCompare summary')
+        hit('#hostingComparison summary')
         const choice=get('#basketDomain select')
         choice.selectedIndex=4
         choice.dispatchEvent(new frame.contentWindow.Event('change'))
@@ -644,6 +626,11 @@ async function cartJourneys(){
         assert(get('#payCart').hidden&&get('#cartTerms').textContent.includes('Transfer'),'transfer must be reviewed')
         choice.selectedIndex=2
         choice.dispatchEvent(new frame.contentWindow.Event('change'))
+        hit('#reviewPayment')
+        assert(get('#siteOptions [role=alert]').textContent&&!get('#basketView').hidden,'domain required')
+        choice.selectedIndex=0
+        choice.dispatchEvent(new frame.contentWindow.Event('change'))
+        change('#shortlistName','sample-school.in','input')
         hit('#reviewPayment')
         await until(()=>!get('#checkoutForm').hidden)
         fits()
@@ -720,8 +707,7 @@ async function cartJourneys(){
         hit('[data-years="2"]')
         fits()
         assert(get('#cartBill').textContent.includes('1,398'),'new name rechecked')
-        hit('#requestList')
-        assert(get('#orderReview').textContent.includes('second.in'),'guest review')
+        assert(get('#requestList').hidden&&!get('#payCart').hidden,'registration goes to checkout')
         hit('#close')
         sessionStorage.removeItem(key)
         log.innerText+=width+' registration journey passed\n'
@@ -752,6 +738,11 @@ async function cartJourneys(){
       await open('pricing/')
       hit('[data-cart]')
       assert(get('#shortlistName').value==='sample-school.in','domain handoff')
+      assert(get('#requestList').hidden,'priced cart uses checkout')
+      const route=get('#basketDomain select')
+      route.selectedIndex=3
+      route.dispatchEvent(new frame.contentWindow.Event('change'))
+      assert(!get('#requestList').hidden,'review a domain transfer')
       hit('#requestList')
       assert(get('#compose textarea').value.includes('Admissions portal'),'requirements lost')
       change('#compose [name=person]','Sample contact','input')

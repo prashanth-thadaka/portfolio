@@ -41,8 +41,7 @@ export function domainSearch(){
   </div>
   <div id="ownedName" hidden><div class="fields">${field('What would you like to do?','Connect a website|Transfer registration|Set up business email|Review a renewal')}</div><p id="ownerHelp"></p></div>
   <div class="nameFooter"><div class="actions">
-   <button class="btn primary" id="requestNames">[i:SearchCheck]<span>Request a check</span></button>
-   <button class="btn outline" id="withHosting" aria-describedby="primaryName">[i:Server] Choose hosting</button>
+   <button class="btn primary" id="withHosting" aria-describedby="primaryName">[i:Server] Choose hosting</button>
    <button class="link" id="copyNames">[i:Clipboard] Copy list</button>
   </div><small id="nameCount" role="status"></small></div>
   <div role="status" id="nameStatus"></div>

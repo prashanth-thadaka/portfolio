@@ -1,5 +1,15 @@
 # 07 • Resume record
 
+## 27 December 2026 • Storefront and checkout revision
+
+Start from the latest veehoster-development HEAD. The [previous baseline](https://github.com/prashanth-thadaka/portfolio/commit/47ee634fd44c199f4863fa9591de8dde01f1151c) includes the sandbox groundwork. Cloudflare setup is deferred by the owner.
+
+The revised homepage prioritises hosting, website planning and domain search. Priced packages go to the cart. Transfers and unpriced work retain an explicit review step. Tools support local downloads or cart handoff. Contact requires a message and consent. Preserve the existing fonts, dashboards and launch controls. Edit source under src and run `npm run refresh:static` to update the tracked preview.
+
+Local Chromium checks covered 60 routes at nine widths, 28 navigation widths, 132 industry journeys and simulated cart, registration and checkout. A fictional contact request was tested against an isolated local database. No real customer data or provider credentials were used.
+
+Next, keep checkout gated until business, tax, policy, provider and hosting approvals are complete. Resume the [sandbox walkthrough](../docs/Sandbox-Hostname.md) when the owner is ready. No public deployment, DNS changes, customer messages or live transactions were made.
+
 ## 26 December 2026 • Sandbox hostname preparation
 
 Start from the latest branch HEAD. Previous baseline [7f3fb8f](https://github.com/prashanth-thadaka/portfolio/commit/7f3fb8f0f60c845d7e0cc40caabf2b34aa6982ad). See the [setup walkthrough](../docs/Sandbox-Hostname.md). The owner has hosting DNS access. The hostname initially had no A, AAAA or CNAME record. Verify current state before any changes.

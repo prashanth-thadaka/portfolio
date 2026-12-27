@@ -47,7 +47,7 @@ for(const k of keys){
  }).replace(/\[i:(\w+)\]/g,(_,name)=>{symbols.add(name);return `<svg aria-hidden="true" class="ico"><use href="#i-${name}"/></svg>`})
  const lead=body.match(/<p class="lead">([^<]+)<\/p>/)?.[1].replaceAll('&amp;','&')
  const supporting={
-   pricing:'See full bills and savings, or answer three questions to narrow down the options.',
+   pricing:'Compare monthly and annual hosting prices, check what each plan includes and add your choice to the cart.',
    dashboard:'Sign in with a partner ID to check quotations and review your referral history.',
    privacy:'Read how Veehoster handles enquiry drafts and partner records and how to ask about your data.',
    cookies:'Check which sign-in cookies and browser preferences support the tools you use.',
@@ -91,7 +91,7 @@ write('assets/site.css',publicCSS)
 if(split)write('assets/dashboard.css',css)
 const planning=read('src/scripts/planner-model.mjs').replace('export function','function')+'\n'+read('src/scripts/website-planner.js')+'\n'+
  read('src/scripts/industry-sites.js')+'\n'+read('src/scripts/hub-model.mjs').replace(/^export /gm,'')+'\n'+read('src/scripts/hub.js')
-const dependencies='draftTools,$,all,on,click,press,circle,data,form,selects,chooseValue,parseDomain,prepare,downloadLocal,addProject,itemService'
+const dependencies='draftTools,$,all,on,click,press,circle,data,selects,chooseValue,parseDomain,downloadLocal,addProject,itemService'
 if(split)write('assets/planning.js',`'use strict'\nwindow.vhPlanning=({${dependencies},getCart})=>{\n${planning}\n}`)
 const servicesMap=Object.fromEntries([...groups.Hosting,...groups.Services,'domains'].map(k=>[k,routes[k][1]]))
 const config={cart:mode==='production'?{...cartCatalog,mode:'Staging'}:cartCatalog,preview:review,mail:brand.mail,wa:brand.whatsapp,services:servicesMap,advisor:solo?undefined:advisor}

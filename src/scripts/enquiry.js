@@ -16,7 +16,7 @@ async function submitEnquiry(f,message){
   const revision=formRevision
   const {person,reply,service,consent}=f.elements
   const order=f===form?activeCart:null
-  const payload={source:order?'Cart':f===form?requestSource:'Contact',topic:service.value,
+  const payload={source:order?'Cart':f===form?'Website':'Contact',topic:service.value,
     name:person.value.trim(),email:reply.value.trim(),message,consent:consent.checked,...order}
   const snapshot=[order?.summary,message].filter(Boolean).join('\n\n')
   submit.disabled=true

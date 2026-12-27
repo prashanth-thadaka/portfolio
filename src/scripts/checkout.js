@@ -58,6 +58,14 @@ editContact.onclick=()=>{billingStage(false);checkoutForm.elements.buyer.focus()
 click('#reviewPayment',async()=>{
   const result=costOf(cart)
   if(cart.choice===3||!result || result.lines.some(line=>line.price===null))return
+  if(hasHosting()&&!cart.registration&&(![0,4].includes(cart.choice)||!cart.domain)){
+    $('#domainFeedback').textContent=cart.choice===1?'Check the name and add it to your cart first.':'Choose an existing domain or register a new one first.'
+    if(cart.choice===2)$('#siteOptions [role=alert]').textContent=$('#domainFeedback').textContent
+    const field=cart.choice===2?$('.picker [role=combobox]',$('#basketDomain'))||domainChoice:domainField
+    field.focus()
+    field.scrollIntoView({block:'center'})
+    return
+  }
   if(!validateSites())return
   keepBilling()
   journey('Cart')
@@ -207,7 +215,7 @@ click('#reviewPayment',async()=>{
     }
     checkoutForm.hidden=false
     billingStage(false)
-  }catch{mode.textContent='Checkout could not be confirmed. Check your orders or return to the cart to send an enquiry.'}
+  }catch{mode.textContent='Checkout could not be confirmed. Check your orders before trying again.'}
 })
 checkoutForm.onsubmit=async event=>{
   event.preventDefault()

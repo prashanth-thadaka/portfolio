@@ -76,32 +76,6 @@ export const groups={'Hosting':['host','vps','email'],'Services':['web','softwar
 export const enquiries={general:'General enquiry',domains:'Domain registration or transfer',host:'Web hosting',vps:'VPS & cloud',email:'Email & security',web:'Website development',software:'Software development',growth:'Digital marketing',branding:'Branding & creative',ai:'AI & automation',edu:'EduWebs · Education',impact:'ImpactWebs · Nonprofits',partners:'Partnership',portfolio:'Project walkthrough',careers:'Career interest',registration:'New hosting account',access:'Account access help',support:'Existing customer support'}
 
 
-// Each journey ends with the next question a visitor is likely to have.
-export const journeys={
- cpanel:['Need help with cPanel?','Contact hosting support'],
- migrate:['Ready to plan your migration?','Discuss my transfer'],
- home:['Have a project in mind?','Discuss your project'],
- domains:['Already own a domain?','Plan a transfer'],
- host:['Need help choosing a plan?','Ask about hosting'],
- vps:['Planning a server move?','Discuss your workload'],
- email:['Ready to set up business email?','Plan your mailboxes'],
- web:['What should your visitors do first?','Discuss a website'],
- software:['Where is your team losing time?','Describe your workflow'],
- growth:['Which customers do you want to reach?','Talk about marketing'],
- branding:['What should people remember?','Share a creative brief'],
- ai:['Which task would you automate first?','Discuss a workflow'],
- industries:['Tell us about your industry.','Plan a project'],
- about:['Let’s talk about your goals.','Introduce your business'],
- brands:['Looking for specialist support?','Discuss your organisation'],
- portfolio:['What would you like us to design?','Start a project'],
- cases:['What challenge are you working on?','Share your brief'],
- careers:['Show us how you work.','Introduce yourself'],
- blog:['Have a question about your next step?','Ask our team'],
- faq:['Still looking for an answer?','Ask a question'],
- edu:['Ready to plan for admissions?','Discuss your institution'],
- impact:['How can people support your cause?','Discuss your mission']
-}
-
 // Original HTML bookmarks resolve to their corresponding Studio routes.
 export const webRedirects={
  'websites/static':'static',

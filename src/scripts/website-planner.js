@@ -36,7 +36,7 @@
   }
   const inr = n => '₹' + n.toLocaleString('en-IN')
   const profile = () => model.industries[sector.selectedIndex]
-  let cartProject, startingPackage, manualTier, message, download, step = 0, reached = 0
+  let cartProject, startingPackage, manualTier, download, step = 0, reached = 0
   function selectIndustry() {
     startingPackage = null
     const p = profile()
@@ -141,7 +141,6 @@
     text('Next',tip)
     text('Disclaimer',note)
     const lines = [...brief,...costs].map(([key,value])=>key+' · '+value)
-    message = [...lines,note,'Please confirm the scope and costs.'].join('\n')
     download = ['Veehoster · Website Planner',name,...lines,note,'','Launch notes',tip,data.mail].join('\n')
   }
   function show(index, moveFocus = true) {
@@ -188,14 +187,9 @@
   $('#wpCart').onclick=()=>{
     refresh()
     const {items,term,planner,choice}=cartProject
-    form.elements.organisation.value=org.value.trim()
     // Respect “Arrange my own” even after a previous planner configuration.
     if(items.length===1 && getCart().plannerHost)getCart().items=getCart().items.filter(item=>itemService(item)!=='host')
     addProject(items,term,{industry:profile().id,planner,plannerHost:items.length>1,choice,domain:choice===2?'':getCart().domain})
-  }
-  $('#wpEnquire').onclick = () => {
-    prepare('web',message,'Discuss your website','Planner')
-    form.elements.organisation.value = org.value.trim()
   }
   // Only public catalogue choices may be passed from an industry or guide link.
   const params = new URLSearchParams(location.search)

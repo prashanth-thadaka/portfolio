@@ -1,4 +1,4 @@
-import {head,field,icon,e,ask,href,split,checks,featuresGrid,section,common} from '../ui.mjs'
+import {head,field,icon,e,summaryButton,href,split,checks,featuresGrid,section,common} from '../ui.mjs'
 
 // Visitors can use a tool without opening the enquiry dialog.
 const entry=(label,id,attrs='')=>`<label>${label}<input id="${id}" ${attrs}></label>`
@@ -8,20 +8,6 @@ const choices=(label,values)=>`<div class="switchSet" role="group" aria-label="$
 const output=(id,label='')=>`<output id="${id}" class="toolValue">${label}</output>`
 const next=(where,label)=>`<a class="btn primary" href="#${where}">[i:ClipboardList] ${label}</a>`
 
-export function launchPath(){
- const paths=[
-   ['Build a website','Choose a name people can remember.','Pick a domain, outline the pages you need and compare the cost of keeping your site online.',
-     [['#domains','Find a name','Globe'],['~web#siteMap','Map your pages','Network'],['#hosting','Review plans','Tags']]],
-   ['Move a site','Keep email and your site connected.','List the accounts that need to move. Then check storage and plan when to switch your domain.',
-     [['~host#moveList','Plan the move','ListChecks'],['~email','Review email','Mail'],['~host#guide','Choose hosting','Server']]],
-   ['Get more enquiries','Make each enquiry easier to trace.','Review how your business appears in search, tag campaign links and decide who follows up.',
-     [['~growth#listing','Try a search listing','Search'],['~growth#campaign','Build a link','Link'],['~software','Track requests','Workflow']]]
- ]
- return `<section class="block launch wrap" id="launch"><div class="launchBox">
-  <div>${head('Your next step','Where are you starting?')}${choices('Choose a starting point',paths.map(p=>p[0]))}</div>
-  <div class="journeyMap" aria-live="polite">${paths.map(([,title,intro,links],i)=>`<article ${i?'hidden':''}><h3>${title}</h3><p>${intro}</p><div>${links.map(([link,name,art])=>`<a href="${link}"><span>${icon(art)}</span>${name}</a>`).join('')}</div></article>`).join('')}</div>
- </div></section>`
-}
 export const launchFAQ=()=>common('Before you start',[
  ['Can I bring my own domain?','Yes. Choose “I already own a domain” in the search box to plan a connection, transfer or email setup. You can keep registration with your current provider.'],
  ['Which costs repeat?','Separate design work, hosting, domain renewal, mailboxes and maintenance. Check the full billing period and ask what the renewal covers.'],
@@ -35,7 +21,7 @@ export const renewal=()=>split(
  <p class="fine">Open the calendar file to add the date. Renewals still go through your registrar.</p></div>`,'mist','renewal')
 
 export const migration=()=>split(head('Migration checklist','What needs to move?','Mark each item you want us to review. Your selections become a transfer checklist you can share with us.')+
- `<div class="toolCount" role="status"></div>${ask('host','Plan my move','primary margin')}`,
+ `<div class="toolCount" role="status"></div>${summaryButton('Download moving list','primary margin')}`,
  toggleSet('Migration requirements',[['Files','Site files'],['Database','Databases'],['Mail','Mail history'],['LockKeyhole','SSL and redirects'],['Globe','DNS records'],['Archive','Backup copies']],1),'mist capture','moveList')
 export const disk=()=>split(head('Storage estimate','Leave room to grow.','Enter the space your site uses today and the growth you expect. This estimate covers your files and databases. Allow separately for backups and system space.')+
  `<div class="fields margin">${amount('Current storage (GB)','diskNow')}${amount('Expected growth (%)','growthRate')}</div>`,
@@ -46,7 +32,7 @@ export const inboxRoles=()=>split(head('Team inboxes','Give every email a destin
 export const sitemap=()=>split(head('Sitemap builder','What belongs on your website?','Start with the homepage. Choose the other pages you need, then include this outline in your website brief.')+
  toggleSet('Pages to include',[['Building','About'],['Layers','Services'],['Mail','Contact'],['Images','Gallery'],['Store','Shop'],['CalendarDays','Bookings'],['BookOpen','Blog'],['CircleHelp','FAQs']],3),
  `<div class="treeCard"><div class="treeRoot">[i:House] Home</div><ul aria-live="polite"></ul>
- <div class="treeFooter"><output></output>${next('planner','Use this outline')}</div></div>`,'mist','siteMap')
+ <div class="treeFooter"><output></output>${summaryButton('Save outline','primary')}</div></div>`,'mist','siteMap')
 export function access(){
  const tasks=['View requests','Assign work','Approve changes','Export reports']
  return split(head('Permissions planner','Who should have access?','Sketch the permissions for a new application. Choose who needs each action and bring the outline into your project brief.')+next('planner','Use these roles'),
@@ -61,14 +47,14 @@ export function campaign(){
 export function colours(){
  return split(head('Colour pairing','Can people read your brand colours?','Try a foreground and background together. Compare the contrast ratio, reverse the colours or try a stronger text shade.')+
  `<div class="inkWells">${entry('Text','inkColour','type="color" value="#102553"')}${entry('Background','paperColour','type="color" value="#d8edff"')}<button class="btn outline" id="reverseInk">[i:Repeat2] Swap</button></div>`,
- `<div class="contrastPanel"><div><b>${icon('Type')} Your headline</b><p>Can you read this line easily?</p></div>${output('contrast')}${ask('branding','Discuss this pairing','link')}</div>`,'','contrastTest')
+ `<div class="contrastPanel"><div><b>${icon('Type')} Your headline</b><p>Can you read this line easily?</p></div>${output('contrast')}${summaryButton('Save colour pair','link')}</div>`,'','contrastTest')
 }
 export const oversight=()=>split(head('Review rules','Where should a person step in?','Select the situations your team wants to review before a workflow takes its next step.')+
  toggleSet('Approval points',[['Send','Sending replies'],['BadgeIndianRupee','Changing prices'],['UserRound','Updating records'],['Flag','Unclear requests']],1),
- `<div class="reviewLane"><span>[i:Inbox] Incoming task</span><span>[i:Fingerprint] Human review</span><p role="status"></p>${ask('ai','Share these rules','white')}</div>`,'','humanCheck')
+ `<div class="reviewLane"><span>[i:Inbox] Incoming task</span><span>[i:Fingerprint] Human review</span><p role="status"></p>${summaryButton('Save review rules','white')}</div>`,'','humanCheck')
 export const sectorFocus=()=>split(head('Project priorities','Build around a single customer goal.','Choose a sector above. Select what you want to plan first and send us the relevant part of the brief.')+
  `<div class="prioritySector"></div>${href('websiteplanner','Open Website Planner','link','id="sectorPlanner"')}${choices('Priority',['Website','Workflow','Marketing'])}`,
- `<article class="toolPanel"><p class="eyebrow"></p><h3></h3><p></p>${ask('general','Discuss this priority')}</article>`,'mist','priority')
+ `<article class="toolPanel"><p class="eyebrow"></p><h3></h3><p></p>${summaryButton('Save priority')}</article>`,'mist','priority')
 export function partnerChoice(){
  return `<section class="block partnerFit" id="roleMatch"><div class="wrap split"><div>
  ${head('Partner guide','Who will work with the client?','Choose the arrangement closest to how you work today. You can change your choice when you introduce yourself.')}
@@ -96,12 +82,12 @@ export const brandsGuide=()=>section('Choose a starting point','What will visito
  ['PanelsTopLeft','Book a service','Explore a business site for enquiries, bookings or a service catalogue.','web#siteMap','Plan a business site']
 ]),'mist','audiences')
 export const inspiration=()=>split(head('Design brief','What caught your eye?','Pick the details you want to discuss for your own website. Add your brand or references when you review the message.')+
- `<div class="toolCount" role="status"></div>${ask('web','Start a design brief','primary margin')}`,
+ `<div class="toolCount" role="status"></div>${summaryButton('Download brief','primary margin')}`,
  toggleSet('Design preferences',[['Smartphone','Phone layouts'],['Type','Typography'],['Image','Photography'],['Palette','Brand colours'],['MousePointerClick','Click feedback'],['Menu','Navigation']]),'capture','designNotes')
 export const caseTrial=()=>section('Try the journey','Follow a decision from name to plan.',featuresGrid([
  ['Globe','Start with a name','Compare endings for the same business. Copy your favourites for later.','domains#domains','Try domain search'],
  ['Tags','Look past the monthly figure','Switch billing periods and check the total due for an annual plan.','home#hosting','Compare plans'],
- ['ClipboardList','Read the handover','Pick a hosting plan and open its enquiry to see which details carry over.','host#guide','Find a plan']
+ ['ClipboardList','Read the handover','Add a hosting plan to your cart to review the billing period and domain options.','host#guide','Find a plan']
 ]),'','tryJourney')
 export const workStory=()=>split(head('Portfolio preparation','Tell the story of one decision.','Use a few words for each part. You can add the outline to your work introduction and edit it before sharing.')+
  `<p class="fine">Only describe work you have permission to discuss.</p>`,
@@ -111,15 +97,7 @@ export const budget=()=>split(head('Website budget','What will it cost next year
  `<div class="fields margin">${amount('One-time work','once')}${amount('First year of services','firstBill')}${amount('Annual renewals','renewBill')}${amount('Monthly care','monthlyBill')}</div>`,
  `<div class="sumBoard"><span>[i:Calculator] Your estimate</span>
  <dl><div><dt>First year</dt><dd>—</dd></div><div><dt>Following year</dt><dd>—</dd></div><div><dt>Two years</dt><dd>—</dd></div></dl>
- <p class="fine" role="status">Complete the four fields to see your totals.</p>${ask('general','Discuss my budget','white margin')}</div>`,'mist','budget')
-export const diagnostic=()=>split(head('Support request','Help us reproduce the problem.','Include the public page or domain, what you expected and what happened. Leave out passwords and customer information.')+
- choices('Affected service',['Website','Email','Domain','Account']),
- `<div class="toolPanel"><div class="fields">${entry('Public address (optional)','issuePage','maxlength="130"')}${entry('When did it start?','issueTime','maxlength="60"')}
- <label class="full">What happened?<textarea rows="3" id="issue" maxlength="450"></textarea></label></div>
- <p role="alert" class="fine"></p><button class="btn primary margin" id="reportIssue">[i:Headset] Prepare support request</button></div>`,'','diagnostic')
-export const faqQuestion=()=>split(head('Still searching?','Ask about your situation.','Start with the question you couldn’t find. Submit it directly to our team.'),
- `<div class="fields"><label class="full">Your question<textarea id="personalQuestion" rows="3" maxlength="400"></textarea></label></div>
- <button class="btn primary margin" id="sendQuestion">[i:MessageCircle] Prepare my question</button><p class="fine" role="alert"></p>`,'mist','ownQuestion')
+ <p class="fine" role="status">Complete the four fields to see your totals.</p>${summaryButton('Download budget','white margin')}</div>`,'mist','budget')
 export const communityTool=edu=>split(edu?
  head('Campus visit','What should families know before visiting?','Build a checklist for your visit page. Include it in the website plan below.'):
  head('Volunteer information','Turn interest into a first shift.','Choose the details volunteers need before they offer their time. Your website plan will include the selected items.'),
@@ -130,6 +108,6 @@ export const communityTool=edu=>split(edu?
 export const rescue=()=>section('Popular destinations','Where would you like to go?',featuresGrid([
  ['Tags','Pricing','Compare web design and hosting plans.','home#hosting','View options'],
  ['Globe','Domains','Explore names or plan a transfer.','domains#domains','Search names'],
- ['Headset','Support','Find help with an existing service.','contact#diagnostic','Get help']
+ ['Headset','Support','Find help with an existing service.','contact?service=support','Get help']
 ]),'mist','recover')
 

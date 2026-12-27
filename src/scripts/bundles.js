@@ -14,6 +14,7 @@ packageGuide.innerHTML=`<summary>Find a package for my business</summary>
   <div id="recentPackages"></div>`
 packageGuide.id='bundleGuide'
 compare.after(packageGuide)
+all('select',packageGuide).forEach(makePicker)
 const recentlyViewed='vh.recent.packages'
 function rememberPackage(key,tier){
   try{
@@ -37,9 +38,9 @@ function recommendPackage(){
   const review=estimate?.lines.some(l=>l.price===null)
   advice.textContent=!estimate?'This package is unavailable. Choose a different goal.':title+' · '+why+' '+
     (estimate.first?(data.cart.examplePricing?'Example · ':'')+formatINR(estimate.first)+' first year · '+formatINR(estimate.recurring)+' at renewal. ':'')+
-    (review?'Custom work needs an enquiry. ':'')+(over?'Above budget. Ask for a smaller scope.':'')
+    (review?'Custom work needs a review. ':'')+(over?'Above budget. Ask for a smaller scope.':'')
   choose.disabled=!estimate||budget<0
-  choose.textContent=over?'Request a smaller scope':review?'Prepare package enquiry':'Add recommended plans'
+  choose.textContent=over?'Request a smaller scope':review?'Add for review':'Add recommended plans'
   choose.onclick=()=>{
     if(over){prepare('web',title+' · Annual budget '+formatINR(budget)+' · '+why);return}
     packageGuide.open=false
@@ -71,7 +72,7 @@ recoveryTools.innerHTML=`<summary>Save to my client account</summary><p>Save pla
   <label><input type="checkbox"> Remind me once in my dashboard after 24 hours</label>
   <label><input type="checkbox" data-include-sites> Include existing site names and my migration choice</label>
   <button type="button" class="link">Save plans</button><p role="status"></p>`
-$('#basketInfo').before(recoveryTools)
+$('#savedOptions').append(recoveryTools)
 $('button',recoveryTools).onclick=async()=>{
   const out=$('[role=status]',recoveryTools)
   try{
@@ -121,7 +122,7 @@ function configureSites(){
   area.dataset.limit=limit
   $('label',area).hidden=limit<=1&&!cart.additional
   $('input',area).value=cart.additional||''
-  const guide=['Keep your registrar. Connect DNS after setup and preserve your mail records.','Check availability and add the registration to include it in payment.','Choose a domain route now or ask for help before checkout.','Transfer review is separate from hosting. Keep your transfer code private.','Keep your current hosting active. Submit the migration brief under Websites after payment. Migration scope and fees require separate approval.']
+  const guide=['Keep your registrar. Connect DNS after setup and preserve your mail records.','Check availability and add the registration to include it in payment.','Use an existing domain or search for a new one before checkout.','Transfer review is separate from hosting. Keep your transfer code private.','Keep your current hosting active. Submit the migration brief under Websites after payment. Migration scope and fees require separate approval.']
   $('[data-tip]',area).textContent=guide[cart.choice]
   $('small',area).textContent=(limit>1?'List up to '+(limit-1)+' extra sites for staff review. Registration is separate. ':'')+
     'Hosting only · '+formatINR(plan.monthly[tier]*12)+' over 12 monthly invoices or '+formatINR(plan.annual[tier])+' annually. Annual renewal '+formatINR(plan.renewal?.[tier]??plan.annual[tier])+'.'

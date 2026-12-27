@@ -112,7 +112,8 @@ function renderCart(){
   if(cart.code&&!costOf(cart)){cart.code='';saveCart()}
   const estimate=costOf(cart)
   const filled=!!estimate, priced=!!estimate?.subtotal
-  $('#cartIntro').textContent=filled?'Review your services and choose how to continue.':'Start with a plan or add a service. You can ask for advice before choosing a package.'
+  $('#cartIntro').hidden=filled
+  $('#cartIntro').textContent=filled?'':'Your cart is empty. Choose a plan to get started.'
   $('#cartBilling').hidden=!priced
   $('#termYears').hidden=cart.term!=='annual'||!cart.items.some(i=>itemService(i)==='host'&&i.tier!==undefined)
   all('[data-prepaid]').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.prepaid)===(cart.prepaid||1)))
@@ -137,7 +138,7 @@ function renderCart(){
       else saveCart()
       renderCart()
       $('#basketInfo').textContent=line.label+' removed.'
-      ;(all('button',list)[index]||$('summary',$('#cartAdd'))).focus()
+      ;(all('button',list)[index]||$('summary',$('#cartTools'))).focus()
     }
     li.append(row(line.label,line.price===null?'Confirm price':formatINR(line.price)),remove)
     const plan=data.cart.plans[cart.items[index].key], next=cart.items[index].tier+1
@@ -203,19 +204,27 @@ function renderCart(){
   const setupAllowed=setupSelectionAllowed(data.cart,cartSelection())
   const payable=setupAllowed&&!['Staging','Maintenance'].includes(data.cart.mode)&&filled && cart.choice!==3 && estimate.lines.every(line=>line.price!==null)
   $('#payCart').hidden=!payable || location.protocol==='file:'
-  $('#requestList').className=$('#payCart').hidden?'btn primary':'link'
+  const reviewRequired=cart.choice===3||estimate?.lines.some(line=>line.price===null)
+  $('#requestList').className='btn primary'
+  $('#requestList').hidden=!filled||!reviewRequired
+  $('#cartExplore').hidden=filled
+  $('#cartTools summary').lastChild.textContent=filled?' Change services and save cart':' Find or add a service'
   $('#payCart small').textContent=payable?'Due today · '+formatINR(estimate.first):''
-  $('#cartTerms').textContent=!setupAllowed?'Sandbox checkout is limited to one shared hosting plan on an approved billing term.':payable?'One-time payment. The total includes applicable taxes and the selected domain term. No automatic charges.':cart.registration?
-    'The full registration term is included up front. Taxes, setup and unpriced services are separate. No reservation, payment or automatic renewal.':filled?'Domain fees, setup, taxes and unpriced services are separate. We’ll confirm renewal rates. Request confirmation for unpriced items.':''
+  $('#cartTerms').textContent=!setupAllowed?'Sandbox checkout is limited to one shared hosting plan on an approved billing term.':payable?'Includes applicable taxes. No automatic renewal.':cart.registration?
+    'The full registration term is included up front. Taxes, setup and unpriced services are separate. No reservation, payment or automatic renewal.':filled?'Domain fees, setup, taxes and unpriced services are separate. We’ll confirm renewal rates. Request a review for custom pricing.':''
   if(payable&&data.cart.setupTerms)$('#cartTerms').textContent='Test checkout only. No hosting will be activated. '+data.cart.support
-  else if(payable)$('#cartTerms').textContent+=' '+(data.cart.activation||'Setup starts after verified payment and domain checks. Ask support for timing before ordering.')+' Request plan changes in your dashboard.'
-  if(cart.choice===3)$('#cartTerms').textContent='Transfer requests need a registrar review. Enter the domain and send an enquiry to confirm transfer eligibility, price and renewal date. Keep your authorisation code private. No transfer or payment starts here.'
-  $('#cartNext').hidden=$('#requestList').hidden=$('#cartKeep').hidden=!filled
+  else if(payable)$('#cartTerms').textContent+=' '+(data.cart.activation||'Setup starts after verified payment and domain checks. Ask support for timing before ordering.')+''
+  if(cart.choice===3)$('#cartTerms').textContent='Transfer requests need a registrar review. Enter the domain and request a review to confirm transfer eligibility, price and renewal date. Keep your authorisation code private. No transfer or payment starts here.'
+  $('#cartNext').hidden=!filled||($('#payCart').hidden&&!reviewRequired)
+  $('#cartKeep').hidden=!filled
+  $('#savedOptions').hidden=!filled
   $('#cartForget').hidden=!hasBackup
-  $('#cartAdd').open=!filled
-  $('#basketInfo').textContent=memoryOnly?'Storage unavailable. Keep this page open.':resumed?'Restored saved selections. Add your project details before requesting a review.':'This tab keeps your selections. A seven-day save keeps only services, plans and billing on this device.'
+  $('#cartAdd').open=false
+  if(filled&&setupAllowed&&$('#payCart').hidden&&!reviewRequired)$('#cartTerms').textContent=location.protocol==='file:'?'Open the hosted website for checkout.':'Checkout is unavailable for this selection. Your cart is saved in this tab.'
+  $('#basketInfo').textContent=memoryOnly?'Storage unavailable. Keep this page open.':resumed?'Restored your saved plans. Check your domain and project details.':''
 }
 function showList(){
+  $('#cartTools').open=false
   renderCart()
   view(basket,'Your cart')
 }
@@ -245,7 +254,7 @@ async function showAvailability(name,hint,button,current){
       addProject([{key:'domains'}],null,{domain:name,choice:1,registration:{domain:name,channel,price,renewal,years}})
     }
   }catch(error){
-    if(current())hint.textContent=error.message.startsWith('Search limit')?error.message:'Availability check unavailable. You can still request a manual check.'
+    if(current())hint.textContent=error.message.startsWith('Search limit')?error.message:'Availability check unavailable. Try again later or contact support.'
   }
 }
 let cartCheck=0
@@ -356,7 +365,7 @@ click('#cartForget',()=>{
 })
 click('#requestList',()=>{
   const result=costOf(cart)
-  if(!result)return
+  if(!result||$('#requestList').hidden)return
   let domain=''
   if(!$('#basketDomain').hidden){
     domain='Domain · '+domainChoice.value
@@ -382,7 +391,7 @@ click('#requestList',()=>{
   activeCart.cart.items=cart.items.map(item=>({...item}))
   $('#orderReview strong').textContent=result.lines.map(l=>l.label).join(' + ')+(result.first?' · '+formatINR(result.first)+' first invoice':' · Confirm price')
   $('#orderReview').hidden=false
-  title.textContent='Guest enquiry'
+  title.textContent='Request a review'
 })
 click('#editBasket',showList)
 readCart()
