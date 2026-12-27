@@ -130,6 +130,7 @@ if (pricingRoot) {
       const allowed=data.cart.setupTerms
       buy.disabled=!!currentPlan?.disabled?.[i]||!!allowed&&!allowed.includes(annual()?'annual':'monthly')
       buy.title=buy.disabled?'Temporarily unavailable':annual()?'Annual renewal · '+currency(currentPlan.renewal?.[i]??group.annual[i]):'Monthly renewal · '+currency(group.monthly[i])
+      if(planKey==='shared'&&!buy.disabled) $('.invoice',card).textContent+=' · '+buy.title
       $('span',buy).textContent=buy.disabled?'Unavailable':'Add to cart'
       buy.setAttribute('aria-label',buy.disabled?group.names[i]+' unavailable':'Add '+group.names[i]+' to cart')
       $('.tierSubtitle', card).textContent = design ? 'Website scope' : 'Plan resources'

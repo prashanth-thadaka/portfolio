@@ -1,3 +1,5 @@
+import {applicationDirectory} from '../components/solutions.mjs'
+import {industries} from '../components/website-planner.mjs'
 import {sitemap,access,campaign,colours,oversight} from '../components/tools.mjs'
 import {softwareMap,searchPreview,colourLab,taskTime} from '../components/experiences.mjs'
 import {pricing} from '../pricing.mjs'
@@ -17,7 +19,8 @@ export function web(){
  common('Planning a website',[...designQuestions,['Can you redesign my current site?','Yes. Start with an inventory of useful content, existing addresses and customer actions. Agree which URLs need redirects.'],['What does a starter website include?','Ask for the page allowance, revisions, content requirements, paid extras, hosting and renewal terms before choosing a package.'],['Can I use my current host?','We’ll check the technical requirements against your existing hosting before recommending a change.']])
 }
 export function software(){
- return intro('software','Software that fits |how your team works.','Connect the people, tasks and information behind your everyday operations with a purpose-built application.',true,btn('#planner','Plan an application')+btn('#guide','Explore use cases','outline'),'')+
+ return intro('software','Software that fits |how your team works.','Connect the people, tasks and information behind your everyday operations with a purpose-built application.',true,btn('#planner','Plan an application')+btn('#applications','Try a sample','outline'),'')+
+ applicationDirectory()+
  guide('software','Where does work slow down?','Business challenge',[
  ['Sales handovers','A shared CRM','Assign enquiries, log activity and show the next person what was promised.',['Lead ownership','Follow-up queue','Pipeline views']],
  ['Stock and orders','An ERP workspace','Connect purchasing, stock and fulfilment around a single order record.',['Stock movements','Approvals','Order status']],
@@ -33,7 +36,8 @@ export function software(){
  steps('From requirements to rollout',[['Map','Walk through a real task with each role.'],['Prototype','Test key decisions before development.'],['Implement','Build modules, permissions and integration tests.'],['Operate','Plan releases, hosting, backups and maintenance.']])+
  access()+
  builder('software','Sketch your application.','Describe the first useful version. Keep customer information and credentials out of your brief.',[
- ['Application','Web portal|Mobile app|ERP|CRM|SaaS|HR and recruitment|White-label|Other'],['Primary users','Staff|Customers|Partners|Multiple roles'],['Core module','Sales|Bookings|Stock|Reporting|HR|Other'],['Integration','None yet|Accounting|CRM|Existing API|Multiple systems'],['Hosting','Need advice|Existing cloud|Managed server|Self-managed'],['Current stage','New product|Improve existing|Replace a system']
+ ['Application','Web portal|Mobile app|ERP|CRM|SaaS|HR and recruitment|White-label|Other'],['Primary users','Staff|Customers|Partners|Multiple roles'],['Core module','Sales|Bookings|Stock|Reporting|HR|Admissions|Projects|Other'],['Integration','None yet|Accounting|CRM|Existing API|Multiple systems'],['Hosting','Need advice|Existing cloud|Managed server|Self-managed'],['Current stage','New product|Improve existing|Replace a system'],
+ ['Industry',industries.map(x=>x.name).join('|')],['Project','Application only|Website and application'],['Scope','One workflow|Multiple teams|Multiple locations']
  ],'Prepare project brief',['Approvals','Reporting','Notifications','Access controls'])
 }
 export function growth(){

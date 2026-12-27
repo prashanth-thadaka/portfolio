@@ -26,11 +26,10 @@ const services = [
   {
     key: 'software',
     group: 'Build',
-    price: 29999,
-    unit: 'project',
+    price: null,
     summary: 'Manage orders, client records and approvals in one custom app.',
-    action: 'View use cases',
-    section: 'guide',
+    action: 'Explore web apps',
+    section: 'applications',
   },
   {
     key: 'growth',
@@ -104,7 +103,7 @@ function serviceCard({ key, group, price, unit, summary, action, section }, inde
     <div class="serviceArt" aria-hidden="true">${art}</div>
     <h3>${title}</h3>
     <p>${summary}</p>
-    <div class="startingPrice">From <strong>${currency(price)}</strong> <span>/ ${unit}</span></div>
+    <div class="startingPrice">${price===null?'<strong>Priced by scope</strong>':`From <strong>${currency(price)}</strong> <span>/ ${unit}</span>`}</div>
     ${href(key + '#' + section, content, 'serviceAction', `aria-label="${action} · ${title}"`)}
  </article>`
 }

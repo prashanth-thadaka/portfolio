@@ -1,3 +1,4 @@
+import {appPages} from './components/solutions.mjs'
 import { cartCatalog } from './components/cart.mjs'
 import { hub } from './pages/hub.mjs'
 import { industryPages } from './pages/industry-sites.mjs'
@@ -25,7 +26,7 @@ const output=['review','qa'].includes(mode)?'dist':'build/'+mode
 const site=solo?'https://'+mode+'webs.veehoster.com/':brand.url
 import {extraPages} from './pages/directory.mjs'
 import * as care from './pages/customer-care.mjs'
-const pages={...care,client,hub,...industryPages,websiteplanner,dashboard,...extraPages,...guides,...products,...sectors,...services,...company},web=mode!=='offline'
+const pages={...appPages,...care,client,hub,...industryPages,websiteplanner,dashboard,...extraPages,...guides,...products,...sectors,...services,...company},web=mode!=='offline'
 const keys=solo?[mode]:Object.keys(routes)
 const read=file=>fs.readFileSync(file,'utf8'),write=(p,data)=>{p=path.join(output,p);fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,data)}
 const target=k=>(solo?'':routes[k][0])+(web||k==='lost'?'':'index.html')
@@ -38,7 +39,7 @@ for(const k of keys){
  const [route,n,,desc]=routes[k],canonical=site+(solo?'':route)
  const noindex=k==='client'||k==='dashboard'||review||k==='lost'
  const root=k==='lost'&&web?'/':solo?'':route.split('/').slice(1).map(()=> '../').join('')
- const title=k==='home'?'Web Design, Hosting & Software Development | Veehoster':(k==='partners'?'Referral & Agency Partner Programme':sectorsByPage[k]?.title||n)+' | '+brand.name
+ const title=k==='home'?'Web Applications, Website Design & Hosting | Veehoster':(k==='partners'?'Referral & Agency Partner Programme':sectorsByPage[k]?.title||n)+' | '+brand.name
  const symbols=new Set()
  const body=shell(k,enrich(k,expandPage(k,pages[k]()+care.serviceFinder(k))),advisor)
  .replace(/href="~([a-z]+)([^"]*)"/g,(_,key,fragment)=>{
@@ -61,7 +62,7 @@ for(const k of keys){
  collectSymbols(body,symbols)
  const sprite=[...symbols].map(n=>{if(!icons[n])throw Error(n);return `<symbol id="i-${n}" viewBox="0 0 24 24">${icons[n].map(([tag,props])=>`<${tag} ${Object.entries(props).map(([a,b])=>a+'="'+b+'"').join(' ')}/>`).join('')}</symbol>`}).join('')
  const graph=[{'@type':'Organization',name:brand.name,url:brand.url,email:brand.mail,telephone:brand.phone,logo:brand.url+'assets/veehoster.svg'},{'@type':'WebPage',name:title,url:canonical,description}]
- if(sectorsByPage[k]||[...groups.Hosting,...groups.Services,'domains','managed','maintenance','migrate'].includes(k))
+ if(appPages[k]||sectorsByPage[k]||[...groups.Hosting,...groups.Services,'domains','managed','maintenance','migrate'].includes(k))
    graph.push({'@type':'Service',name:sectorsByPage[k]?.title||n,description:desc,url:canonical,provider:{'@type':'Organization',name:brand.name,url:brand.url}})
  if(!noindex){
    graph.push({'@type':'WebSite','@id':site+'#website',name:brand.name,url:site,inLanguage:'en-IN'})
@@ -84,7 +85,7 @@ ${verification}<title>${e(title)}</title><meta name="description" content="${e(d
 }
 fs.rmSync(output,{recursive:true,force:true})
 fs.mkdirSync(output,{recursive:true})
-fs.cpSync('src/assets',output+'/assets',{recursive:true,filter:f=>!solo||!path.extname(f)||f.includes(mode+'webs-')||/\.(woff2|svg|png)$|share.jpg/.test(f)})
+fs.cpSync('src/assets',output+'/assets',{recursive:true,filter:f=>path.basename(f)!=='world.webp'&&(!solo||!path.extname(f)||f.includes(mode+'webs-')||/\.(woff2|svg|png)$|share.jpg/.test(f))})
 fs.cpSync('src/licenses',output+'/licenses',{recursive:true})
 for(const k of keys)write(target(k)+(web&&k!=='lost'?'index.html':''),sources[k])
 write('assets/site.css',publicCSS)
@@ -94,9 +95,9 @@ const planning=read('src/scripts/planner-model.mjs').replace('export function','
 const dependencies='draftTools,$,all,on,click,press,circle,data,selects,chooseValue,parseDomain,downloadLocal,addProject,itemService'
 if(split)write('assets/planning.js',`'use strict'\nwindow.vhPlanning=({${dependencies},getCart})=>{\n${planning}\n}`)
 const servicesMap=Object.fromEntries([...groups.Hosting,...groups.Services,'domains'].map(k=>[k,routes[k][1]]))
-const config={cart:mode==='production'?{...cartCatalog,mode:'Staging'}:cartCatalog,preview:review,mail:brand.mail,wa:brand.whatsapp,services:servicesMap,advisor:solo?undefined:advisor}
+const config={appIllustrations:['qa','review'].includes(mode)?[29999,59999,99999]:undefined,cart:mode==='production'?{...cartCatalog,mode:'Staging'}:cartCatalog,preview:review,mail:brand.mail,wa:brand.whatsapp,services:servicesMap,advisor:solo?undefined:advisor}
 const app=read('src/scripts/app.js').replace('/*READERS*/',()=>read('src/scripts/readers.js')) .replace('/*STUDIO*/',()=>read('src/scripts/studio.js')).replace('/*DATA*/',JSON.stringify(config))
-  .replace('/*NAVIGATION*/',()=>read('src/scripts/navigation.js'))
+  .replace('/*NAVIGATION*/',()=>read('src/scripts/navigation.js')+'\n'+read('src/scripts/solutions.js'))
   .replace('/*DOMAIN_NAME*/',()=>read('src/scripts/domain-name.mjs').replace('export function','function'))
   .replace('/*DISCOVER*/',()=>read('src/scripts/drafts.js')+'\n'+read('src/scripts/discover.js'))
   .replace('/*TOOLS*/',()=>read('src/scripts/tools.js')+'\n'+read('src/scripts/formats.js'))

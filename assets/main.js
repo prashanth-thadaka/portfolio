@@ -1,6 +1,6 @@
 (()=>{
 'use strict'
-const data={"cart":{"examplePricing":true,"plans":{"shared":{"label":"Shared","service":"host","names":["Launch","Grow","Scale"],"monthly":[199,399,799],"annual":[1990,3990,7990],"features":[["1 website","5 GB","2 mailboxes"],["3 websites","15 GB","10 mailboxes"],["10 websites","40 GB","30 mailboxes"]]},"wordpress":{"label":"WordPress","service":"host","names":["Launch","Grow","Scale"],"monthly":[199,349,649],"annual":[1908,3348,6228],"features":[["1 WordPress site","15 GB SSD","2 mailboxes"],["3 WordPress sites","40 GB SSD","8 mailboxes"],["10 WordPress sites","100 GB SSD","20 mailboxes"]]},"business":{"label":"Business","service":"host","names":["Launch","Grow","Scale"],"monthly":[399,699,1199],"annual":[3828,6708,11508],"features":[["2 websites","40 GB SSD","10 mailboxes"],["8 websites","80 GB SSD","25 mailboxes"],["20 websites","160 GB SSD","50 mailboxes"]]},"reseller":{"label":"Agency","service":"host","names":["Launch","Grow","Scale"],"monthly":[699,1299,2199],"annual":[6708,12468,21108],"features":[["2 cPanel accounts","50 GB SSD","Managed setup"],["5 cPanel accounts","100 GB SSD","Managed setup"],["10 cPanel accounts","200 GB SSD","Managed setup"]]},"design":{"label":"Web Design","service":"web","names":["Launch","Business","Commerce"],"monthly":[1249,2499,4299],"annual":[11988,23988,41988]}},"extras":{"host":"Web Hosting","vps":"VPS & Cloud","email":"Email & Security","web":"Web Design","software":"Software Development","growth":"Digital Marketing","branding":"Branding & Creative","ai":"AI & Automation","domains":"Domains"},"topics":{"general":"General enquiry","domains":"Domain registration or transfer","host":"Web hosting","vps":"VPS & cloud","email":"Email & security","web":"Website development","software":"Software development","growth":"Digital marketing","branding":"Branding & creative","ai":"AI & automation","edu":"EduWebs · Education","impact":"ImpactWebs · Nonprofits","partners":"Partnership","portfolio":"Project walkthrough","careers":"Career interest","registration":"New hosting account","access":"Account access help","support":"Existing customer support"}},"preview":true,"mail":"info@veehoster.com","wa":"919640469666","services":{"host":"Web Hosting","vps":"VPS & Cloud","email":"Email & Security","web":"Web Design","software":"Software Development","growth":"Digital Marketing","branding":"Branding & Creative","ai":"AI & Automation","domains":"Domains"},"advisor":{"paths":[{"title":"Build a website","icon":"PanelsTopLeft","need":"What should people do on your site?","choices":[["Enquire about one offer","web","A single page can explain the offer, show proof and lead visitors to one enquiry form."],["Explore services and book","web","Use up to six pages for services, examples and a booking or enquiry form."],["Browse products","web","Show up to 40 products with filters and product enquiries. Live checkout is scoped separately."]],"detail":"What do you already have?","details":[["Starting from scratch","Shortlist a domain and budget for registration and hosting separately."],["I own a domain","Keep your registration and confirm who can change DNS records before launch. Hosting is separate."],["I have a live website","Map old addresses to new pages and test forms and email before switching the site."]]},{"title":"Host or move a website","icon":"Server","need":"What are you hosting?","choices":[["New websites","host","Start with the capacity you need today. Check storage and mailbox limits before ordering."],["Moving from another host","host","Check the included transfer limit. Keep your old hosting active until the new site and email pass testing."],["WordPress hosting","host","Compare update coverage and storage. Confirm plugin compatibility before moving a live site."]],"detail":"How many sites need hosting?","details":[["One website","Check the size of your files, database and email together."],["2–3 websites","Check the combined storage across your sites and allow space for growth."],["4–10 websites","If clients need separate control panels, compare agency hosting too."],["More than 10","List the busiest sites and their storage needs to check capacity and account separation."]]},{"title":"Set up a domain or email","icon":"Globe","need":"What would you like to set up?","choices":[["A new domain name","domains","Compare a few short names. We’ll confirm availability, first-year cost and renewal fees with the registrar."],["A domain transfer","domains","Check the expiry date, transfer eligibility and who controls DNS before moving the registration.","transfer"],["Business email","email","Count people who need inboxes and shared addresses that only need forwarding."]],"detail":"What needs to keep working?","details":[["Nothing is live yet","Pick a recovery address outside the new domain before setup."],["An existing website","Record where the site points and test it after the DNS change."],["Existing mailboxes","Preserve mail routing records and test sending and receiving before retiring old mailboxes."]]},{"title":"Reach more customers","icon":"ChartNoAxesCombined","need":"Where do you need help?","choices":[["Local search","growth","Start with your service area, business listing and a page that makes it easy to call or book."],["Paid campaigns","growth","Test one audience and one offer on a dedicated page. Agree on ad spend separately from management fees."],["Brand identity","branding","Start with your logo and a small set of colours and type styles for the places customers see first."]],"detail":"How will you judge progress?","details":[["More calls","Give mobile visitors a visible call button and track qualified calls."],["More appointments","Use a short booking form and measure confirmed appointments."],["More orders","Follow customers from product view to completed order and check where they leave."]]},{"title":"Improve a business process","icon":"Workflow","need":"What slows your team down?","choices":[["Tracking work in spreadsheets","software","Start with one shared record, clear editing permissions and a list of pending tasks."],["Repeating manual tasks","ai","Choose a frequent, predictable task. Keep an approval step for exceptions and measure time saved."],["Running a resource-heavy app","vps","Collect peak memory, CPU and storage use before sizing the server and planning backups."]],"detail":"What will the first release involve?","details":[["One team","Choose one owner to test the first workflow with sample records."],["Several departments","Map handoffs and access rights with a representative from each team."],["Customers or partners","Define what each external user can see and test account access before rollout."]]}],"plans":{"design":[{"name":"Web Design · Launch","cost":"Example annual bill · ₹11,988","scope":"1 landing page · Responsive layout"},{"name":"Web Design · Business","cost":"Example annual bill · ₹23,988","scope":"Up to 6 pages · Responsive design"},{"name":"Web Design · Commerce","cost":"Example annual bill · ₹41,988","scope":"Up to 12 pages · Storefront design"}],"shared":[{"name":"Shared · Launch","cost":"Example annual bill · ₹1,990","scope":"1 website · 5 GB"},{"name":"Shared · Grow","cost":"Example annual bill · ₹3,990","scope":"3 websites · 15 GB"},{"name":"Shared · Scale","cost":"Example annual bill · ₹7,990","scope":"10 websites · 40 GB"}],"wordpress":[{"name":"WordPress · Launch","cost":"Example annual bill · ₹1,908","scope":"1 WordPress site · 15 GB SSD"},{"name":"WordPress · Grow","cost":"Example annual bill · ₹3,348","scope":"3 WordPress sites · 40 GB SSD"},{"name":"WordPress · Scale","cost":"Example annual bill · ₹6,228","scope":"10 WordPress sites · 100 GB SSD"}]}}}
+const data={"appIllustrations":[29999,59999,99999],"cart":{"examplePricing":true,"plans":{"shared":{"label":"Shared","service":"host","names":["Launch","Grow","Scale"],"monthly":[199,399,799],"annual":[1990,3990,7990],"features":[["1 website","5 GB","2 mailboxes"],["3 websites","15 GB","10 mailboxes"],["10 websites","40 GB","30 mailboxes"]]},"wordpress":{"label":"WordPress","service":"host","names":["Launch","Grow","Scale"],"monthly":[199,349,649],"annual":[1908,3348,6228],"features":[["1 WordPress site","15 GB SSD","2 mailboxes"],["3 WordPress sites","40 GB SSD","8 mailboxes"],["10 WordPress sites","100 GB SSD","20 mailboxes"]]},"business":{"label":"Business","service":"host","names":["Launch","Grow","Scale"],"monthly":[399,699,1199],"annual":[3828,6708,11508],"features":[["2 websites","40 GB SSD","10 mailboxes"],["8 websites","80 GB SSD","25 mailboxes"],["20 websites","160 GB SSD","50 mailboxes"]]},"reseller":{"label":"Agency","service":"host","names":["Launch","Grow","Scale"],"monthly":[699,1299,2199],"annual":[6708,12468,21108],"features":[["2 cPanel accounts","50 GB SSD","Managed setup"],["5 cPanel accounts","100 GB SSD","Managed setup"],["10 cPanel accounts","200 GB SSD","Managed setup"]]},"design":{"label":"Web Design","service":"web","names":["Launch","Business","Commerce"],"monthly":[1249,2499,4299],"annual":[11988,23988,41988]}},"extras":{"host":"Web Hosting","vps":"VPS & Cloud","email":"Email & Security","web":"Web Design","software":"Web Applications","growth":"Digital Marketing","branding":"Branding & Creative","ai":"AI & Automation","domains":"Domains"},"topics":{"general":"General enquiry","domains":"Domain registration or transfer","host":"Web hosting","vps":"VPS & cloud","email":"Email & security","web":"Website development","software":"Software development","growth":"Digital marketing","branding":"Branding & creative","ai":"AI & automation","edu":"EduWebs · Education","impact":"ImpactWebs · Nonprofits","partners":"Partnership","portfolio":"Project walkthrough","careers":"Career interest","registration":"New hosting account","access":"Account access help","support":"Existing customer support"}},"preview":true,"mail":"info@veehoster.com","wa":"919640469666","services":{"host":"Web Hosting","vps":"VPS & Cloud","email":"Email & Security","web":"Web Design","software":"Web Applications","growth":"Digital Marketing","branding":"Branding & Creative","ai":"AI & Automation","domains":"Domains"},"advisor":{"paths":[{"title":"Build a website","icon":"PanelsTopLeft","need":"What should people do on your site?","choices":[["Enquire about one offer","web","A single page can explain the offer, show proof and lead visitors to one enquiry form."],["Explore services and book","web","Use up to six pages for services, examples and a booking or enquiry form."],["Browse products","web","Show up to 40 products with filters and product enquiries. Live checkout is scoped separately."]],"detail":"What do you already have?","details":[["Starting from scratch","Shortlist a domain and budget for registration and hosting separately."],["I own a domain","Keep your registration and confirm who can change DNS records before launch. Hosting is separate."],["I have a live website","Map old addresses to new pages and test forms and email before switching the site."]]},{"title":"Host or move a website","icon":"Server","need":"What are you hosting?","choices":[["New websites","host","Start with the capacity you need today. Check storage and mailbox limits before ordering."],["Moving from another host","host","Check the included transfer limit. Keep your old hosting active until the new site and email pass testing."],["WordPress hosting","host","Compare update coverage and storage. Confirm plugin compatibility before moving a live site."]],"detail":"How many sites need hosting?","details":[["One website","Check the size of your files, database and email together."],["2–3 websites","Check the combined storage across your sites and allow space for growth."],["4–10 websites","If clients need separate control panels, compare agency hosting too."],["More than 10","List the busiest sites and their storage needs to check capacity and account separation."]]},{"title":"Set up a domain or email","icon":"Globe","need":"What would you like to set up?","choices":[["A new domain name","domains","Compare a few short names. We’ll confirm availability, first-year cost and renewal fees with the registrar."],["A domain transfer","domains","Check the expiry date, transfer eligibility and who controls DNS before moving the registration.","transfer"],["Business email","email","Count people who need inboxes and shared addresses that only need forwarding."]],"detail":"What needs to keep working?","details":[["Nothing is live yet","Pick a recovery address outside the new domain before setup."],["An existing website","Record where the site points and test it after the DNS change."],["Existing mailboxes","Preserve mail routing records and test sending and receiving before retiring old mailboxes."]]},{"title":"Reach more customers","icon":"ChartNoAxesCombined","need":"Where do you need help?","choices":[["Local search","growth","Start with your service area, business listing and a page that makes it easy to call or book."],["Paid campaigns","growth","Test one audience and one offer on a dedicated page. Agree on ad spend separately from management fees."],["Brand identity","branding","Start with your logo and a small set of colours and type styles for the places customers see first."]],"detail":"How will you judge progress?","details":[["More calls","Give mobile visitors a visible call button and track qualified calls."],["More appointments","Use a short booking form and measure confirmed appointments."],["More orders","Follow customers from product view to completed order and check where they leave."]]},{"title":"Improve a business process","icon":"Workflow","need":"What slows your team down?","choices":[["Tracking work in spreadsheets","software","Start with one shared record, clear editing permissions and a list of pending tasks."],["Repeating manual tasks","ai","Choose a frequent, predictable task. Keep an approval step for exceptions and measure time saved."],["Running a resource-heavy app","vps","Collect peak memory, CPU and storage use before sizing the server and planning backups."]],"detail":"What will the first release involve?","details":[["One team","Choose one owner to test the first workflow with sample records."],["Several departments","Map handoffs and access rights with a representative from each team."],["Customers or partners","Define what each external user can see and test account access before rollout."]]}],"plans":{"design":[{"name":"Web Design · Launch","cost":"Example annual bill · ₹11,988","scope":"1 landing page · Responsive layout"},{"name":"Web Design · Business","cost":"Example annual bill · ₹23,988","scope":"Up to 6 pages · Responsive design"},{"name":"Web Design · Commerce","cost":"Example annual bill · ₹41,988","scope":"Up to 12 pages · Storefront design"}],"shared":[{"name":"Shared · Launch","cost":"Example annual bill · ₹1,990","scope":"1 website · 5 GB"},{"name":"Shared · Grow","cost":"Example annual bill · ₹3,990","scope":"3 websites · 15 GB"},{"name":"Shared · Scale","cost":"Example annual bill · ₹7,990","scope":"10 websites · 40 GB"}],"wordpress":[{"name":"WordPress · Launch","cost":"Example annual bill · ₹1,908","scope":"1 WordPress site · 15 GB SSD"},{"name":"WordPress · Grow","cost":"Example annual bill · ₹3,348","scope":"3 WordPress sites · 40 GB SSD"},{"name":"WordPress · Scale","cost":"Example annual bill · ₹6,228","scope":"10 WordPress sites · 100 GB SSD"}]}}}
 /*PUBLIC_BOOK*/
 const $=(s,d=document)=>d.querySelector(s),all=(s,d=document)=>Array.from(d.querySelectorAll(s))
 const on=(s,ev,fn,d=document)=>all(s,d).forEach(el=>el.addEventListener(ev,e=>fn(el,e)))
@@ -803,6 +803,111 @@ if (tour) {
   layout()
 })()
 
+// All examples run on the page. Only a visitor's explicit save writes local preferences.
+;(()=>{
+ const lab=$('.studioLab')
+ if(!lab)return
+ const examples=JSON.parse(lab.dataset.examples), sector=$('#appSector')
+ const screen=$('.labWindow',lab), hosting=$('.labHosting',lab), next=$('[data-advance]',lab)
+ const form=$('.builder[data-key="software"]')
+ const field=name=>form.elements.namedItem(name)
+ let index=0,step=0
+ function advance(){
+  const example=examples[index]
+  $('.labBar span',lab).textContent='0'+(step+1)+' / 03'
+  all('li',screen).forEach((el,i)=>{
+   if(i===step)el.setAttribute('aria-current','step')
+   else el.removeAttribute('aria-current')
+   el.classList.toggle('done',i<step)
+   el.lastChild.textContent=example.steps[i]
+  })
+  next.textContent=example.actions[step]||'Try again'
+ }
+ next.onclick=()=>{step=(step+1)%3;advance()}
+ function display(i,apply=true){
+  if(hosting){
+   hosting.hidden=i!==examples.length
+   screen.hidden=!hosting.hidden
+   if(screen.hidden)return
+  }
+  index=i;step=0
+  const x=examples[i]
+  $('h2',screen).textContent=x.title
+  $('.labRecord',screen).textContent=x.sample
+  circle(all('[data-detail]',lab),i)
+  advance()
+  if(!sector)return
+  sector.value=x.id
+  selects.get(sector)?.()
+  $('#appStory').textContent=x.copy
+  if(!form)return
+  if(apply)for(const [name,value] of [['Industry',x.name],['Application',x.app],['Core module',x.module]]){
+   const el=field(name)
+   el.value=value
+   selects.get(el)?.()
+  }
+  summary()
+ }
+ click('[data-example]',b=>{press(b);display(Number(b.dataset.example))},lab)
+ if(!sector)return
+ sector.onchange=()=>display(sector.selectedIndex)
+ const requested=new URLSearchParams(location.search).get('industry')
+ display(Math.max(0,examples.findIndex(x=>x.id===requested)))
+ if(!form)return
+ function summary(){
+  const x=examples[index], link=$('#matchingSite'),url=new URL(link.href)
+  url.searchParams.set('industry',x.id)
+  link.href=url.href
+  const lines=['Industry','Project','Application','Core module','Primary users','Scope'].map(key=>field(key).value)
+  lines.push(...all('input[type=checkbox]:checked',form).map(el=>el.value))
+  $('#briefSummary').textContent=lines.join(' · ')
+  // Review builds supply illustrative application figures, separate from the billing catalogue.
+  if(data.appIllustrations){
+   const price=data.appIllustrations[field('Scope').selectedIndex]
+   $('#briefSummary').textContent+=' — Illustrative estimate for the application only · '+'₹'+price.toLocaleString('en-IN')+'. Final pricing requires a review.'
+  }
+ }
+ form.addEventListener('change',event=>{
+  if(event.target===field('Industry'))display(event.target.selectedIndex)
+  else summary()
+  $('#briefStatus').textContent=''
+ })
+ const key='vh:appBrief:v1',status=$('#briefStatus')
+ const inputs=all('select,input[type=checkbox]',form)
+ function saved(yes){
+  $('#restoreApp').hidden=$('#forgetApp').hidden=!yes
+ }
+ function storage(action){
+  try {action()}catch{status.textContent='Device storage unavailable. Download a copy instead.'}
+ }
+ storage(()=>saved(!!localStorage.getItem(key)))
+ $('#saveApp').onclick=()=>storage(()=>{
+  localStorage.setItem(key,JSON.stringify(inputs.map(el=>el.type==='checkbox'?el.checked:el.value)))
+  saved(true)
+  status.textContent='Brief saved on this device.'
+ })
+ $('#restoreApp').onclick=()=>storage(()=>{
+  let values
+  try{values=JSON.parse(localStorage.getItem(key))}catch{}
+  if(!Array.isArray(values)||values.length!==inputs.length||inputs.some((el,i)=>el.type==='checkbox'?
+   typeof values[i]!=='boolean':!Array.from(el.options).some(opt=>opt.value===values[i]))){
+   status.textContent='Saved choices are unavailable. Save a fresh copy.'
+   return
+  }
+  inputs.forEach((el,i)=>{
+   if(el.type==='checkbox')el.checked=values[i]
+   else {el.value=values[i];selects.get(el)?.()}
+  })
+  display(field('Industry').selectedIndex,false)
+  status.textContent='Saved brief restored.'
+ })
+ $('#forgetApp').onclick=()=>storage(()=>{
+  localStorage.removeItem(key)
+  saved(false)
+  status.textContent='Saved copy deleted.'
+ })
+})()
+
 window.addEventListener('studio-picker',e=>{if(e.target.matches('select[data-enhance]'))makePicker(e.target)})
 click('[data-cp]',b=>{press(b);circle(all('[data-cp-copy]'),+b.dataset.cp);$('#cpanel figure').dataset.active=b.dataset.cp})
 // Local draft preparation. Only explicit submission in enquiry.js creates a CRM request.
@@ -876,6 +981,7 @@ on('.builder','submit',(f,ev)=>{
    if(!address.valid){$('#mailHost').focus();return}
    lines.push('Mail domain · '+address.name)
  }
+ if(f.dataset.key==='software'&&data.appIllustrations)lines.push($('#briefSummary').textContent)
  lines.push(...[...notes.values()].filter(Boolean))
  downloadLocal([document.title,'',...lines].join('\n'),'Veehoster-brief.txt','text/plain')
 })
@@ -2900,6 +3006,9 @@ function websiteEstimate(data, state) {
   function selectIndustry() {
     startingPackage = null
     const p = profile()
+    const link = $('#matchingApp'), url=new URL(link.href)
+    url.searchParams.set('industry',p.id)
+    link.href=url.href
     all('[name=purpose]',root)[p.goal].checked = true
     custom.value = ''
     pageInputs.forEach((input,i) => {
@@ -3569,6 +3678,7 @@ if (pricingRoot) {
       const allowed=data.cart.setupTerms
       buy.disabled=!!currentPlan?.disabled?.[i]||!!allowed&&!allowed.includes(annual()?'annual':'monthly')
       buy.title=buy.disabled?'Temporarily unavailable':annual()?'Annual renewal · '+currency(currentPlan.renewal?.[i]??group.annual[i]):'Monthly renewal · '+currency(group.monthly[i])
+      if(planKey==='shared'&&!buy.disabled) $('.invoice',card).textContent+=' · '+buy.title
       $('span',buy).textContent=buy.disabled?'Unavailable':'Add to cart'
       buy.setAttribute('aria-label',buy.disabled?group.names[i]+' unavailable':'Add '+group.names[i]+' to cart')
       $('.tierSubtitle', card).textContent = design ? 'Website scope' : 'Plan resources'

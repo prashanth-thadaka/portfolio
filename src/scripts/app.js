@@ -109,6 +109,7 @@ on('.builder','submit',(f,ev)=>{
    if(!address.valid){$('#mailHost').focus();return}
    lines.push('Mail domain · '+address.name)
  }
+ if(f.dataset.key==='software'&&data.appIllustrations)lines.push($('#briefSummary').textContent)
  lines.push(...[...notes.values()].filter(Boolean))
  downloadLocal([document.title,'',...lines].join('\n'),'Veehoster-brief.txt','text/plain')
 })

@@ -40,6 +40,9 @@
   function selectIndustry() {
     startingPackage = null
     const p = profile()
+    const link = $('#matchingApp'), url=new URL(link.href)
+    url.searchParams.set('industry',p.id)
+    link.href=url.href
     all('[name=purpose]',root)[p.goal].checked = true
     custom.value = ''
     pageInputs.forEach((input,i) => {

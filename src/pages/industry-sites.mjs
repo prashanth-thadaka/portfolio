@@ -1,3 +1,4 @@
+import {appLink} from '../components/solutions.mjs'
 import { sectorsByPage } from '../components/industry-content.mjs'
 import { sectorArt } from '../components/industry-art.mjs'
 import { industries, plannerData } from '../components/website-planner.mjs'
@@ -23,6 +24,7 @@ function hero(key,p,url) {
       <p class="lead">${p.lead}</p>
       <div class="actions">${href(url,'[i:Compass] '+p.cta,'btn primary','data-land-start')}
         <a class="btn outline" href="#site-packages">View packages [i:ArrowDown]</a></div>
+      ${href(appLink(p.profile),"Explore the web application [i:ArrowRight]","link margin")}
     </div>
     <div class="landArt" aria-hidden="true">
       <div class="landWindow">

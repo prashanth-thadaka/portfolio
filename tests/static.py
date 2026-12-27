@@ -52,6 +52,10 @@ def check(folder):
    assert 'data-ask=' not in html.src and 'id="contact"' not in html.src
    assert set(html.goals)=={'websiteplanner','host','domains','migrate','maintenance','growth','help'}
    assert len(set(html.goals.values()))==7
+  if local.startswith('applications/'):
+   assert 'data-advance' in html.src and 'data-examples=' in html.src and 'class="accordion"' in html.src,local
+  if local=='services/software-development/index.html':
+   assert {'appSector','briefSummary','saveApp','forgetApp','restoreApp'}.issubset(html.ids)
   if local.startswith('industries/') and local.count('/')==2:
    assert 'id="landData"' in html.src and 'data-land-start' in html.src and 'id="landPlan"' in html.src,local
   titles.append(re.search('<title>(.*?)</title>',html.src)[1]);descriptions.append(html.meta['description'])
@@ -59,6 +63,8 @@ def check(folder):
   canonical=re.findall('<link rel="canonical" href="([^"]+)">',html.src)
   assert len(canonical)==1 and canonical[0]==html.meta['og:url'] and canonical[0].startswith('https://'),local
   assert any(item.get('@type')=='WebPage' and item['url']==canonical[0] for item in graph)
+  if local.startswith('applications/'):
+   assert any(item.get('@type')=='Service' and item['url']==canonical[0] for item in graph),local
   if folder=='build/production' and 'noindex' not in html.meta['robots']:public.add(canonical[0])
   if folder in ['dist','build/offline'] or p.name=='404.html':assert 'noindex' in html.meta['robots']
   elif 'class="page-dashboard ' in html.src or 'class="page-client ' in html.src:assert 'noindex' in html.meta['robots']
@@ -81,6 +87,9 @@ def check(folder):
    if not target.is_file() or (r.fragment and (target not in pages or r.fragment not in pages[target].ids)):errors.append((local,'broken',u))
    elif target not in pages and target not in assets:assets.add(target);total+=target.stat().st_size
   weights[local]=total
+ main=(root/'assets/main.js').read_text()
+ if folder in ['dist','build/production']:
+  assert ('"appIllustrations":' in main)==(folder=='dist'), 'Check private demo price isolation'
  if folder=='build/production':
   client=(root/'assets/client.js').read_text()
   assert not any(token in client for token in ('Arun Kumar','paperlane','vee.dashboard.demo.'))

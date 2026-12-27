@@ -1,3 +1,4 @@
+import {appRoutes} from './components/app-routes.mjs'
 import { industryRoutes } from './components/industry-content.mjs'
 export const brand={name:'Veehoster',url:'https://www.veehoster.com/',mail:'info@veehoster.com',phone:'+91 96404 69666',whatsapp:'919640469666',social:[]}
 export const features={planner:true,calculator:true}
@@ -27,6 +28,7 @@ export const routes={
  status:['status/','Service Status','Activity','Check service updates and maintenance history.'],
  assurance:['why-veehoster/','Before You Order','ShieldCheck','Review service terms and support before placing an order.'],
  ...industryRoutes,
+ ...appRoutes,
  hub:['client-acquisition-hub/','Website Toolkit','ScanLine','Audit a web page, assess hosting migration readiness and shortlist domain ideas with a personalised action plan'],
  websiteplanner:['website-planner/','Website Planner','PanelsTopLeft','Plan your website by industry, configure design and hosting, and download a personalised project brief'],
  pricing:['pricing/','Pricing','Tags','Compare monthly and yearly plans, resources and extras'],
@@ -46,13 +48,13 @@ export const routes={
  terms:['policies/terms/','Terms of Use','FileText','Scope, pricing and service activation'],
  cpanel:['hosting/cpanel/','cPanel Guide','PanelsTopLeft','Manage email, files, domains and backups in cPanel'],
  migrate:['hosting/migration/','Website Migration','ArrowRightLeft','Move your website, data and email in six steps'],
- home:['','Home','House','Web design, hosting and software for growing businesses'],
+ home:['','Home','House','Plan industry-specific web applications, websites, domains and hosting with one team for design, development and support.'],
  domains:['domains/','Domains','Globe','Find a name and plan registrations, DNS and transfers'],
  host:['hosting/web-hosting/','Web Hosting','Server','Compare shared, WordPress, business and agency hosting'],
  vps:['hosting/vps-cloud/','VPS & Cloud','Cloud','Configure a server for your workload and management needs'],
  email:['hosting/email-security/','Email & Security','ShieldCheck','Plan business mail, SSL and website care'],
  web:['services/website-development/','Web Design','PanelsTopLeft','Static sites, editable websites, e-commerce and custom development'],
- software:['services/software-development/','Software Development','Blocks','Plan applications, portals and business workflows'],
+ software:['services/software-development/','Web Applications','Blocks','Plan applications, portals and business workflows'],
  growth:['services/digital-marketing/','Digital Marketing','ChartNoAxesCombined','Choose SEO, paid campaigns and local marketing by goal'],
  branding:['services/branding-creative/','Branding & Creative','PenTool','Explore identity design, digital experiences and print'],
  ai:['services/ai-automation/','AI & Automation','Workflow','Map repetitive tasks, human reviews and integrations'],

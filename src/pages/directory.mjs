@@ -29,6 +29,7 @@ const mast = (
 
 const planPage = () =>
   pricing('pricing') +
+  '<div class="wrap appLinks projectPaths">Custom application pricing depends on scope. '+href('software#planner','Build an application brief','link')+'</div>' +
   split(
     head(
       'Compare the whole cost',

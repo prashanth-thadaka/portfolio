@@ -36,7 +36,7 @@ async function run() {
         toggle.click()
       }
       for (const card of d.querySelectorAll('.service[data-group]')) {
-        if (!card.querySelector('.startingPrice strong')?.textContent.includes('₹'))
+        if (!card.querySelector('.startingPrice strong')?.textContent.includes(card.matches('.service-software')?'Priced by scope':'₹'))
           errors.push('starting price')
       }
       for (const glyph of d.querySelectorAll('.railGlyph .ico')) {
@@ -201,6 +201,15 @@ async function run() {
         }
         if (area === '.fitResult') for (const button of controls.reverse()) button.click()
       }
+      const lab = d.querySelector('.studioLab')
+      if(lab) {
+        const advance=lab.querySelector('[data-advance]')
+        for(let i=1;i<=3;i++){
+          if(lab.querySelector('[aria-current=step] span')?.textContent!==String(i))errors.push('demo step '+i)
+          advance.click()
+        }
+        lab.querySelector('[data-example="5"]')?.click()
+      }
       const art = d.querySelector('.vx-scene,.cloudArt>svg')
       if (
         art &&
@@ -211,7 +220,7 @@ async function run() {
       if (d.querySelector('.refHero, .accessHub') && !d.querySelector('.vx-scene.currents g path'))
         errors.push('background illustration')
       if (many('.motion').length) errors.push('animation controls')
-      if (!many('.vx-scene').length && !d.querySelector('#clientBrand')?.content.querySelector('.vx-scene') && !d.querySelector('#portalWelcome,.cloudArt,.page-pricing,.page-contact')) errors.push('art')
+      if (!many('.vx-scene').length && !d.querySelector('#clientBrand')?.content.querySelector('.vx-scene') && !d.querySelector('#portalWelcome,.cloudArt,.studioLab,.page-pricing,.page-contact')) errors.push('art')
       for (const el of many('.vx-scene use'))
         if (!d.getElementById(el.getAttribute('href').slice(1))) errors.push('symbol')
       for (const b of many('[data-period],[data-category]')) {

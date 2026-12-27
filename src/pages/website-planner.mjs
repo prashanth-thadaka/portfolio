@@ -115,6 +115,7 @@ export function websiteplanner() {
       <nav aria-label="Website planner steps">${['Project','Package','Summary'].map((label,i)=>
         `<button type="button" data-wp-step="${i}"><span>${i+1}</span>${label}</button>`).join('')}</nav>
     </div>
+    <nav class="appLinks projectPaths" aria-label="Other projects">${href('software#planner','Plan a web app','link','id="matchingApp"')}${href('host#hosting','Hosting only','link')}${href('hub#migration','Move a site','link')}${href('hub#audit','Audit a site','link')}</nav>
     <noscript>${href('pricing','Compare plans','link')}</noscript>
     ${profileStep()}${packageStep()}${reviewStep()}
     <script type="application/json" id="wpData">${JSON.stringify(model).replaceAll('<','\\u003c')}</script>

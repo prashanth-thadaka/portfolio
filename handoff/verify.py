@@ -40,7 +40,7 @@ def schema(folder):
 
 def main():
     routes = rows("09-ROUTES.csv")
-    require(len(routes) == len({r["URL path"] for r in routes}) == 60, "route count")
+    require(len(routes) == len({r["URL path"] for r in routes}) == 65, "route count")
     for row in routes:
         path = row["URL path"].lstrip("/")
         file = path if path.endswith(".html") else path + "index.html"
@@ -61,7 +61,7 @@ def main():
     app = schema(ROOT / "drizzle")
     require(app == schema(HERE / "demo/fresh-drizzle"), "fresh schema differs from v49")
     require(sum(kind == "table" for kind, _, _ in app) == 79, "table count")
-    print("Verified v49 handoff links, 60 routes, 30 checks and two matching 79-table schemas.")
+    print("Verified v49 handoff links, 65 routes, 30 checks and two matching 79-table schemas.")
 
 
 if __name__ == "__main__":

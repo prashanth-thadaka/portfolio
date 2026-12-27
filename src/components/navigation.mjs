@@ -2,44 +2,29 @@ import { routes } from '../config.mjs'
 
 // One canonical section per page keeps the header from highlighting two menus.
 const sections = {
+  Apps: {
+    icon:'Blocks',
+    columns:[
+      ['Web applications','software','ai','technology'],
+      ['By industry','schoolapp','clinicapp','propertyapp','diningapp','retailapp'],
+    ],
+    feature:['Try a workflow','Explore your industry and prepare a project brief.','software#applications','Explore web apps','Blocks'],
+  },
   Websites: {
-    icon: 'PanelsTopLeft',
-    columns: [
-      ['Design & development', 'web', 'software', 'branding', 'growth'],
-      ['Solutions', 'ai', 'industries', 'portfolio', 'technology'],
+    icon:'PanelsTopLeft',
+    columns:[
+      ['Design & growth','web','branding','growth','industries'],
+      ['By industry','schools','healthcare','realestate','restaurants','ecommerce'],
     ],
-    feature: [
-      'Website Planner',
-      'Choose your industry, tailor a package and see your estimate.',
-      'websiteplanner',
-      'Plan my website',
-      'PanelsTopLeft',
-    ],
+    feature:['Website Planner','Choose your industry, tailor a package and see your estimate.','websiteplanner','Plan my website','PanelsTopLeft'],
   },
   Hosting: {
-    icon: 'Server',
-    columns: [
-      ['Hosting services', 'host', 'vps', 'email'],
-      ['Setup & management', 'cpanel', 'migrate', 'support'],
+    icon:'Server',
+    columns:[
+      ['Hosting services','host','vps','email','cpanel'],
+      ['Domains & migration','domains','transfer','migrate','support'],
     ],
-    feature: [
-      'Find your plan',
-      'Compare storage, mailboxes and billing options side by side.',
-      'host#hosting',
-      'Compare plans',
-      'Columns3',
-    ],
-  },
-  Domains: {
-    icon: 'Globe',
-    columns: [['Domain services', 'domains', 'transfer']],
-    feature: [
-      'Already registered?',
-      'Keep your next renewal date in your calendar.',
-      'domains#renewal',
-      'Set a reminder',
-      'CalendarClock',
-    ],
+    feature:['Find your plan','Compare storage, mailboxes and renewal rates.','host#hosting','Compare plans','Columns3'],
   },
   Resources: {
     icon: 'BookOpen',
@@ -59,7 +44,7 @@ const sections = {
     icon: 'Building2',
     columns: [
       ['Veehoster', 'about', 'brands', 'careers'],
-      ['Work with us', 'industries', 'technology', 'contact'],
+      ['Get in touch', 'contact', 'help', 'status'],
     ],
     feature: [
       'Refer & Earn',
@@ -74,7 +59,7 @@ const owner = {
   schools:'Websites', healthcare:'Websites', realestate:'Websites', restaurants:'Websites', ecommerce:'Websites',
   websiteplanner: 'Websites',
   portfolio: 'Resources',
-  technology: 'Company',
+  technology: 'Apps',
   industries: 'Websites',
   learning: 'Resources',
   workspace: 'Resources',
@@ -84,6 +69,11 @@ const owner = {
   purpose: 'Resources',
 }
 const hints = {
+  schoolapp:'Campus tours and admissions',clinicapp:'Appointment scheduling',
+  propertyapp:'Enquiries and property visits',diningapp:'Bookings and table capacity',
+  retailapp:'Packing and dispatch',schools:'Programmes and visits',healthcare:'Services and care teams',
+  realestate:'Listings and viewings',restaurants:'Menus and bookings',ecommerce:'Products and checkout',
+  help:'Guides and support',status:'Check service updates',
   hub: 'Audit, migration and domain ideas',
   web: 'Business sites and online stores',
   software: 'Custom apps and client portals',
@@ -139,7 +129,7 @@ function featureCard(group, feature, href) {
   const [title, copy, url, label, icon] = feature
   return href(
     url,
-    `<svg viewBox="0 0 180 116" aria-hidden="true" class="navScene" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${scenes[group]}</svg>
+    `<svg viewBox="0 0 180 116" aria-hidden="true" class="navScene" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${scenes[group]||scenes.Websites}</svg>
     <strong>${title}</strong><small>${copy}</small><span>[i:${icon}] ${label}</span>`,
     'navFeature',
   )

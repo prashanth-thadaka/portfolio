@@ -26,7 +26,7 @@ try{
     }else assert.match(await res.text(),/<h1[ >]/)
     measurements.push(performance.now()-start)
   }
-  assert.equal(paths.length,60)
+  assert.equal(paths.length,65)
   await Promise.all(users.map(async i=>{
     await visit('',i)
     await visit(['pricing/','website-planner/','domains/','hosting/web-hosting/'][i%4],i)

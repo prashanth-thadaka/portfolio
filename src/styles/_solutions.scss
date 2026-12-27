@@ -1,0 +1,90 @@
+// Studio application previews share the storefront palette, buttons and type.
+.appIntro {background:linear-gradient(115deg,#fff,#e7f1ff)}
+.appSplit {
+ display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:clamp(36px,6vw,92px);
+ padding-block:clamp(48px,7vw,98px);
+ >div {min-width:0}
+ .eyebrow {display:flex;align-items:center;gap:10px}
+ h1 {font-size:clamp(2.3rem,4vw,4rem);line-height:1.1;letter-spacing:-.04em}
+ .actions {margin-top:24px}
+}
+.appLinks,.labActions,.labTabs {display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px}
+.appLinks {margin:22px 0}
+.wrap.projectPaths {margin:24px auto}
+.appLinks .link {text-align:left}
+.appScope {
+ padding-block:56px;
+ >div {display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin:32px 0 52px}
+ article {border-top:2px solid #aecaff;padding-top:20px}
+ h3 {font-size:1.22rem}
+ .accordion {margin:22px 0 30px}
+ p {max-width:64ch;margin-block:12px 20px}
+}
+.studioLab {
+ width:min(100%,510px);margin:auto;min-width:0;text-align:left;color:#0e2146;
+ .picker {margin-bottom:20px}
+ .labTabs {
+   justify-content:center;gap:3px;margin:0 auto 14px;
+   button {padding:9px 11px;min-height:38px;border-radius:18px;font-size:.85rem;font-weight:600;color:#254872}
+   button:is(:hover,:focus-visible){background:#ffffffba}
+   button[aria-pressed=true] {background:#113b88;color:white}
+ }
+ .labWindow {
+  border-radius:22px;background:#fff;border:1px solid #fff;
+  box-shadow:0 22px 54px -21px #0e479c48,0 2px 10px #2352ac0e;overflow:hidden;
+ }
+ .labBar {
+  display:flex;align-items:center;gap:9px;color:white;background:linear-gradient(110deg,#102f76,#1858cc);
+  padding:16px 6%;font-weight:600;font-size:.86rem;
+  span {margin-left:auto;letter-spacing:.08em;font-variant-numeric:tabular-nums}
+ }
+ .labBody {padding:5% 6% 6%}
+ .labBody h2 {font-size:clamp(1.25rem,2vw,1.6rem);margin:0;letter-spacing:-.035em}
+ .labRecord {margin:4px 0;color:#506483;font-size:.95rem}
+ ol {padding:0;margin:18px 0;list-style:none}
+ li {
+  position:relative;display:flex;align-items:center;gap:12px;color:#4a6081;
+  padding:8px 12px;border-radius:11px;font-size:.95rem;line-height:1.45;
+  span {display:grid;place-items:center;width:27px;height:27px;flex:none;background:#eef3fa;border-radius:50%;font-size:.82rem}
+  &.done span {color:#067451;background:#dcf7ed}
+  &[aria-current] {background:#edf4ff;color:#123f99;font-weight:600}
+  &[aria-current] span {background:#154ec6;color:#fff}
+ }
+ .labActions {justify-content:space-between;gap:14px}
+ .labActions .btn {font-size:.92rem;padding:12px 18px}
+ .labHosting {display:grid;align-items:center;min-height:360px}
+ [hidden] {display:none!important}
+}
+.appSummary {padding:22px;background:#f2f7ff;border-radius:16px;margin:20px 0}
+.appSummary p {font-size:.95rem;line-height:1.6}
+.page-home main .frontHero {
+ .heroLayout {gap:3%}
+ h1 {font-size:clamp(2.5rem,4.1vw,3.95rem)}
+ .lead {max-width:32em}
+}
+@media(max-width:960px){
+ .appSplit,.appScope>div {grid-template-columns:1fr}
+ .page-home main .frontHero {
+  .heroLayout {grid-template-columns:1fr;gap:30px;text-align:center;padding-block:42px 88px}
+  .lead {margin:16px auto}
+  .heroLabel,.actions,.moveSite {justify-content:center}
+ }
+}
+@media(max-width:560px){
+ .page-home main .frontHero {
+  h1 {font-size:clamp(1.68rem,8.2vw,2.8rem)}
+  .heroLabel {font-size:.67rem;letter-spacing:.055em}
+  .lead {font-size:1rem}
+  .moveSite {font-size:.84rem;flex-wrap:wrap}
+ }
+ .studioLab .labTabs {display:grid;grid-template-columns:repeat(3,1fr)}
+ .studioLab .labActions {justify-content:center}
+ .studioLab .labActions .btn {width:100%}
+ .appLinks {gap:14px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .studioLab li[aria-current] span {animation:stepIn .25s ease-out}
+ .studioLab .labTabs button {transition:background .18s,color .18s}
+ .studioLab .labWindow {animation:stepIn .35s ease-out}
+ @keyframes stepIn {from {opacity:.35;transform:translateY(6px)}to {opacity:1;transform:none}}
+}

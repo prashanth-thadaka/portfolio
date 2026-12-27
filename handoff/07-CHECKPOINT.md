@@ -1,5 +1,15 @@
 # 07 • Resume record
 
+## 27 December 2026 • Studio v49 application planning
+
+Continue Studio on the latest veehoster-development branch. Keep the other design variants isolated. The previous Studio commit was 2e97bfe. Use the [owner-only Studio preview](https://veehoster-studio-v49.veehoster.chatgpt.site/) to review the storefront. GitHub contains the development backend and the private site retains its own preview backend. Local sample accounts stay local.
+
+The application directory covers 20 industry profiles. Five dedicated pages show interactive examples for school visits, clinic appointments, property viewings, restaurant tables and retail dispatch. They demonstrate workflows with sample records. They do not create real reservations, patient records or orders. See src/components/solutions.mjs, src/scripts/solutions.js and src/styles/_solutions.scss. The website and application planners share industry IDs. One explicit device save keeps only application choices. The user can restore, delete or download a brief without submitting a lead.
+
+The owner requested clearly labelled demo estimates. The chosen illustrative amounts are ₹29,999 for one workflow, ₹59,999 for multiple teams and ₹99,999 for multiple locations. They are review and QA display values only. Do not send them to the cart or billing catalogue. The approved Launch, Grow and Scale terms remain ₹199, ₹399 and ₹799 monthly and ₹1,990, ₹3,990 and ₹7,990 annually for purchase and renewal.
+
+Keep live checkout locked and billing details pending by owner decision. Leave Cloudflare and public DNS alone. No production deployment, provider transactions or customer messages. Use [prelaunch evidence](../docs/Prelaunch.md) and the [approval register](11-LAUNCH-CHECKS.csv) for outstanding external steps. Simulations do not satisfy provider acceptance. Still needed are private sandbox bindings and callbacks, registrar and disposable hosting mappings, approved costs, capacity and policies, address, tax and invoice decisions, owner enrollment, target recovery and monitoring evidence and an approved pilot. Leave optional delivery disabled unless separately authorised. Keep credentials outside Git and chat.
+
 ## 27 December 2026 • Storefront and checkout revision
 
 Start from the latest veehoster-development HEAD. The [previous baseline](https://github.com/prashanth-thadaka/portfolio/commit/47ee634fd44c199f4863fa9591de8dde01f1151c) includes the sandbox groundwork. Cloudflare setup is deferred by the owner.

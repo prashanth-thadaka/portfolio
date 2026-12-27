@@ -158,7 +158,7 @@
     for(const item of setups())if(item.state.next)notices.push([item.title,'Continue setup',()=>openSetup(item.key)])
     if(!limited){
       const unread=inboxItems().filter(i=>!i.read)
-      notices.splice(0,notices.length,...unread.map(i=>[i.label,i.group,()=>{tab='Inbox';render()}]))
+      notices.unshift(...unread.map(i=>[i.label,i.group,()=>{tab='Inbox';render()}]))
     }
     bindWorkspace(notices,[...serviceRecords,...orders.map(o=>[o.id,(o.invoice?.number||'Order')+' · '+o.payment,()=>show(o,'order')])])
   }

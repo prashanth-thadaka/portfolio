@@ -4,7 +4,7 @@ import {launchFAQ,renewal,migration,disk,inboxRoles} from '../components/tools.m
 import {domainSearch as domain} from '../components/search.mjs'
 import {nameGuide,presets,mailPreview} from '../components/experiences.mjs'
 import {pricing} from '../pricing.mjs'
-import {hostingScene} from '../components/hosting-scene.mjs'
+import {lab} from '../components/solutions.mjs'
 import {guides} from '../components/cpanel-tools.mjs'
 import {cpanelScene} from '../components/referral-scenes.mjs'
 import {intro,btn,href,summaryButton,section,split,head,featuresGrid,checks,steps,guide,builder,common} from '../ui.mjs'
@@ -12,16 +12,17 @@ import {intro,btn,href,summaryButton,section,split,head,featuresGrid,checks,step
 export function home(){
  return `<section class="frontHero" data-scene="home"><div class="wrap heroLayout">
    <div class="frontCopy">
-    <p class="heroLabel">Web design <span>·</span> Hosting <span>·</span> Domains</p>
-    <h1>Your website.<br><span>Built and hosted.</span></h1>
-    <p class="lead">From your first domain to a custom website, get design, hosting and 24-hour support from one team.</p>
-    <div class="actions">${href('host#hosting','Explore hosting [i:ArrowRight]','btn primary','data-goal="host"')}${href('websiteplanner','Plan a website [i:PanelsTopLeft]','btn outline','data-goal="websiteplanner"')}</div>
-    <p class="moveSite">Already online? ${href('migrate','Move your website [i:ArrowUpRight]','link','data-goal="migrate"')}</p>
+    <p class="heroLabel">Software <span>·</span> Design <span>·</span> Hosting</p>
+    <h1>Web apps &amp; websites<br><span>for your industry.</span></h1>
+    <p class="lead">From school admissions to online orders, we build the software your team uses and the website your customers see. We also handle domains, hosting and 24-hour support.</p>
+    <div class="actions">${href('software#applications','Explore web apps [i:ArrowRight]','btn primary')}${href('websiteplanner','Plan a website [i:PanelsTopLeft]','btn outline','data-goal="websiteplanner"')}</div>
+    <p class="moveSite">${href('host#hosting','Compare hosting','link','data-goal="host"')} &nbsp; · &nbsp; ${href('migrate','Move your website [i:ArrowUpRight]','link','data-goal="migrate"')}</p>
    </div>
-   ${hostingScene()}
+   ${lab("home")}
  </div></section>
  ${domain()}
  ${serviceCatalogue()}
+ ${industryDirectory(true)}
  ${pricing('home')}
  <section class="studioFeature wrap" id="portfolio">
   <img src="assets/studio-2.webp" width="900" height="600" alt="A design team reviewing a website together" loading="lazy">
@@ -29,7 +30,6 @@ export function home(){
    <div class="actions">${href('industries','Explore industries','btn primary')}${href('portfolio','See our work','link')}</div>
   </div>
  </section>
- ${industryDirectory(true)}
  ${launchFAQ()}`
 }
 export function domains(){

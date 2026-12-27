@@ -1,3 +1,4 @@
+import { appRoutes } from './app-routes.mjs'
 import { industryRoutes } from './industry-content.mjs'
 import { btn, faqs, href, solo } from '../ui.mjs'
 
@@ -450,7 +451,7 @@ function stages() {
 }
 
 export function enrich(key, body) {
-  if (solo || ['help','status','assurance','managed','maintenance'].includes(key) || Object.hasOwn(industryRoutes,key) || key === 'hub' || key === 'websiteplanner' || key === 'cpanel') return body
+  if (solo || Object.hasOwn(appRoutes,key) || ['help','status','assurance','managed','maintenance'].includes(key) || Object.hasOwn(industryRoutes,key) || key === 'hub' || key === 'websiteplanner' || key === 'cpanel') return body
   if (key === 'home' || key === 'contact') return body
   if (key === 'host') return body.replace('<!--SELECT-HOST-->', hostChoice())
   if (key === 'partners') return body.replace('<!--LEAD-STAGES-->', stages())
