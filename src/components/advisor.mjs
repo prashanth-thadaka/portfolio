@@ -64,10 +64,10 @@ const paths = [
     ],
   },
   {
-    title: 'Improve a business process', icon: 'Workflow',
+    title: 'Build a web app or automate work', icon: 'Workflow',
     need: 'What slows your team down?',
     choices: [
-      ['Tracking work in spreadsheets', 'software', 'Start with one shared record, clear editing permissions and a list of pending tasks.'],
+      ['Managing orders, bookings or customer records', 'software', 'Start with one shared record, clear editing permissions and a list of pending tasks.'],
       ['Repeating manual tasks', 'ai', 'Choose a frequent, predictable task. Keep an approval step for exceptions and measure time saved.'],
       ['Running a resource-heavy app', 'vps', 'Collect peak memory, CPU and storage use before sizing the server and planning backups.'],
     ],

@@ -120,7 +120,7 @@ export function quoteForm(id,service,roles){
 }
 
 function footer(k,logo){
- const cols={'Hosting & domains':['pricing','host','cpanel','migrate','email','vps','domains','transfer'],Websites:['web','websiteplanner','branding','software','growth','ai'],Industries:groups.Industries,Company:['about','technology','brands','portfolio','cases','careers','contact'],Resources:['faq','hub','blog','account','client','partners','dashboard']}
+ const cols={'Hosting & domains':['pricing','host','cpanel','migrate','email','vps','domains','transfer'],'Apps & websites':['software','web','websiteplanner','branding','growth','ai'],Industries:groups.Industries,Company:['about','technology','brands','portfolio','cases','careers','contact'],Resources:['faq','hub','blog','account','client','partners','dashboard']}
  const columns=solo?'':Object.entries(cols).map(([title,arr])=>`<div><h3><span>${title}</span><button type="button" hidden aria-controls="foot-${arr[0]}" aria-expanded="false">${title} [i:ChevronDown]</button></h3><div id="foot-${arr[0]}">${arr.map(j=>href(j)).join('')}</div></div>`).join('')
  return `<footer class="corporateFoot" id="company"><div class="wrap"><div class="footWrap"><div class="footerIntro">${logo}
  <strong>${solo?'A Veehoster brand':'Here when you need us.'}</strong><p>${solo?routes[k][3]+'.':'Get help with your website, domain or account 24 hours a day.'}</p>

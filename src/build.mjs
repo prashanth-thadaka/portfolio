@@ -38,7 +38,7 @@ for(const k of keys){
  const [route,n,,desc]=routes[k],canonical=site+(solo?'':route)
  const noindex=k==='client'||k==='dashboard'||review||k==='lost'
  const root=k==='lost'&&web?'/':solo?'':route.split('/').slice(1).map(()=> '../').join('')
- const title=k==='home'?'Web Design, Hosting & Software Development | Veehoster':(k==='partners'?'Referral & Agency Partner Programme':sectorsByPage[k]?.title||n)+' | '+brand.name
+ const title=k==='home'?'Custom Web Apps, Website Design & Hosting | Veehoster':(k==='partners'?'Referral & Agency Partner Programme':sectorsByPage[k]?.title||n)+' | '+brand.name
  const symbols=new Set()
  const body=shell(k,enrich(k,expandPage(k,pages[k]()+care.serviceFinder(k))),advisor)
  .replace(/href="~([a-z]+)([^"]*)"/g,(_,key,fragment)=>{
@@ -96,7 +96,7 @@ if(split)write('assets/planning.js',`'use strict'\nwindow.vhPlanning=({${depende
 const servicesMap=Object.fromEntries([...groups.Hosting,...groups.Services,'domains'].map(k=>[k,routes[k][1]]))
 const config={cart:mode==='production'?{...cartCatalog,mode:'Staging'}:cartCatalog,preview:review,mail:brand.mail,wa:brand.whatsapp,services:servicesMap,advisor:solo?undefined:advisor}
 const app=read('src/scripts/app.js').replace('/*READERS*/',()=>read('src/scripts/readers.js')) .replace('/*STUDIO*/',()=>read('src/scripts/studio.js')).replace('/*DATA*/',JSON.stringify(config))
-  .replace('/*NAVIGATION*/',()=>read('src/scripts/navigation.js'))
+  .replace('/*NAVIGATION*/',()=>read('src/scripts/navigation.js')+'\n'+read('src/scripts/applications.js'))
   .replace('/*DOMAIN_NAME*/',()=>read('src/scripts/domain-name.mjs').replace('export function','function'))
   .replace('/*DISCOVER*/',()=>read('src/scripts/drafts.js')+'\n'+read('src/scripts/discover.js'))
   .replace('/*TOOLS*/',()=>read('src/scripts/tools.js')+'\n'+read('src/scripts/formats.js'))

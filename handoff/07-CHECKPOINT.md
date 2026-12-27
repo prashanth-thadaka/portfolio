@@ -4,7 +4,11 @@
 
 The light alternative lives on veehoster-corporate, based on [d425b9c](https://github.com/prashanth-thadaka/portfolio/commit/d425b9ce5265d99c52057ac259f28dbd91869801). Compare the three independent private previews before selecting a direction. Leave veehoster-development and veehoster-next intact. Each preview uses separate data.
 
-The homepage introduces four tasks, an indexed service catalogue and industry planning. The header groups services, industries and resources. Pricing rows keep billing and renewal amounts together. Desktop checkout uses a side panel. Account selection and workspace navigation share a light theme. Keep existing roles, payment verification and provider gates intact. Demo logins stay local. No live transactions, customer messages, DNS changes or production deployment are approved.
+The homepage now introduces custom web apps alongside website design, domains, hosting and marketing. The Web Apps link leads directly to software development. The five shortcuts include domain search, hosting plans, migration, website audit and support. Each industry page links to a relevant app example. All 20 profiles reuse the existing Website Planner identifiers. The workflow examples are simulations, with editable choices and a local brief download on the app page. Keep them free of customer data and outbound actions. The shared motion styles honour reduced motion preferences.
+
+Update src/components/applications.mjs, src/scripts/applications.js and src/styles/_interactions.scss for this journey. The private preview is https://veehoster-corporate.veehoster.chatgpt.site and the previous Corporate design is preserved in commit 345b060.
+
+Pricing rows keep billing and renewal amounts together. Desktop checkout uses a side panel. Account selection and workspace navigation share a light theme. Keep existing roles, payment verification and provider gates intact. Demo logins stay local. No live transactions, customer messages, DNS changes or production deployment are approved.
 
 Edit src/styles/_corporate.scss and src/components for this version. The new artwork is in src/assets/atrium.webp and src/assets/office.webp. Use npm run refresh:static to regenerate the static copy. The Git branch retains the provider and preflight code. The private demo uses the isolated preview backend from Next. Never copy development credentials or databases into the preview.
 

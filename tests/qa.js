@@ -77,6 +77,36 @@ async function run() {
       if (d.querySelector('.bar').scrollWidth > w) errors.push('bar')
       if (many('[id]').length !== new Set(many('[id]').map((x) => x.id)).size) errors.push('duplicate id')
       if (!d.fonts.check('600 24px "DM Sans"')) errors.push('font')
+      if (d.querySelector('#appIndustry')) {
+        const picker=d.querySelector('#appIndustry')
+        const original=picker.value
+        const form=d.querySelector('.builder[data-key="software"]')
+        const profiles=JSON.parse(d.querySelector('#appData').textContent)
+        if(profiles.length!==20 || picker.options.length!==profiles.length)errors.push('app industry count')
+        for(const profile of profiles){
+          picker.value=profile.id
+          picker.dispatchEvent(new frame.contentWindow.Event('change',{bubbles:true}))
+          const site=new URL(d.querySelector('#appSite').href)
+          const plan=new URL(d.querySelector('#appPlan').href)
+          if(d.querySelector('#appName').textContent!==profile.title || site.searchParams.get('industry')!==profile.id ||
+            plan.searchParams.get('industry')!==profile.id || plan.hash!=='#planner')errors.push('app destination '+profile.id)
+          if(form && (form.elements['Industry'].value!==profile.name || form.elements['Application'].value!==profile.app ||
+            form.elements['Core module'].value!==profile.module || !form.elements['Workflow'].value.includes(profile.steps[2])))errors.push('app brief '+profile.id)
+          for(let i=0;i<3;i++){
+            if(d.querySelector('#appSteps [aria-current] b')?.textContent!==profile.steps[i])errors.push('example step')
+            if(i!==2)d.querySelector('#stepApp').click()
+          }
+          if(!d.querySelector('.appSample.complete'))errors.push('app example end')
+          for(const x of many('.appStage,.appSample,#appSteps li,.sampleFoot,.appShow,.taskChoices>*'))if(x.scrollWidth>x.clientWidth+2)errors.push('app width '+profile.id+' '+x.className+' '+x.scrollWidth+'/'+x.clientWidth)
+          d.querySelector('#previousApp').click()
+          if(d.querySelector('#appStatus').textContent!=='In review')errors.push('app previous')
+          d.querySelector('#stepApp').click()
+          d.querySelector('#stepApp').click()
+          if(d.querySelector('#appStatus').textContent!=='New')errors.push('app restart')
+        }
+        picker.value=original
+        picker.dispatchEvent(new frame.contentWindow.Event('change',{bubbles:true}))
+      }
       if(d.querySelector('.visitorDesk')){
         const tasks=many('[data-desk-task]')
         if(tasks.length!==4)errors.push('task count')

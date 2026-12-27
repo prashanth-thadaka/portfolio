@@ -1,0 +1,170 @@
+// The task bar, app walkthrough and navigation share the same interaction colours.
+body .bar {
+  .navbtn:is(:hover,:focus-visible,[aria-current],[aria-expanded=true]) {color:$blue}
+  .navItem:is(:hover,:focus-visible,[aria-current]) {background:#eff5ff;color:$blue}
+  .navItem:is(:hover,:focus-visible,[aria-current]) .navGlyph {background:#fff;box-shadow:0 2px 6px #18417016}
+  .navFeature .menuPhoto {transition:filter .25s}
+  .navFeature:hover .menuPhoto {filter:saturate(1.28)}
+  &.scrolled {background:white;box-shadow:0 2px 16px #163f6310,0 1px 0 $rule}
+  @media(min-width:1081px) and (max-width:1210px){
+    .navrow{width:96%;gap:8px}
+    --nav-padding:7px;
+  }
+}
+body.page-home main .atrium {
+  overflow:hidden;
+  em {font-style:normal;position:relative}
+  h1 svg {position:absolute;bottom:-.105em;left:0;width:100%;height:.17em;stroke:#3a9dff;stroke-width:4;stroke-linecap:round;fill:none}
+  p {max-width:32em;margin-top:25px}
+  .actions .btn {min-width:190px}
+  @media(max-width:900px){p{max-width:24em}}
+  @media(max-width:630px){
+    .actions .btn {min-width:0}
+    p {max-width:88%;font-size:1rem;text-wrap:balance}
+  }
+}
+.taskChoices {
+  .shortTask{display:none}
+  >a {text-decoration:none}
+  @media(max-width:1140px) {padding-inline:12px;gap:4px;:is(button,a){font-size:.94rem;gap:6px}}
+  @media(max-width:940px){:is(button,a){flex-direction:column;gap:6px;min-height:78px}}
+  @media(max-width:690px){
+    padding-inline:6px;gap:0;
+    :is(button,a){padding:12px 0 9px;min-height:71px;font-size:clamp(.8rem,2.65vw,.94rem);justify-content:flex-start}
+    :is(button,a)>span:not(.shortTask){display:none}
+    .shortTask{display:block}
+  }
+}
+.appShow {
+  display:grid;grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr);align-items:center;gap:7%;
+  padding-block:var(--section);max-width:1160px;
+  .appCopy>h2 {font-size:clamp(2.05rem,3.27vw,3.15rem);line-height:1.12;text-wrap:balance}
+  .picker {margin-top:28px;max-width:390px}
+  .picker label {font-size:.95rem;font-weight:600;color:$ink}
+  .pickFace input {cursor:pointer;width:100%;margin-top:7px;color:$ink;border:1px solid #bacce1;background:white;border-radius:10px;font-size:1.04rem;min-height:52px;padding:10px 40px 10px 15px;text-overflow:ellipsis;font-weight:550}
+  .pickFace input:not([readonly]) {cursor:text}
+  .pickFace input:is(:focus,:hover) {border-color:$blue}
+  .pickPop {z-index:6}
+  #appBenefit {margin:18px 0 0;font-size:1.055rem;line-height:1.6;color:#435672;max-width:43ch}
+  .actions {margin-top:25px;gap:14px 22px}
+  .actions a {min-height:46px}
+  @media(max-width:980px){gap:4%;width:92%}
+  @media(max-width:790px){
+    grid-template-columns:1fr;gap:26px;max-width:560px;width:89%;
+    .picker{margin-top:18px;max-width:100%}
+    .appCopy>h2 {text-wrap:pretty}
+    .actions {margin-top:17px}
+  }
+  @media(max-width:430px){
+    .actions {justify-content:space-between;gap:8px}
+    .actions a{font-size:.925rem;gap:4px;padding-inline:12px}
+    .actions a.link{padding-inline:0}
+  }
+}
+.page-home .appShow {padding-bottom:0}
+#appContext {font-weight:600;color:$blue;margin-top:20px}
+#appContext+.link {margin-top:8px}
+.landHero .sectorApp {margin-top:13px;min-height:44px}
+.appStage {
+  position:relative;isolation:isolate;padding:clamp(26px,3.6vw,58px);
+  background:linear-gradient(124deg,#f0f6fe,#d7e8ff 60%,#cee1ff);
+  border-radius:23px;overflow:hidden;
+  &:before {
+    content:'';position:absolute;inset:0;z-index:-1;
+    background:radial-gradient(circle at 88% 8%,transparent 0 27%,#ffffff47 27.2% 31%,#ffffff26 31.2% 35%,transparent 35.2%),
+      radial-gradient(circle at 12% 89%,#ffffff40 0 20%,#ffffff26 20.2% 26%,transparent 26.2%);
+  }
+  @media(max-width:480px){padding:14px;border-radius:16px}
+}
+.appSample {
+  max-width:434px;margin:auto;position:relative;background:#fff;color:$ink;box-shadow:0 18px 46px -14px #10387538,0 2px 4px #12345e0a;
+  border-radius:16px;padding:clamp(18px,2vw,30px);
+  .appSampleHead,.appTicket,.sampleFoot,.sampleFoot button {display:flex;align-items:center;gap:12px}
+  #appGlyph span {width:50px;height:50px;display:grid;place-items:center;background:#eaf3ff;color:$blue;border-radius:12px}
+  #appGlyph .ico {width:26px;height:26px}
+  .appSampleHead {padding-bottom:20px;border-bottom:1px solid $rule}
+  .appSampleHead small {font-weight:500;display:block;color:var(--muted);font-size:.875rem}
+  .appSampleHead h3 {font-size:clamp(1.14rem,1.45vw,1.4rem);margin:3px 0 0;line-height:1.22}
+  .appTicket,.sampleFoot {justify-content:space-between;flex-wrap:wrap}
+  .appTicket {margin-top:21px;gap:6px}
+  #appRecord{font-size:1rem;font-weight:600}
+  #appStatus {font-size:.85rem;font-weight:600;color:#0846a5;padding:4px 9px;background:#edf5ff;border-radius:7px}
+  #appSteps {list-style:none;margin:16px 0 22px;padding:0;display:grid;gap:18px}
+  li {display:flex;align-items:center;gap:12px;position:relative;color:#55647c}
+  li b {font-weight:450;font-size:1rem;line-height:1.35}
+  li span {display:grid;place-items:center;width:23px;height:23px;flex:none;border:1.5px solid #b5c7e0;border-radius:50%;background:#fff}
+  li:not(:last-child):before {content:'';position:absolute;inset:50% auto auto 11px;width:2px;height:calc(100% + 18px);background:#d7e1ee}
+  li span {position:relative}
+  li .ico {opacity:0;width:15px;height:15px;stroke-width:2.8}
+  li[aria-current] span {border-color:$blue;box-shadow:inset 0 0 0 5px white;background:$blue}
+  li[aria-current] b {font-weight:600;color:$ink}
+  li.passed span {border-color:#0c8063;background:#0c8063;color:white;box-shadow:none}
+  li.passed .ico {opacity:1}
+  li.passed:before {background:#6ec4ac}
+  &.complete #appStatus {background:#e5f8f2;color:#09684e}
+  .sampleFoot button {font-size:.93rem;font-weight:600;gap:7px;min-height:44px;border-radius:8px}
+  #stepApp {border:1px solid #bfd4f4;color:$blue;background:#f4f8ff;justify-content:center;min-width:112px}
+  #stepApp:hover {background:#e5efff;border-color:#9ab7ee}
+  #previousApp {color:#445976}
+  #previousApp:hover:not(:disabled) {color:$blue}
+  #previousApp:disabled {color:#708198;cursor:default}
+  @media(max-width:480px){
+    .appSampleHead{gap:8px}
+    #appGlyph span {width:40px;height:40px}
+    li b{font-size:.94rem}
+    .sampleFoot{gap:7px}
+  }
+}
+// Feedback is bounded to a single interaction and doesn't shift neighbouring content.
+@keyframes vhArrive {from{opacity:.28;translate:0 10px}}
+@keyframes vhGlide {from{scale:1.045}}
+@keyframes vhDraw {from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes vhTick {from{scale:.72}65%{scale:1.12}}
+@keyframes vhDrawer {from{translate:28px 0;opacity:.6}}
+@keyframes vhWash {from{background-position:90% 0}to{background-position:10% 0}}
+@media(prefers-reduced-motion:no-preference) {
+  body.page-home .atrium {
+    img {animation:vhGlide 2.2s ease-out}
+    h1 path {stroke-dasharray:1;animation:vhDraw .8s .32s ease-out both}
+    p,.actions {animation:vhArrive .52s .06s ease-out backwards}
+    .actions {animation-delay:.14s}
+  }
+  .appSample li[aria-current] span,.appSample li.passed .ico,.bar .basket span:not([hidden]) {animation:vhTick .32s ease-out}
+  .appStage {background-size:145% 100%;animation:vhWash 4s ease-in-out alternate 2}
+  .visitorDesk>.deskTask:not([hidden]),.visitorDesk>.domain:not([hidden]),.tier .moreFeatures:not([hidden]),.accordion details[open]>div,.wpCard:not([hidden]),.deskResults,.landBill,.flyout .navFeature .menuPhoto {animation:vhArrive .27s ease-out}
+  .btn,.taskChoices>*,.serviceArt,.navGlyph,.landDirectoryItem,.sampleFoot button,.tier,.project,.deskRail nav :is(a,button),.picker input,.deskFind,.accessGrid article {transition:box-shadow .2s,border-color .2s,color .2s,background-color .2s,translate .18s,scale .16s}
+  body :is(.btn,.sampleFoot button,.navItem,.taskChoices>*,.picks button,.landDirectoryItem,.navActions button):active:not(:disabled) {scale:.974}
+  @media(min-width:760px){
+    dialog#panel[open]:has(:is(#basketView,#checkoutView,#paymentView,#orderReview):not([hidden])) {animation:vhDrawer .25s ease-out}
+  }
+  @media(hover:hover) and (pointer:fine){
+    body main .btn:hover:not(:disabled),.landDirectoryItem:hover,.project:hover {translate:0 -2px;box-shadow:0 6px 18px -7px #1b448742}
+    body main .btn.primary:hover:not(:disabled) {box-shadow:0 8px 23px -9px #094db99c}
+    .navItem:hover .navGlyph,.service:hover .serviceArt {scale:1.055}
+    .taskChoices .ico,.deskRail nav .ico,.link .ico {transition:translate .18s ease}
+    .taskChoices>:hover .ico,.deskRail nav :hover>.ico,.link:hover .ico {translate:0 -2px}
+    body main .accessGrid article:hover,body main .pricing .tier:not(.chosen):hover {border-color:#a5c1e9;box-shadow:0 7px 23px #21477b0c}
+    .bar .navbtn:hover .navLabel:after {transform:translateX(-50%) scaleX(.72)}
+  }
+}
+
+@media(prefers-reduced-motion:no-preference) {
+  .appSample.changing .appSampleHead,.appSample.changing #appSteps,.appSample.changing .appTicket {animation:vhArrive .27s ease both}
+  .appSample.changing #appSteps {animation-delay:.045s}
+  .appSample li:before {transition:background-color .35s ease}
+  .appSample li span {transition:border-color .2s,background-color .2s}
+  .steps li,.featureList article,.landOptions button,.wpOption>span,.briefDrawer,.sector,.contacts a {transition:box-shadow .18s,border-color .18s,background-color .18s}
+  @media(hover:hover) and (pointer:fine){
+    body main :is(.landOptions button,.wpOption>span,.featureList article:has(a),.contacts a):hover {box-shadow:0 6px 18px #1b448711;border-color:#9db9e3}
+    .navFeature:hover .menuPhoto {scale:1.015}
+    .navFeature .menuPhoto {transition:scale .22s,filter .22s}
+  }
+  @supports (animation-timeline:view()) {
+    @keyframes vhEnterSection {from {opacity:.68;translate:0 12px} to {opacity:1;translate:0 0}}
+    main :where(.studioStories img,.steps,.featureList,.appSample,.landJourney>div,.pricingHeading,.accessGrid,.projects) {
+      animation:vhEnterSection linear both;
+      animation-timeline:view();
+      animation-range:entry 0% entry 40%;
+    }
+  }
+}

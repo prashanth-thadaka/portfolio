@@ -34,8 +34,9 @@
         url.search = new URLSearchParams({ package: group, level, term: 'annual' })
         url.hash = 'hosting'
       }
+      if(key==='software')url.hash='applications'
       $('#guideLink').href = url.href
-      $('#guideLink span').textContent = plan ? 'Compare plans' : 'Explore service'
+      $('#guideLink span').textContent = plan ? 'Compare plans' : key==='software'?'Try a web app example':'Explore service'
       const planner = $('#guidePlanner')
       planner.hidden = key !== 'web'
       if (!planner.hidden) {

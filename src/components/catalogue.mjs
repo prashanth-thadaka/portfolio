@@ -29,8 +29,8 @@ const services = [
     price: 29999,
     unit: 'project',
     summary: 'Manage orders, client records and approvals in one custom app.',
-    action: 'View use cases',
-    section: 'guide',
+    action: 'Try an example',
+    section: 'applications',
   },
   {
     key: 'growth',
@@ -104,7 +104,7 @@ function serviceCard({ key, group, price, unit, summary, action, section }, inde
 export function serviceCatalogue() {
   return `<section id="services" class="block" aria-labelledby="serviceTitle"><div class="wrap serviceIndex">
   <div class="indexRail"><p class="eyebrow">Our services</p><h2 id="serviceTitle">What can we help you with?</h2>
-   ${picks('Browse services',['Featured','Build a website','Host a website','Grow online'],'filter')}
+   ${picks('Browse services',['Featured','Apps & websites','Hosting & domains','Grow online'],'filter')}
    <button class="link" data-advisor>[i:Compass] Help me choose</button>
   </div>
   <div><div class="catalog" aria-live="polite">${services.map(serviceCard).join('')}</div>

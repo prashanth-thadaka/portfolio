@@ -60,11 +60,11 @@ body.page-home main .atrium {
   border:1px solid #dce4ee;border-radius:18px;
 }
 .taskChoices {
-  display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid $rule;padding:0 var(--desk-pad);gap:10px;
-  button {display:flex;align-items:center;justify-content:center;gap:10px;color:#435575;position:relative;
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-bottom:1px solid $rule;padding:0 var(--desk-pad);gap:10px;
+  :is(button,a) {display:flex;align-items:center;justify-content:center;gap:10px;color:#435575;position:relative;
     font-weight:550;min-height:70px;line-height:1.22;text-align:center;font-size:1.03rem}
   .ico {width:22px;height:22px}
-  button:hover,button[aria-pressed=true]{color:$blue}
+   :is(button,a):is(:hover,:focus-visible),button[aria-pressed=true]{color:$blue}
   button[aria-pressed=true]:after {content:"";position:absolute;inset:auto 0 -1px;height:3px;background:$blue}
 }
 .visitorDesk .deskTask {display:flex;align-items:center;justify-content:space-between;gap:22px 36px;padding:34px var(--desk-pad);min-height:168px;
@@ -96,7 +96,7 @@ body main #domains .extensions button:is([aria-pressed=true],:hover){background:
     p{max-width:26em}
   }
   .visitorDesk {width:90%}
-  .taskChoices button {font-size:.95rem}
+  .taskChoices :is(button,a) {font-size:.95rem}
   body.page-home main .visitorDesk .domain #domainHint {display:block}
 }
 @media(max-width:810px) {
@@ -108,7 +108,7 @@ body main #domains .extensions button:is([aria-pressed=true],:hover){background:
     .btn {padding-inline:18px;min-height:48px;font-size:.95rem}
   }
   .taskChoices {gap:5px;padding:0 12px}
-  .taskChoices button {flex-direction:column;gap:5px;font-size:.9rem;min-height:79px}
+  .taskChoices :is(button,a) {flex-direction:column;gap:5px;font-size:.9rem;min-height:79px}
   .visitorDesk .deskTask {flex-direction:column;align-items:flex-start;.actions{flex-direction:row;gap:10px 22px}}
   body.page-home main .visitorDesk .domain {
     .domainBrand {position:static;margin:0 auto 10px;justify-content:center}
@@ -130,8 +130,8 @@ body main #domains .extensions button:is([aria-pressed=true],:hover){background:
  }
  .visitorDesk {width:92%;--desk-pad:16px;margin-top:-57px;border-radius:14px}
  .taskChoices {padding-inline:6px;gap:0}
- .taskChoices button {font-size:.825rem;gap:7px;padding:10px 4px;justify-content:flex-start;min-height:84px;text-wrap:balance}
- .taskChoices button .ico {height:21px;width:21px}
+ .taskChoices :is(button,a) {font-size:.825rem;gap:7px;padding:10px 4px;justify-content:flex-start;min-height:84px;text-wrap:balance}
+ .taskChoices :is(button,a) .ico {height:21px;width:21px}
  body.page-home main .visitorDesk .domain {padding-block:18px 12px}
  body.page-home main .visitorDesk .domain .searchbox,body.page-domains main .domain .searchbox {
    background:none;border:0;#domain{border-radius:8px;font-size:1rem}

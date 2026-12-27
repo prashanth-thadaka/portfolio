@@ -22,7 +22,8 @@ function hero(key,p,url) {
       <h1>${p.headline[0]} <span>${p.headline[1]}</span></h1>
       <p class="lead">${p.lead}</p>
       <div class="actions">${href(url,'[i:Compass] '+p.cta,'btn primary','data-land-start')}
-        <a class="btn outline" href="#site-packages">View packages [i:ArrowDown]</a></div>
+        <a class="btn outline" href="#site-packages">View packages</a></div>
+      ${href('software?industry='+p.profile+'#applications','[i:Blocks] Explore web apps for '+e(p.name.toLowerCase()),'link sectorApp')}
     </div>
     <div class="landArt" aria-hidden="true">
       <div class="landWindow">

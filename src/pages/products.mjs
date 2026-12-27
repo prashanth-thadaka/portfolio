@@ -1,3 +1,4 @@
+import {applications} from '../components/applications.mjs'
 import { industryDirectory } from './industry-sites.mjs'
 import {serviceCatalogue} from '../components/catalogue.mjs'
 import {launchFAQ,renewal,migration,disk,inboxRoles} from '../components/tools.mjs'
@@ -16,11 +17,12 @@ function visitorDesk(){
    ['ScanLine','Website audit','checkup'],
    ['Headset','Get support','assistance']
  ]
- const tab=([ico,title,id],i)=>`<button type="button" id="open-${id}" aria-pressed="${!i}" aria-controls="${id}" data-desk-task="${id}">[i:${ico}] ${title}</button>`
+ const compact={domains:'Domains',relocate:'Move site',checkup:'Audit',assistance:'Help'}
+ const tab=([ico,title,id],i)=>`<button type="button" id="open-${id}" aria-pressed="${!i}" aria-controls="${id}" data-desk-task="${id}" aria-label="${title}">[i:${ico}] <span>${title}</span><span class="shortTask">${compact[id]}</span></button>`
  const panel=(id,title,detail,links)=>`<section id="${id}" class="deskTask" aria-labelledby="open-${id}" hidden>
    <div><h2>${title}</h2><p>${detail}</p></div><div class="actions">${links}</div></section>`
  return `<div class="visitorDesk wrap">
-   <div class="taskChoices" role="group" aria-label="Website tools">${options.map(tab).join('')}</div>
+   <div class="taskChoices" role="group" aria-label="Website tools">${tab(options[0],0)}<a data-goal="host" href="#hosting" data-show-hosting aria-label="View hosting plans">[i:Server] <span>Hosting plans</span><span class="shortTask">Hosting</span></a>${options.slice(1).map((o,i)=>tab(o,i+1)).join('')}</div>
    ${domain(true)}
    ${panel('relocate','Keep your domain and move your website','Check what to back up and how to protect your email before switching hosts.',
       href('hub#migration','Assess my move','btn primary')+href('migrate','Migration guide','link','data-goal="migrate"'))}
@@ -34,17 +36,18 @@ export function home(){
  return `<section class="atrium" data-scene="home">
     <img src="assets/atrium.webp" alt="" width="1983" height="793" fetchpriority="high">
     <div class="wrap">
-      <h1>Web design &amp; hosting<br><span>under one roof.</span></h1>
-      <p>From your first domain to a custom website, get everything you need to grow online with one team and 24/7 support.</p>
-      <div class="actions">${href('websiteplanner','Plan your website','btn primary','data-goal="websiteplanner"')}<a class="btn outline" data-goal="host" href="#hosting" data-show-hosting>View hosting plans</a></div>
+      <h1>Web apps &amp; websites<br><span>for every <em>industry.<svg viewBox="0 0 270 13" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M3 10Q123 -4 267 7"/></svg></em></span></h1>
+      <p>One team for custom software, web design, domains, hosting and digital marketing. Here for you 24/7.</p>
+      <div class="actions"><a class="btn primary" href="#applications">Explore web apps</a>${href('websiteplanner','Plan a website','btn outline','data-goal="websiteplanner"')}</div>
     </div>
   </section>
   ${visitorDesk()}
+  ${applications()}
   ${serviceCatalogue()}
   <section class="studioStories wrap" id="portfolio">
     <img loading="lazy" width="900" height="600" alt="Designers working together in the studio" src="assets/studio-2.webp">
-    <div>${head('Industry expertise','Start with what your customers need.','A school needs a way to arrange visits. A restaurant needs a menu and reservations. Choose your industry to see a practical plan for your website.')}
-    <div class="actions">${btn('#industryWebsites','Find your industry')}${href('portfolio','Our work','link')}</div></div>
+    <div>${head('Industry expertise','A website built around your customers.','Help parents arrange a campus visit, diners reserve a table or shoppers track an order. Choose your industry to see suggested pages, features and pricing.')}
+    <div class="actions">${btn('#industryWebsites','Explore websites')}${href('portfolio','Our work','link')}</div></div>
   </section>
   ${industryDirectory(true)}
   ${pricing('home')}

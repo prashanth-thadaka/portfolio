@@ -5,7 +5,7 @@ const sections = {
   Services: {
     icon:'LayoutGrid',
     columns:[
-      ['Build & grow','web','software','branding','growth','ai'],
+      ['Build & grow','web','maintenance','branding','growth','ai'],
       ['Hosting & domains','host','domains','email','vps','migrate'],
     ],
     feature:['Planning a website?','Choose an industry and see a tailored package with an estimate.','websiteplanner','Website planner','PanelsTopLeft'],
@@ -68,7 +68,7 @@ const hints = {
 
 function featureCard(group,feature,href){
   const [title,copy,url,label,icon]=feature
-  return href(url,`<span class="menuPhoto photo${group}"></span><strong>${title}</strong><small>${copy}</small><span>[i:${icon}] ${label}</span>`,'navFeature')
+  return href(url,`<span class="menuPhoto photo${group}" aria-hidden="true"></span><strong>${title}</strong><small>${copy}</small><span>[i:${icon}] ${label}</span>`,'navFeature')
 }
 export function navigation(k, logo, target, { solo, href, ask, e }) {
   const current = (page) => (page === k ? 'aria-current="page"' : '')
@@ -105,6 +105,7 @@ export function navigation(k, logo, target, { solo, href, ask, e }) {
       cls + (k === 'dashboard' ? ' active' : ''),
       current('partners') + ' aria-label="Refer &amp; Earn 30% commission"',
     )
+  const apps = href('software','<span class="navSymbol">[i:Blocks]</span><span class="navLabel">Web Apps</span>','navbtn appsNav',current('software'))
   const rates =
     href(
       'pricing',
@@ -116,7 +117,7 @@ export function navigation(k, logo, target, { solo, href, ask, e }) {
     href('contact?service=support', '[i:Headset] Support') + href('contact', '[i:MessagesSquare] Contact us')
   const nav = solo
     ? '<a class="navbtn" href="#guide"><span class="navLabel">Solutions</span></a><a class="navbtn" href="#planner"><span class="navLabel">Plan a website</span></a><a class="navbtn" href="#questions"><span class="navLabel">FAQs</span></a>'
-    : `${Object.entries(sections).map(pair=>menu(pair)+(pair[0]==='Industries'?rates:'')).join('')}${earn('navbtn partnerLink')}<div class="mobileLinks">${help}</div>`
+    : `${apps}${Object.entries(sections).map(pair=>menu(pair)+(pair[0]==='Industries'?rates:'')).join('')}${earn('navbtn partnerLink')}<div class="mobileLinks">${help}</div>`
   const signIn = solo
     ? ask(target, 'Contact us', 'primary quote')
     : href('account', '[i:UserRound] Sign in', 'btn outline quote', current('account'))
