@@ -153,12 +153,12 @@ const account = () => {
     ['ShieldCheck','Admin','Access your assigned sales, billing or support workspace.','dashboard#crm','Admin sign in'],
   ]
   return `<section class="accessHub"><div class="wrap">
-    <div class="accessTitle"><h1>Sign in to Veehoster</h1><p>Choose the account you’d like to access.</p></div>
+    <div class="accessTitle"><div class="welcomePhoto" aria-hidden="true"></div><h1>Welcome back.</h1><p>Choose your Veehoster account to sign in.</p></div>
     <div class="accessGrid">${options.map(([i,h,p,key,label],n)=>`<article>
     ${n===0?currents('account'):''}
     <div class="roleBadge">${icon(i)}</div>
     <h2>${h}</h2><p>${p}</p>
-    ${btn(key,label,n===0?'white':'outline')}
+    ${btn(key,label,n===0?'primary':'outline')}
     </article>`).join('')}</div>
     <div class="accessInfo" id="user-access" tabindex="-1" hidden>
       <div><h2>[i:Server] Hosting control panel</h2><p>Open the cPanel link in your hosting welcome email. Use the hosting username in that message and your cPanel password.</p>${href('cpanel#tour', 'Explore the cPanel guide', 'link')}</div>

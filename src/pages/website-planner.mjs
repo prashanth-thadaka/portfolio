@@ -111,7 +111,7 @@ function reviewStep() {
 export function websiteplanner() {
   return `<section id="websitePlanner"><div class="wrap">
     <div class="wpIntro"><div><h1>Website <span>Planner</span></h1>
-      <p class="lead">Choose a goal, compare costs and download your personalised website brief.</p></div>
+      <p class="lead">Tell us what your website should do. Review the suggested package, then download your brief or add it to the cart.</p></div>
       <nav aria-label="Website planner steps">${['Project','Package','Summary'].map((label,i)=>
         `<button type="button" data-wp-step="${i}"><span>${i+1}</span>${label}</button>`).join('')}</nav>
     </div>

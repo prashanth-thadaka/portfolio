@@ -58,8 +58,8 @@ export function careers(){
 export function contact(){
  return `<section class="contact contactPage" data-scene="contact"><div class="wrap grid">
    <div class="contactIntro">
-    <p class="eyebrow">24-hour support</p><h1>How can we <span>help you?</span></h1>
-    <p class="lead">Talk to our team about a new website or get help with an existing service.</p>
+    <p class="eyebrow">Contact Veehoster</p><h1>How can we <span>help you?</span></h1>
+    <p class="lead">Tell us about your project or ask for help with a service. Our support team is available 24/7.</p>
     ${contacts()}
     <div id="account" class="contactHelp">
      ${href('help','[i:BookOpen] Help Centre','link')}

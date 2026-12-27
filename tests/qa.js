@@ -77,6 +77,16 @@ async function run() {
       if (d.querySelector('.bar').scrollWidth > w) errors.push('bar')
       if (many('[id]').length !== new Set(many('[id]').map((x) => x.id)).size) errors.push('duplicate id')
       if (!d.fonts.check('600 24px "DM Sans"')) errors.push('font')
+      if(d.querySelector('.visitorDesk')){
+        const tasks=many('[data-desk-task]')
+        if(tasks.length!==4)errors.push('task count')
+        for(const tab of [...tasks,tasks[0]]){
+          tab.click()
+          const destination=d.getElementById(tab.getAttribute('aria-controls'))
+          if(destination.hidden||tab.getAttribute('aria-pressed')!=='true'||many('[data-desk-task][aria-pressed=true]').length!==1)errors.push('task selection')
+          if(destination.scrollWidth>destination.clientWidth+2)errors.push('task overflow '+tab.dataset.deskTask)
+        }
+      }
       const serviceTitle = d.querySelector('#serviceTitle')
       if (serviceTitle && w <= 680) {
         const heading = serviceTitle.getBoundingClientRect()
@@ -90,20 +100,17 @@ async function run() {
         if (items.length !== [6, 3, 4, 2][+tab.dataset.filter]) errors.push('service count')
         const baselines = new Map()
         for (const item of items) {
-          const lead = item.classList.contains('serviceLead')
-          const art = item.querySelector(lead ? '.serviceArt img[src]' : '.serviceArt svg[fill="none"]')
+          const art = item.querySelector('.serviceArt svg[fill="none"]')
           if (!art || !item.querySelector('.serviceAction[href]')) {
             errors.push('service layout')
             continue
           }
-          if (art.complete && !art.naturalWidth) errors.push('service artwork failed')
           const card = item.getBoundingClientRect()
           const image = art.getBoundingClientRect()
           if (image.right > card.right + 1 || image.bottom > card.bottom + 1) errors.push('cropped service image')
-          if (lead) {
-            const action = item.querySelector('a').getBoundingClientRect()
-            if (image.left < action.right && image.bottom > action.top) errors.push('service button overlap')
-          }
+          const action = item.querySelector('.serviceAction').getBoundingClientRect()
+          if (image.left < action.right && image.right > action.left &&
+              image.bottom > action.top && image.top < action.bottom) errors.push('service button overlap')
           const row = Math.round(card.top)
           const price = item.querySelector('.startingPrice strong').getBoundingClientRect().top
           if (baselines.has(row) && Math.abs(baselines.get(row) - price) > 1)
@@ -211,14 +218,14 @@ async function run() {
       if (d.querySelector('.refHero, .accessHub') && !d.querySelector('.vx-scene.currents g path'))
         errors.push('background illustration')
       if (many('.motion').length) errors.push('animation controls')
-      if (!many('.vx-scene').length && !d.querySelector('#clientBrand')?.content.querySelector('.vx-scene') && !d.querySelector('#portalWelcome,.nextHero img.heroGlass[src],.glassMast .glassModel[data-scene],.page-pricing,.page-contact')) errors.push('art')
+      if (!many('.vx-scene').length && !d.querySelector('#clientBrand')?.content.querySelector('.vx-scene') && !d.querySelector('#portalWelcome,.atrium img[src],.businessIntro[data-scene] .officeShot,.page-pricing,.page-contact')) errors.push('art')
       for (const el of many('.vx-scene use'))
         if (!d.getElementById(el.getAttribute('href').slice(1))) errors.push('symbol')
       for (const b of many('[data-period],[data-category]')) {
         b.click()
         if (
-          w > 740 &&
-          new Set(many('.tierBody').map((c) => Math.round(c.getBoundingClientRect().top))).size > 1
+          w > 1000 &&
+          new Set(many('.tierHeading .cartPlan').map((c) => Math.round(c.getBoundingClientRect().left))).size > 1
         )
           errors.push('alignment-' + b.innerText)
         if (many('.tier').some((c) => !c.querySelector('.cost strong').innerText.includes('₹')))

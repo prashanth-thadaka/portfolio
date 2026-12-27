@@ -2,74 +2,39 @@ import { routes } from '../config.mjs'
 
 // One canonical section per page keeps the header from highlighting two menus.
 const sections = {
-  Websites: {
-    icon: 'PanelsTopLeft',
-    columns: [
-      ['Design & development', 'web', 'software', 'branding', 'growth'],
-      ['Solutions', 'industries', 'maintenance', 'ai', 'portfolio'],
+  Services: {
+    icon:'LayoutGrid',
+    columns:[
+      ['Build & grow','web','software','branding','growth','ai'],
+      ['Hosting & domains','host','domains','email','vps','migrate'],
     ],
-    feature: [
-      'Website Planner',
-      'Choose your industry, tailor a package and see your estimate.',
-      'websiteplanner',
-      'Plan my website',
-      'PanelsTopLeft',
-    ],
+    feature:['Planning a website?','Choose an industry and see a tailored package with an estimate.','websiteplanner','Website planner','PanelsTopLeft'],
   },
-  Hosting: {
-    icon: 'Server',
-    columns: [
-      ['Hosting services', 'host', 'managed', 'vps', 'email'],
-      ['Setup & management', 'cpanel', 'migrate', 'support'],
+  Industries: {
+    icon:'Building2',
+    columns:[
+      ['Education & health','schools','colleges','coaching','healthcare','clinics'],
+      ['Commerce & services','ecommerce','restaurants','hotels','realestate','consultants'],
     ],
-    feature: [
-      'Find your plan',
-      'Compare storage, mailboxes and billing options side by side.',
-      'host#hosting',
-      'Compare plans',
-      'Columns3',
-    ],
+    feature:['Industry solutions','Find features and website packages for your type of business.','industries','All industries','Building2'],
   },
-  Domains: {
-    icon: 'Globe',
-    columns: [['Domain services', 'domains', 'transfer']],
-    feature: [
-      'Already registered?',
-      'Keep your next renewal date in your calendar.',
-      'domains#renewal',
-      'Set a reminder',
-      'CalendarClock',
+  Resources: {
+    icon:'BookOpen',
+    columns:[
+      ['Support & tools','help','hub','cpanel','status','contact'],
+      ['About Veehoster','about','portfolio','cases','blog','careers'],
     ],
-  },
-  Explore: {
-    icon: 'BookOpen',
-    columns: [
-      ['Help & tools', 'help', 'faq', 'status', 'contact'],
-      ['Company', 'about', 'cases', 'blog', 'careers'],
-    ],
-    feature: [
-      'Already online?',
-      'Review a website, plan a move or find a domain name.',
-      'hub',
-      'Open website tools',
-      'ScanLine',
-    ],
-  },
+    feature:['Already online?','Check your current site and prepare for a move.','hub#migration','Migration assessment','ArrowLeftRight'],
+  }
 }
-const owner = {
-  schools:'Websites', healthcare:'Websites', realestate:'Websites', restaurants:'Websites', ecommerce:'Websites',
-  websiteplanner: 'Websites',
-  portfolio: 'Websites',
-  technology: 'Websites',
-  industries: 'Websites',
-  learning: 'Explore',
-  workspace: 'Explore',
-  commerce: 'Explore',
-  clarity: 'Explore',
-  modern: 'Explore',
-  purpose: 'Explore',
+const owner={
+  websiteplanner:'Services',industries:'Industries',localbusiness:'Industries',transfer:'Services',managed:'Services',maintenance:'Services',
+  learning:'Resources',workspace:'Resources',commerce:'Resources',clarity:'Resources',modern:'Resources',purpose:'Resources'
 }
 const hints = {
+  schools:'Admissions and school visits', colleges:'Courses and applications',coaching:'Batches and trial classes',
+  healthcare:'Services and appointments',clinics:'Patient visits and enquiries', ecommerce:'Catalogues and online sales',
+  restaurants:'Menus and bookings',hotels:'Rooms and reservations',realestate:'Properties and site visits',consultants:'Expertise and consultations',
   managed: 'Hosting with ongoing website care',
   maintenance: 'Updates, fixes and backups',
   status: 'Check service availability',
@@ -101,33 +66,9 @@ const hints = {
   contact: 'Discuss a project or get help',
 }
 
-// Decorative line drawings share a palette and adapt to each panel.
-const scenes = {
-  Websites: `<rect x="22" y="14" width="125" height="81" rx="9"/><path d="M22 32h125M32 23h1m7 0h1m7 0h1M36 49h38m-38 9h27M36 76h23"/>
- <path class="wash" d="M87 43h45v38H87z"/><path d="m87 71 13-14 11 10 6-5 15 13"/><circle cx="118" cy="52" r="3"/>
- <rect x="128" y="46" width="35" height="61" rx="7"/><path d="M140 53h11m-8 47h6"/>
- <path class="solid" d="m72 70 24 13-11 3-5 11Z"/>`,
-  Hosting: `<g transform="translate(0 -1)">
- <path class="wash" d="M35 36 59 13h68l20 23v54H35Z"/>
- ${[31, 55, 79].map((y) => `<g transform="translate(34 ${y})"><rect width="114" height="22" rx="6"/><path d="M12 11h29m32 0h.5m9 0h.5m9 0h.5" stroke-width="3"/></g>`).join('')}
- <path class="wash" d="M137 54q10 8 25 9c0 24-6 34-25 43-18-9-24-19-24-43q14-1 24-9Z"/><path d="m127 79 7 7 14-16" stroke-width="3.5"/></g>`,
-  Domains: `<circle cx="90" cy="58" r="45"/><ellipse cx="90" cy="58" rx="22" ry="45"/>
- <path d="M45 58h90M54 31q36 20 72 0M54 84q36-18 72 0"/>
- <rect x="20" y="46" width="140" height="27" rx="13.5"/>
- <circle cx="37" cy="59" r="6"/><path d="m42 64 4 4M56 60h48"/><rect class="solid" x="122" y="52" width="31" height="15" rx="7.5"/>`,
-  Explore: `<path class="wash" d="M21 26h138v70H98l-8 7-8-7H21Z"/>
- <path fill="white" d="M90 94Q70 79 29 86V17q41-7 61 8 20-15 61-8v69q-41-7-61 8Z"/>
- <path d="M90 26v68M43 35q16-2 33 4M43 48q16-2 33 4M43 61q14-2 24 2M103 51q16-5 32-4M103 65q15-5 28-4"/>
- <path class="solid" d="M117 16v23l8-6 8 6V13Z"/>`,
-}
-function featureCard(group, feature, href) {
-  const [title, copy, url, label, icon] = feature
-  return href(
-    url,
-    `<svg viewBox="0 0 180 116" aria-hidden="true" class="navScene" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${scenes[group]}</svg>
-    <strong>${title}</strong><small>${copy}</small><span>[i:${icon}] ${label}</span>`,
-    'navFeature',
-  )
+function featureCard(group,feature,href){
+  const [title,copy,url,label,icon]=feature
+  return href(url,`<span class="menuPhoto photo${group}"></span><strong>${title}</strong><small>${copy}</small><span>[i:${icon}] ${label}</span>`,'navFeature')
 }
 export function navigation(k, logo, target, { solo, href, ask, e }) {
   const current = (page) => (page === k ? 'aria-current="page"' : '')
@@ -164,21 +105,21 @@ export function navigation(k, logo, target, { solo, href, ask, e }) {
       cls + (k === 'dashboard' ? ' active' : ''),
       current('partners') + ' aria-label="Refer &amp; Earn 30% commission"',
     )
-  const shortcuts =
+  const rates =
     href(
       'pricing',
       '<span class="navSymbol">[i:Tags]</span><span class="navLabel">Pricing</span>',
       'navbtn',
       current('pricing'),
-    ) + earn('navbtn partnerLink')
+    )
   const help =
     href('contact?service=support', '[i:Headset] Support') + href('contact', '[i:MessagesSquare] Contact us')
   const nav = solo
     ? '<a class="navbtn" href="#guide"><span class="navLabel">Solutions</span></a><a class="navbtn" href="#planner"><span class="navLabel">Plan a website</span></a><a class="navbtn" href="#questions"><span class="navLabel">FAQs</span></a>'
-    : `${Object.entries(sections).map(menu).join('')}${shortcuts}<div class="mobileLinks">${help}</div>`
+    : `${Object.entries(sections).map(pair=>menu(pair)+(pair[0]==='Industries'?rates:'')).join('')}${earn('navbtn partnerLink')}<div class="mobileLinks">${help}</div>`
   const signIn = solo
     ? ask(target, 'Contact us', 'primary quote')
-    : href('account', '[i:UserRound] Sign in', 'btn primary quote', current('account'))
+    : href('account', '[i:UserRound] Sign in', 'btn outline quote', current('account'))
   return `<a class="skip" href="#main">Skip to content</a>
     <header class="bar"><div class="wrap navrow">${logo}
       <nav id="navigation" aria-label="Main">${nav}</nav>

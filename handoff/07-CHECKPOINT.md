@@ -1,5 +1,13 @@
 # 07 • Resume record
 
+## 27 December 2026 • Veehoster Corporate
+
+The light alternative lives on veehoster-corporate, based on [d425b9c](https://github.com/prashanth-thadaka/portfolio/commit/d425b9ce5265d99c52057ac259f28dbd91869801). Compare the three independent private previews before selecting a direction. Leave veehoster-development and veehoster-next intact. Each preview uses separate data.
+
+The homepage introduces four tasks, an indexed service catalogue and industry planning. The header groups services, industries and resources. Pricing rows keep billing and renewal amounts together. Desktop checkout uses a side panel. Account selection and workspace navigation share a light theme. Keep existing roles, payment verification and provider gates intact. Demo logins stay local. No live transactions, customer messages, DNS changes or production deployment are approved.
+
+Edit src/styles/_corporate.scss and src/components for this version. The new artwork is in src/assets/atrium.webp and src/assets/office.webp. Use npm run refresh:static to regenerate the static copy. The Git branch retains the provider and preflight code. The private demo uses the isolated preview backend from Next. Never copy development credentials or databases into the preview.
+
 ## 27 December 2026 • Veehoster Next design exploration
 
 This branch, veehoster-next, is an independent design alternative based on [2e97bfe](https://github.com/prashanth-thadaka/portfolio/commit/2e97bfe74dc81a73e433ca9f5fe09d5d4afe6068). Keep veehoster-development and the original private Studio preview intact. Compare both designs before choosing a direction. The owner has deferred Cloudflare configuration.

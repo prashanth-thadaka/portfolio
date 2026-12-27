@@ -1,0 +1,362 @@
+// White surfaces, cobalt actions, deep ink for text.
+$rule:#dfe5ef;
+$ink:#0c2040;
+$blue:#084cc1;
+:root {
+ --navy:#0c2040; --text:#142743; --secondary:#12365f; --blue:#084cc1; --blue-text:#084aba;
+ --muted:#506079; --border:#dfe5ef; --pale:#eef5ff; --tint:#f6f9fc; --royal:#084cc1;
+ --section:clamp(56px,6.4vw,108px);--radius:14px;--heading:Manrope,Arial,sans-serif;
+ --shadow:0 12px 32px -18px #18375e22;--small:0 2px 6px #17305807;
+}
+html {scrollbar-gutter:auto}
+body:not(.page-dashboard,.page-client) {
+  main {--head-weight:620;--item-weight:620;--title-size:clamp(2.1rem,3.65vw,3.3rem)}
+  main :is(h1,h2){letter-spacing:-.045em;line-height:1.15}
+  main h3 {letter-spacing:-.025em}
+  .eyebrow {font-size:.95rem;letter-spacing:.01em;font-weight:600;color:var(--blue-text)}
+  .eyebrow:before {display:none}
+  .dark .eyebrow {color:#b7d5ff}
+  .btn {border-radius:9px;box-shadow:none;min-height:48px;font-weight:600}
+  a.btn.primary,button.btn.primary:enabled {background:$blue;color:white;border-color:$blue;box-shadow:0 2px 3px #183b681a}
+  a.btn.primary:hover,button.btn.primary:enabled:hover {background:#083897}
+  .btn.outline {color:$ink;border-color:#b9c9dc;background:white}
+  .btn.outline:hover {color:$blue;border-color:$blue;background:#f4f8ff}
+  .link {font-weight:600}
+}
+body .bar {
+  background:#fffffff7; box-shadow:0 1px 0 #dce6f1;
+  .navrow {width:min(90%,1336px)}
+  .navbtn {font-weight:500;color:#122642}
+  .quote.btn {border-radius:9px;min-height:44px;padding-inline:18px;color:$blue;border-color:#aac3e6}
+  .navCommission {background:#ebf3ff;color:$blue}
+  .navGlyph {box-shadow:none;background:#eef5ff;border-radius:10px}
+  .navItem {border-radius:10px}
+  .flyout {background:white;box-shadow:0 16px 46px #0d2d591a;border-radius:14px;border:1px solid $rule}
+  .navFeature {background:#f0f6fd;border-radius:10px;justify-content:flex-start}
+  .navFeature .menuPhoto {display:block;margin:0 0 8px;width:100%;aspect-ratio:1.55;background:url(office.webp) 100% 0/202% 202%;border-radius:7px}
+  .navFeature .photoIndustries {background-position:100% 100%}
+  .navFeature .photoResources {background-position:0 0}
+  @media(max-width:1080px){.navFeature .menuPhoto{display:none}}
+  @media(max-width:680px){.navrow{width:93%}.quote.btn{padding-inline:12px;min-height:40px}}
+  @media(max-width:375px){.quote.btn{padding-inline:9px}}
+}
+// A continuous panoramic image frames the primary paths on both sides.
+body.page-home main .atrium {
+  position:relative;isolation:isolate;background:#f3f8fe;text-align:center;
+  img {position:absolute;inset:0;width:100%;height:100%;object-fit:fill;z-index:-1}
+  .wrap {padding:clamp(76px,6.55vw,116px) 0 clamp(130px,11vw,198px)}
+  h1 {color:#0a2041;font:640 clamp(3.15rem,5.16vw,5.45rem)/1.09 var(--heading);letter-spacing:-.058em;text-wrap:initial}
+  h1 span {background:none;color:$blue;-webkit-text-fill-color:currentColor}
+  p {font-size:clamp(1.08rem,1.4vw,1.3rem);color:#334867;max-width:31em;line-height:1.57;text-wrap:balance;margin:23px auto 0}
+  .actions {margin-top:31px;gap:14px;justify-content:center}
+  .btn {padding:14px 28px;min-height:54px;font-size:1.02rem;border-radius:9px}
+  .btn.primary {box-shadow:0 6px 15px -7px #1042af80}
+  .btn .ico{display:none}
+}
+.visitorDesk {
+  --desk-pad:clamp(24px,3vw,44px);
+  width:min(82%,1150px);position:relative;z-index:1;background:white;
+  margin-top:-71px;box-shadow:0 14px 48px -14px #1a416428,0 3px 10px #214a7307;
+  border:1px solid #dce4ee;border-radius:18px;
+}
+.taskChoices {
+  display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid $rule;padding:0 var(--desk-pad);gap:10px;
+  button {display:flex;align-items:center;justify-content:center;gap:10px;color:#435575;position:relative;
+    font-weight:550;min-height:70px;line-height:1.22;text-align:center;font-size:1.03rem}
+  .ico {width:22px;height:22px}
+  button:hover,button[aria-pressed=true]{color:$blue}
+  button[aria-pressed=true]:after {content:"";position:absolute;inset:auto 0 -1px;height:3px;background:$blue}
+}
+.visitorDesk .deskTask {display:flex;align-items:center;justify-content:space-between;gap:22px 36px;padding:34px var(--desk-pad);min-height:168px;
+  h2 {font-size:1.6rem}
+  p {margin-top:8px;max-width:41em}
+  .actions{margin:0;flex-shrink:0;flex-direction:column;gap:8px}
+}
+body.page-home main .visitorDesk .domain {
+  background:none;margin:0;width:100%;box-shadow:none;border:0;padding:28px var(--desk-pad) 24px;
+  .domainRow {display:block;position:relative}
+  .domainBrand {position:absolute;right:0;bottom:0;z-index:1}
+  #domainLead,.domainBrand>.ico,#ownDomain .ico{display:none}
+  #domainTitle {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  #ownDomain {font-size:.94rem;min-height:37px;margin:0}
+  .domainOpts {justify-content:flex-start;gap:18px;min-height:38px;margin-top:14px;flex-wrap:wrap;padding-right:205px}
+  #domainHint {color:#516480}
+}
+body main :is(.visitorDesk,.businessIntro+*) .searchbox,body.page-domains main .domain .searchbox {
+  border-radius:10px;box-shadow:none;background:#f8fafd;border:1px solid #cdd9e8;
+  input {font-size:1.0625rem;background:transparent}
+  .btn {border-radius:7px}
+}
+body main #domains .extensions button {border-radius:6px;border-color:transparent;background:#f2f6fb;color:#374d6b;font-weight:500;min-height:36px}
+body main #domains .extensions button:is([aria-pressed=true],:hover){background:#e9f1ff;color:#0749bd;border-color:#bed2fb}
+@media(max-width:1060px) {
+  body.page-home main .atrium {
+    img {object-fit:cover}
+    .wrap {padding-block:68px 132px}
+    p{max-width:26em}
+  }
+  .visitorDesk {width:90%}
+  .taskChoices button {font-size:.95rem}
+  body.page-home main .visitorDesk .domain #domainHint {display:block}
+}
+@media(max-width:810px) {
+  body.page-home main .atrium {
+    img {object-fit:fill;mask-image:linear-gradient(#0003,#000 70%)}
+    .wrap {padding:54px 0 126px}
+    h1{font-size:6.1vw}
+    p {max-width:24em;font-size:1rem}
+    .btn {padding-inline:18px;min-height:48px;font-size:.95rem}
+  }
+  .taskChoices {gap:5px;padding:0 12px}
+  .taskChoices button {flex-direction:column;gap:5px;font-size:.9rem;min-height:79px}
+  .visitorDesk .deskTask {flex-direction:column;align-items:flex-start;.actions{flex-direction:row;gap:10px 22px}}
+  body.page-home main .visitorDesk .domain {
+    .domainBrand {position:static;margin:0 auto 10px;justify-content:center}
+    .domainRow {display:flex;flex-direction:column-reverse;gap:8px}
+    .domainOpts {justify-content:center;gap:8px;padding-right:0}
+    form {width:100%}
+    .domainBrand {margin-bottom:0}
+  }
+}
+@media(max-width:630px) {
+ body.page-home main .atrium {
+    background:linear-gradient(#e8f3ff,#f1f8ff);
+    .wrap {width:96%;padding:47px 0 138px}
+    h1 {font-size:8.05vw;line-height:1.14}
+    img {height:67%;inset:auto 0 0;mask-image:linear-gradient(transparent,#0004 26%,black 65%);object-fit:fill}
+    p {max-width:86%;font-size:1.02rem;margin-top:16px;text-wrap:pretty}
+    .actions {margin:23px auto 0;gap:9px}
+    .actions .btn {font-size:clamp(.845rem,3.58vw,.96rem);min-height:47px;padding:12px clamp(8px,3.1vw,17px)}
+ }
+ .visitorDesk {width:92%;--desk-pad:16px;margin-top:-57px;border-radius:14px}
+ .taskChoices {padding-inline:6px;gap:0}
+ .taskChoices button {font-size:.825rem;gap:7px;padding:10px 4px;justify-content:flex-start;min-height:84px;text-wrap:balance}
+ .taskChoices button .ico {height:21px;width:21px}
+ body.page-home main .visitorDesk .domain {padding-block:18px 12px}
+ body.page-home main .visitorDesk .domain .searchbox,body.page-domains main .domain .searchbox {
+   background:none;border:0;#domain{border-radius:8px;font-size:1rem}
+ }
+ body main #domains .extensions {gap:4px;justify-content:center}
+ body main #domains .extensions button {padding:6px 9px}
+}
+// Services are an indexed directory, with price and destination on each line.
+body.page-home #services {
+  background:white;
+  .serviceIndex {display:grid;grid-template-columns:28% minmax(0,1fr);gap:8%}
+  #serviceTitle {font-size:clamp(2rem,3.2vw,3rem);text-wrap:balance}
+  .indexRail>.link {margin-top:24px;min-height:44px}
+  .picks {display:grid;gap:4px;margin-top:29px;background:none;padding:0}
+  .picks button {font-size:1rem;justify-content:flex-start;text-align:left;padding:13px 16px;min-height:48px;border:0;background:none;color:#41516a;box-shadow:none;border-radius:8px}
+  .picks button:hover {background:#f5f8fc}
+  .picks button[aria-pressed=true] {color:$blue;background:#edf4ff}
+  .catalog {border-top:1px solid $rule}
+  .service {
+    --mark-start:#094ccb;--mark-end:#4388dd;
+    display:grid;position:relative;grid-template-columns:58px 1fr auto;gap:5px 18px;align-items:center;
+    padding:23px 0;border-bottom:1px solid $rule;
+    h3 {font-size:1.25rem;line-height:1.24;letter-spacing:-.025em}
+    p {grid-column:2;font-size:1rem;color:#535f75;line-height:1.5;max-width:44ch}
+    &:is(:hover,:focus-within) h3 {color:$blue}
+    .serviceAction {color:$blue;grid-column:3;grid-row:2;justify-self:end;font-weight:600;font-size:.9rem;display:flex;align-items:center;gap:4px}
+    .serviceAction::after {content:'';position:absolute;inset:0}
+    .serviceAction:focus-visible::after {outline:2px solid $blue}
+    .serviceAction .ico {width:16px}
+    .serviceArt {grid-column:1;grid-row:1/3;display:grid;place-items:center;background:#f1f6fd;border-radius:11px;aspect-ratio:1}
+    .serviceArt svg {width:32px;height:32px}
+    .startingPrice {grid-row:1;grid-column:3;font-size:.87rem;color:var(--muted);text-align:right;white-space:nowrap}
+    .startingPrice strong {font-size:1.08rem;color:$ink}
+  }
+  .startingNote {display:flex;align-items:flex-start;gap:8px;font-size:.89rem;margin-top:19px}
+  @media(max-width:1040px){
+    .serviceIndex{grid-template-columns:1fr;gap:20px}
+    .indexRail {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;align-items:center}
+    .indexRail>.link{grid-area:2/2;margin:0}
+    .picks {display:flex;grid-column:1/-1;margin-top:18px;flex-wrap:wrap}
+    .eyebrow{grid-column:1/-1}
+  }
+  @media(max-width:680px){
+    .indexRail{display:block}
+    #serviceTitle{text-wrap:pretty;font-size:1.9rem}
+    .picks {display:grid;grid-template-columns:1fr 1fr;gap:5px}
+    .picks button{background:#f7f9fd;font-size:.9rem;text-align:center;padding:8px;justify-content:center}
+    .indexRail>.link{margin-top:12px}
+    .service {grid-template-columns:40px 1fr;gap:10px 12px;padding:19px 0}
+    .service .serviceArt {grid-row:1}
+    .service p {grid-column:1/-1;max-width:none}
+    .service h3 {font-size:1.18rem}
+    .service .startingPrice,.service .serviceAction {grid-column:1/-1;grid-row:auto;text-align:left;justify-self:start}
+  }
+}
+.studioStories {display:grid;align-items:center;grid-template-columns:1fr 1fr;gap:7%;margin-bottom:44px;
+  img {width:100%;height:auto;border-radius:14px;aspect-ratio:1.45;object-fit:cover}
+  h2 {font-size:clamp(2rem,3.25vw,3.3rem);margin-bottom:18px}
+  .actions{margin-top:23px}
+  @media(max-width:780px){grid-template-columns:1fr;gap:22px}
+}
+.resumeGoal:not([hidden]){margin-block:24px}
+body main .businessIntro {
+  padding-block:clamp(46px,5.7vw,90px);
+  .wrap {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7%;align-items:center}
+  h1 {font-size:clamp(2.4rem,4.35vw,4.35rem);line-height:1.09;max-width:16em;text-wrap:balance}
+  .lead {font-size:clamp(1.06rem,1.38vw,1.25rem);color:var(--muted);line-height:1.6;margin-top:22px;max-width:32em}
+  .actions {margin-top:28px;gap:12px}
+  .saveItem {color:var(--blue-text);margin-top:14px}
+  .officeShot {background:url(office.webp) 0 0/201% 201%;aspect-ratio:1.5;border-radius:16px}
+  &.feature-web .officeShot {background-position:100% 0}
+  &.feature-domains .officeShot {background-position:0 100%}
+  &.feature-growth .officeShot {background-position:100% 100%}
+  @media(max-width:830px){
+    .wrap {grid-template-columns:1fr;gap:26px}
+    h1{font-size:clamp(2.2rem,7.9vw,3.5rem)}
+    .officeShot {max-width:560px;width:100%;margin:auto}
+    &.feature-domains .officeShot {display:none}
+  }
+}
+body.page-domains main .domain {margin:0 auto 28px;background:#f6f9fe;border:1px solid $rule;border-radius:14px;box-shadow:none}
+body:not(.page-client,.page-dashboard) main{
+  .mast.vx-banner,.contactPage,.coverBand,.landHero {
+    background:white;color:$ink;--focus:#225ac1;border-bottom:1px solid #e6edf6;
+    &::before {display:none}
+  }
+  .mast.vx-banner .mastCopy,.coverBand .coverBody,.contactIntro {
+    .eyebrow {color:$blue}
+    h1 {color:$ink;letter-spacing:-.047em;font-weight:625;font-size:clamp(2.15rem,4.14vw,4.08rem);line-height:1.105}
+    h1 span {color:$blue;background:none;-webkit-text-fill-color:currentColor}
+    .lead {color:var(--muted);max-width:33em;font-size:clamp(1.06rem,1.35vw,1.22rem);line-height:1.59}
+    .btn:is(.ghost,.white) {color:$blue;border:1px solid #b9cfe6;background:white}
+    .link {color:$blue}
+  }
+  .photo img,.photo:after,.sector,.landWindow,.featureList article,.formPanel,.guide,.tools {border-radius:14px;box-shadow:none}
+  .tile,.steps li>.ico {box-shadow:none;color:$blue;background:var(--pale);border-radius:10px}
+  .steps li {box-shadow:none;border-radius:12px}
+  .block.questions,.fineFaq {background:#f6f9fc}
+  .accordion{gap:0}
+  .accordion details{border-radius:0;border-width:0 0 1px;border-color:#dce2ec;background:none;box-shadow:none;margin:0}
+  .accordion summary{padding:21px 0;line-height:1.4}
+  .accordion details>div{padding-inline:0}
+  .accordion details[open] summary{color:$blue}
+  .landHero .landWindow{transform:none;box-shadow:0 14px 48px -12px #18397329;border:1px solid $rule}
+  .landDirectory .landDirectoryItem {border-radius:9px;box-shadow:none;border-color:$rule}
+  .landDirectoryItem:hover {background:#eff5ff}
+  .landDirectory nav {gap:10px}
+  .landBill,.landOptions button {border-radius:13px;box-shadow:none}
+}
+body footer#company {
+  padding-top:clamp(36px,4vw,68px);background:#fff;border-top:1px solid $rule;
+  .footerIntro strong,.footerNav h3,.footerNav button {color:$ink}
+  .footerIntro p,.footerNav a,.legal,.reach,.reach small,.reach span,.reach a,.legal a {color:#465973}
+  .footerIntro :is(a:not(.brand),button),.reach .ico {color:$blue}
+  .footerNav a:hover,.reach a:hover,.legal a:hover {color:$blue;text-decoration:underline}
+  .reach,.legal,.footerNav>div,.footerNav h3{border-color:$rule}
+  .footerNav a{font-size:.93rem}
+}
+
+// Keep rates, commitments and renewal terms visible together at every width.
+body main .pricing {
+  background:#f6f9fd;
+  .productTabs,.cycle {border-radius:11px;box-shadow:none}
+  .rateControls button {border-radius:7px;box-shadow:none}
+  #plans {grid-template-columns:1fr;gap:14px;max-width:1120px;margin-inline:auto}
+  .tier {border-radius:14px;box-shadow:none;background:white}
+  .tier.chosen {border-color:$blue;box-shadow:inset 0 0 0 1px $blue}
+  .tierHeading {background:none}
+  .tierIcon {color:$blue;background:#eef5ff;border-radius:10px;box-shadow:none}
+  .renewalLine {font-size:.9rem;color:#455775;margin:4px 0 0}
+  .tier:not(:has(.allFeatures[aria-expanded=true])) :is(.tierMain,.capacityPair+h4){display:none}
+  .capacityPair {border-radius:8px}
+  @media(min-width:1001px){
+    .tierHeading {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.88fr) 175px;align-items:center;gap:24px;padding:24px 32px 14px}
+    .tierTop .tierSwitch {order:-1;margin:0}
+    .tierTop .tierIcon,.chosenNote {display:none}
+    .tierTag {margin:6px 0 0 36px}
+    .planRate .cost {margin:0 0 6px}
+    .cost strong {font-size:1.9rem}
+    .tier .tierHeading .cartPlan {margin:0}
+    .tierBody {display:grid;grid-template-columns:minmax(0,1fr) 175px;align-items:center;gap:14px 24px;padding:0 32px 18px}
+    .tierBody .tierSubtitle {display:none}
+    .tierBody .capacityPair {display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px}
+    .capacityPair div {flex-direction:row;align-items:baseline;gap:9px}
+    .tierBody .allFeatures {grid-column:2;grid-row:1;margin:0;padding:6px 0;justify-content:center;border:0}
+    .tierMain,.moreFeatures {grid-column:1/-1}
+  }
+  @media(min-width:640px) and (max-width:1000px){
+    .tierHeading {display:grid;grid-template-columns:1fr 1fr;gap:18px}
+    .tierHeading .cartPlan {grid-column:1/-1;margin:0}
+    .planRate .cost {margin-top:0}
+  }
+}
+main #websitePlanner {
+  background:linear-gradient(white 220px,#f6f9fc 220px);
+  .wpIntro {flex-direction:column;text-align:center;gap:26px;align-items:center}
+  .wpIntro .lead {margin-inline:auto}
+  .wpIntro nav {padding:8px 15px;background:white;border:1px solid $rule;border-radius:12px}
+  .wpCard,.wpVisual {border-radius:14px;box-shadow:0 4px 20px #10366306}
+  .wpWindow {transform:none;border-radius:10px}
+  .wpOption>span {border-radius:9px}
+  @media(max-width:576px){.wpIntro nav {padding:4px;width:100%;justify-content:center}}
+}
+body main .accessHub {
+  background:#fff;
+  .wrap {display:grid;grid-template-columns: .87fr 1.25fr;gap:36px 6%;align-items:center}
+  .accessTitle {display:flex;flex-direction:column;text-align:left;margin:0}
+  .welcomePhoto {order:1;background:url(office.webp) 100% 100%/201% 201%;aspect-ratio:1.53;border-radius:15px;margin-top:28px}
+  .accessGrid {grid-template-columns:1fr;gap:14px}
+  .accessGrid article {
+    display:grid;grid-template-columns:auto 1fr 155px;gap:6px 16px;align-items:center;
+    background:white;border:1px solid $rule;padding:22px;border-radius:14px;box-shadow:0 3px 12px #17365406;
+    &:first-child {background:#f5f9ff;border-color:#c5d8f3}
+    h2 {font-size:1.3rem;color:$ink;margin:0}
+    p {grid-column:2;line-height:1.5;margin:0;color:var(--muted);font-size:1rem}
+    .roleBadge {grid-row:1/3;width:45px;height:45px;color:$blue;background:#eaf2ff;border:0;border-radius:12px}
+    .btn {margin:0;grid-column:3;grid-row:1/3}
+    .currents {opacity:.08}
+  }
+  .accessHelp,.accessInfo {grid-column:1/-1}
+  .accessHelp {margin:0;border-top:1px solid $rule;padding-top:24px}
+  @media(max-width:960px) {
+    .wrap {grid-template-columns:1fr;max-width:720px;gap:24px}
+    .welcomePhoto {display:none}
+    .accessTitle {text-align:center}
+  }
+  @media(max-width:560px){
+    .accessGrid article {grid-template-columns:auto 1fr;padding:18px;gap:10px 14px}
+    .accessGrid article .roleBadge {grid-row:1}
+    .accessGrid article :is(.btn,p) {grid-row:auto;grid-column:1/-1}
+  }
+}
+body main .portal:has(.pAuth) {background:#f6f9fd}
+body main .pAuth,body main .formPanel {border-radius:14px;box-shadow:0 8px 38px #102d4e0a}
+body #salesDesk.deskLayout {
+  --navy:#0c2040;--muted:#485e7b;--rule:#dee6f0;--surface:0 2px 6px #12487204;
+  background:#f7f9fc;
+  .deskRail {padding-inline:12px}
+  .deskRail nav :is(a,button)[aria-current=page],.deskRail nav button[aria-pressed=true] {box-shadow:inset 3px 0 $blue;background:#eef5ff;border-radius:3px 8px 8px 3px}
+  .deskLabel {margin-top:16px;color:#4e6482}
+  .deskTop {background:white}
+  .deskBody .deskSpot {background:linear-gradient(102deg,#eef5ff,white);border:1px solid #d8e4f3;border-radius:12px;color:$ink}
+  .deskSpot h2 {color:$ink}
+  .deskSpot p,.deskSpot span {color:#40597c}
+  .deskSpot .btn {background:$blue;color:white}
+  .btn {border-radius:8px;box-shadow:none}
+}
+dialog#panel {border-radius:14px}
+dialog#panel::backdrop {background:rgba(9,28,56,.26);backdrop-filter:blur(4px)}
+@media(min-width:760px){
+  dialog#panel[open]:has(:is(#basketView,#checkoutView,#paymentView,#orderReview):not([hidden])){
+    inset:0 0 0 auto;margin:0;max-height:100dvh;height:100dvh;width:min(96%,640px);
+    border-radius:18px 0 0 18px;box-shadow:-12px 0 40px #11254012;
+  }
+}
+body main .pAuth .passPane {
+  background:linear-gradient(145deg,#f6faff,#deecff);
+  color:$ink;
+  .passBrand,a {color:$blue}
+  h2 {color:$ink}
+  p {color:#3c536e}
+  a:is(:hover,:focus-visible) {text-decoration-color:currentColor;outline-color:$blue}
+  .currents {opacity:.14;color:#77a1d4}
+  .passArt {filter:drop-shadow(0 8px 15px #24467419)}
+}
+body main .mast.vx-banner.depth figcaption {color:#445872}
+body.page-home #services .service p+.serviceAction {margin-top:0;min-height:38px}
+.visitorDesk {scroll-margin-top:96px}

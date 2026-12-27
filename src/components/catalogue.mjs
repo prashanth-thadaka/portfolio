@@ -88,33 +88,26 @@ const services = [
   },
 ]
 
-// Reserve space for the two responsive product illustrations.
-const artwork = { web: [720, 556], host: [610, 458] }
-const actionIcons = { web: 'PanelsTopLeft', host: 'Columns2' }
-
 function serviceCard({ key, group, price, unit, summary, action, section }, index) {
   const title = e(routes[key][1])
-  const featured = key in artwork
-  const art = featured
-    ? `<img src="assets/services/${key}.webp" alt="" width="${artwork[key][0]}" height="${artwork[key][1]}" loading="lazy" decoding="async">`
-    : serviceIcon(key)
-  const label = `<span>${action}</span>`
-  const content = featured ? `[i:${actionIcons[key]}] ${label}` : `${label} [i:ChevronRight]`
-  return `<article data-group="${group}" class="service service-${key} ${featured ? 'serviceLead' : 'serviceDetail'}" ${index > 5 ? 'hidden' : ''}>
+  const art = serviceIcon(key)
+  const content = `<span>${action}</span> [i:ChevronRight]`
+  return `<article data-group="${group}" class="service service-${key}" ${index > 5 ? 'hidden' : ''}>
     <div class="serviceArt" aria-hidden="true">${art}</div>
     <h3>${title}</h3>
     <p>${summary}</p>
     <div class="startingPrice">From <strong>${currency(price)}</strong> <span>/ ${unit}</span></div>
-    ${href(key + '#' + section, content, 'serviceAction', `aria-label="${action} · ${title}"`)}
+    ${href(key + '#' + section,content,'serviceAction',`aria-label="${action} · ${title}" ${key==='domains'||key==='growth'?'data-goal="'+key+'"':''}`)}
  </article>`
 }
 
 export function serviceCatalogue() {
-  return `<section id="services" class="block" aria-labelledby="serviceTitle"><div class="wrap">
-  <div class="titleRow"><h2 id="serviceTitle">What do you need?</h2>${picks('Browse services', ['Featured', 'Build', 'Host', 'Grow'], 'filter')}</div>
-  <div class="catalog" aria-live="polite">${services.map(serviceCard).join('')}</div>
-  <div class="routeAssist"><button class="link" data-advisor>[i:Compass] Help me choose a service</button>
-  ${href('hub','[i:ScanLine] Check an existing website','link')}</div>
+  return `<section id="services" class="block" aria-labelledby="serviceTitle"><div class="wrap serviceIndex">
+  <div class="indexRail"><p class="eyebrow">Our services</p><h2 id="serviceTitle">What can we help you with?</h2>
+   ${picks('Browse services',['Featured','Build a website','Host a website','Grow online'],'filter')}
+   <button class="link" data-advisor>[i:Compass] Help me choose</button>
+  </div>
+  <div><div class="catalog" aria-live="polite">${services.map(serviceCard).join('')}</div>
   <p class="startingNote">[i:Info] <span>Example prices in INR. Web design and shared hosting prices reflect annual billing.</span></p>
- </div></section>`
+ </div></div></section>`
 }

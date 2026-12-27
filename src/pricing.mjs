@@ -133,7 +133,7 @@ function tier(group, i) {
   const name = group.names[i]
   const total = group.annual[i]
   return `<article class="tier${selected ? ' chosen' : ''}" data-tier="${i}">
-  <div class="tierHeading"><div class="tierTop">
+  <div class="tierHeading"><div class="tierIdentity"><div class="tierTop">
    <span class="tierIcon">${icon(tierIcons[i])}</span>
    <h3 id="tierName${i}">${name}</h3>
    <span class="chosenNote">Selected</span><label class="tierSwitch">
@@ -141,9 +141,9 @@ function tier(group, i) {
     <span class="radioMark">[i:Check]</span>
    </label>
   </div>
-  <p class="tierTag">${group.tag[i]}</p>
+  <p class="tierTag">${group.tag[i]}</p></div><div class="planRate">
   <div class="cost"><strong>${currency(total / 12)}</strong><span>/month</span><button type="button" class="tipButton rateHelp" aria-label="How billing works" data-tip="Annual plans show a monthly equivalent. The full yearly amount is due together. Monthly plans are billed one month at a time.">[i:CircleHelp]</button></div>
-  <div class="invoiceRow"><p class="invoice">${currency(total)} billed annually</p><small>Save ${currency(group.monthly[i] * 12 - total)}</small></div>
+  <div class="invoiceRow"><p class="invoice">${currency(total)} billed annually</p><small>Save ${currency(group.monthly[i] * 12 - total)}</small></div><p class="renewalLine"></p></div>
   <button type="button" class="btn ${selected ? 'primary' : 'outline'} cartPlan" data-cart-plan aria-label="Add ${name} to cart">[i:ShoppingBag]<span>Add to cart</span></button>
   </div>
   <div class="tierBody"><h4 class="tierSubtitle">${group.service === 'host' ? 'Plan resources' : 'Website scope'}</h4>

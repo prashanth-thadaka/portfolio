@@ -84,7 +84,7 @@ ${verification}<title>${e(title)}</title><meta name="description" content="${e(d
 }
 fs.rmSync(output,{recursive:true,force:true})
 fs.mkdirSync(output,{recursive:true})
-fs.cpSync('src/assets',output+'/assets',{recursive:true,filter:f=>path.basename(f)!=='world.webp'&&(!solo||!path.extname(f)||f.includes(mode+'webs-')||/\.(woff2|svg|png)$|share.jpg/.test(f))})
+fs.cpSync('src/assets',output+'/assets',{recursive:true,filter:f=>!['world.webp','suite.webp','azure.webp','host.webp','web.webp'].includes(path.basename(f))&&(!solo||!path.extname(f)||f.includes(mode+'webs-')||/\.(woff2|svg|png)$|share.jpg/.test(f))})
 fs.cpSync('src/licenses',output+'/licenses',{recursive:true})
 for(const k of keys)write(target(k)+(web&&k!=='lost'?'index.html':''),sources[k])
 write('assets/site.css',publicCSS)

@@ -814,7 +814,7 @@ const reviewBuild=true
       <aside class="deskRail" id="deskRail">${workspaceLogo()}
         <div class="deskLabel">${esc(role)} workspace</div>
         <div class="salesNav"><nav aria-label="${esc(role)} navigation">${nav}</nav></div>
-        <div class="railBottom">${links}<a href="${basePath}">${ico('ArrowUpRight')} Visit website</a>${exit}</div>
+        <div class="railBottom">${links}<a href="${basePath}help/">${ico('BookOpen')} Help centre</a><a href="${basePath}">${ico('ArrowUpRight')} Visit website</a>${exit}</div>
       </aside>
       <button class="deskShade" aria-label="Close navigation" hidden></button>
       <div class="deskPanel">

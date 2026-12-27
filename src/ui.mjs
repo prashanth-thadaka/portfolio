@@ -54,11 +54,16 @@ export const canvas=(img,caption='')=>`<figure class="exhibit">${img}${caption?'
 
 export function intro(k,title,p,img,buttons='',theme='',caption='',over=''){
  const [a,b]=title.split('|')
- const glass=['host','domains','web','growth'].includes(k)
- if(glass){
-   img=`<div class="glassModel model-${k}" data-scene="${k}" aria-hidden="true"></div>`
-   theme='glassMast depth dark'+(k==='domains'?' overlap':'')
- }else if(img===true)img=heroArt(k)
+ const feature=['host','domains','web','growth'].includes(k)
+ if(feature){
+   return `<section class="businessIntro feature-${k}" data-scene="${k}"><div class="wrap">
+    <div><p class="eyebrow">${e(routes[k][1])}</p><h1>${a}${b||''}</h1>
+      <p class="lead">${p}</p><div class="actions">${buttons}</div>
+      ${k==='growth'?shortlist(k):''}
+    </div><div class="officeShot" aria-hidden="true"></div>
+   </div></section>`
+ }
+ if(img===true)img=heroArt(k)
   const service=[...groups.Hosting,...groups.Services].includes(k)
  return `<section class="mast vx-banner ${theme} ${img?'':'short'}"><div class="wrap">
  <div class="mastGrid"><div class="mastCopy"><p class="eyebrow">${icon(routes[k][2])} ${over||e(routes[k][1])}</p>
@@ -117,7 +122,7 @@ export function quoteForm(id,service,roles){
 function footer(k,logo){
  const cols={'Hosting & domains':['pricing','host','cpanel','migrate','email','vps','domains','transfer'],Websites:['web','websiteplanner','branding','software','growth','ai'],Industries:groups.Industries,Company:['about','technology','brands','portfolio','cases','careers','contact'],Resources:['faq','hub','blog','account','client','partners','dashboard']}
  const columns=solo?'':Object.entries(cols).map(([title,arr])=>`<div><h3><span>${title}</span><button type="button" hidden aria-controls="foot-${arr[0]}" aria-expanded="false">${title} [i:ChevronDown]</button></h3><div id="foot-${arr[0]}">${arr.map(j=>href(j)).join('')}</div></div>`).join('')
- return `<footer class="dark" id="company"><div class="wrap"><div class="footWrap"><div class="footerIntro">${logo}
+ return `<footer class="corporateFoot" id="company"><div class="wrap"><div class="footWrap"><div class="footerIntro">${logo}
  <strong>${solo?'A Veehoster brand':'Here when you need us.'}</strong><p>${solo?routes[k][3]+'.':'Get help with your website, domain or account 24 hours a day.'}</p>
  ${solo?'':'<button data-advisor>[i:Compass] Plan my project</button>'}
  ${solo?'':href('help','[i:Headset] Help Centre')}</div><div class="footerNav">${columns}</div></div>
@@ -156,5 +161,5 @@ function dialogs(target,guide){
 export function shell(k,body,guide){
  const logo=dark=>href(solo?mode:'home',solo?icon(routes[k][2])+routes[k][1]:`<img class="brandMark" src="assets/mark.svg" alt="" width="52" height="48"><img class="brandType" alt="Veehoster" width="187" height="48" src="assets/wordmark${dark?'-light':''}.svg">`,'brand')
  const target=enquiries[k]?k:({migrate:'host',cpanel:'support'}[k]||'general')
- return navigation(k,logo(true),target,{solo,href,ask,e})+`<main id="main"><noscript><div class="wrap">Enable JavaScript to use the planners or contact us at ${brand.mail}.</div></noscript>${body}</main>`+footer(k,logo(true))+dialogs(target,guide)
+ return navigation(k,logo(false),target,{solo,href,ask,e})+`<main id="main"><noscript><div class="wrap">Enable JavaScript to use the planners or contact us at ${brand.mail}.</div></noscript>${body}</main>`+footer(k,logo(false))+dialogs(target,guide)
 }

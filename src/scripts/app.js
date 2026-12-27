@@ -164,11 +164,31 @@ panel.addEventListener('keydown',e=>{if(!zoom.hidden&&['ArrowLeft','ArrowRight']
 // Local suggestions, never availability claims
 /*DOMAIN_NAME*/
 /*DISCOVER*/
+const deskTasks=all('[data-desk-task]')
+function chooseTask(id){
+  for(const tab of deskTasks){
+    const chosen=tab.dataset.deskTask===id
+    tab.setAttribute('aria-pressed',chosen)
+    document.getElementById(tab.dataset.deskTask).hidden=!chosen
+  }
+}
+click('[data-desk-task]',button=>chooseTask(button.dataset.deskTask))
+function linkedTask(){
+  const id=location.hash.slice(1)
+  if(deskTasks.some(t=>t.dataset.deskTask===id)){
+    chooseTask(id)
+    $('.visitorDesk').scrollIntoView({block:'start',behavior:'instant'})
+  }
+}
+if(deskTasks.length){
+  window.addEventListener('hashchange',linkedTask)
+  linkedTask()
+}
 click('[data-filter]',b=>{
  press(b)
  const i=+b.dataset.filter
  $('.catalog').className='catalog changing'+(i?' selection'+i:'')
- all('.service').forEach((s,j)=>reveal(s,i?s.dataset.group===b.textContent:j<6))
+ all('.service').forEach((s,j)=>reveal(s,i?s.dataset.group===['','Build','Host','Grow'][i]:j<6))
 })
 /*JOURNEYS*/
 /*ADVISOR*/

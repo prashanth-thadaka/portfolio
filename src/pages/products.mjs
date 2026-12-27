@@ -8,30 +8,50 @@ import {guides} from '../components/cpanel-tools.mjs'
 import {cpanelScene} from '../components/referral-scenes.mjs'
 import {intro,btn,href,summaryButton,section,split,head,featuresGrid,checks,steps,guide,builder,common} from '../ui.mjs'
 
+// Each route keeps its state while visitors switch between tasks.
+function visitorDesk(){
+ const options=[
+   ['Globe','Domain search','domains'],
+   ['ArrowLeftRight','Move a website','relocate'],
+   ['ScanLine','Website audit','checkup'],
+   ['Headset','Get support','assistance']
+ ]
+ const tab=([ico,title,id],i)=>`<button type="button" id="open-${id}" aria-pressed="${!i}" aria-controls="${id}" data-desk-task="${id}">[i:${ico}] ${title}</button>`
+ const panel=(id,title,detail,links)=>`<section id="${id}" class="deskTask" aria-labelledby="open-${id}" hidden>
+   <div><h2>${title}</h2><p>${detail}</p></div><div class="actions">${links}</div></section>`
+ return `<div class="visitorDesk wrap">
+   <div class="taskChoices" role="group" aria-label="Website tools">${options.map(tab).join('')}</div>
+   ${domain(true)}
+   ${panel('relocate','Keep your domain and move your website','Check what to back up and how to protect your email before switching hosts.',
+      href('hub#migration','Assess my move','btn primary')+href('migrate','Migration guide','link','data-goal="migrate"'))}
+   ${panel('checkup','Find improvements for your website','Review a saved page or answer a few questions about speed, accessibility and search visibility.',
+      href('hub#audit','Start website audit','btn primary')+href('maintenance','Website care','link','data-goal="maintenance"'))}
+   ${panel('assistance','How can we help?','Get help with your website, billing or account. Our team is available 24 hours a day.',
+      href('help','Help centre','btn primary','data-goal="help"')+href('contact?service=support','Contact support','link'))}
+   </div>`
+}
 export function home(){
- return `<section class="nextHero" data-scene="home"><div class="wrap nextLayout">
-   <div class="frontCopy">
-    <h1>Your website,<br><span>in good hands.</span></h1>
-    <p class="lead">Custom web design, reliable hosting and domains, with 24/7 support from one team.</p>
-    <div class="actions"><a class="btn primary" data-goal="host" href="#hosting" data-show-hosting>Explore hosting</a>${href('websiteplanner','Plan a website','btn outline','data-goal="websiteplanner"')}</div>
-    <p class="moveSite">Already online? ${href('migrate','Migrate to Veehoster','link','data-goal="migrate"')}</p>
-   </div>
-   <img class="heroGlass" src="assets/azure.webp" fetchpriority="high" width="1536" height="1024" alt="">
- </div></section>
- ${domain()}
- ${serviceCatalogue()}
- ${pricing('home')}
- <section class="studioFeature wrap" id="portfolio">
-  <img src="assets/studio-2.webp" width="900" height="600" alt="A design team reviewing a website together" loading="lazy">
-  <div>${head('Website design','A website that feels like your business.','Make it easy for parents to book a school visit, diners to reserve a table or shoppers to complete an order. See how we design for your industry.')}
-   <div class="actions">${btn('#industryWebsites','Find your industry')}${href('portfolio','See our work','link')}</div>
-  </div>
- </section>
- ${industryDirectory(true)}
- ${launchFAQ()}`
+ return `<section class="atrium" data-scene="home">
+    <img src="assets/atrium.webp" alt="" width="1983" height="793" fetchpriority="high">
+    <div class="wrap">
+      <h1>Web design &amp; hosting<br><span>under one roof.</span></h1>
+      <p>From your first domain to a custom website, get everything you need to grow online with one team and 24/7 support.</p>
+      <div class="actions">${href('websiteplanner','Plan your website','btn primary','data-goal="websiteplanner"')}<a class="btn outline" data-goal="host" href="#hosting" data-show-hosting>View hosting plans</a></div>
+    </div>
+  </section>
+  ${visitorDesk()}
+  ${serviceCatalogue()}
+  <section class="studioStories wrap" id="portfolio">
+    <img loading="lazy" width="900" height="600" alt="Designers working together in the studio" src="assets/studio-2.webp">
+    <div>${head('Industry expertise','Start with what your customers need.','A school needs a way to arrange visits. A restaurant needs a menu and reservations. Choose your industry to see a practical plan for your website.')}
+    <div class="actions">${btn('#industryWebsites','Find your industry')}${href('portfolio','Our work','link')}</div></div>
+  </section>
+  ${industryDirectory(true)}
+  ${pricing('home')}
+  ${launchFAQ()}`
 }
 export function domains(){
- return intro('domains','Find your |domain name.','Compare domain names, connect an address you already own or add a renewal reminder to your calendar.',true,btn('#domains','Search domains')+btn('transfer','Transfer a domain','outline'),'dark depth overlap')+domain()+`<div class="wrap hubInvite">Need a name? ${href('hub#names','Explore domain ideas','link')}</div>`+nameGuide()+
+ return intro('domains','Find a domain |for your business.','Compare domain names, connect an address you already own or add a renewal reminder to your calendar.',true,btn('#domains','Search domains')+btn('transfer','Transfer a domain','outline'),'dark depth overlap')+domain()+`<div class="wrap hubInvite">Need a name? ${href('hub#names','Explore domain ideas','link')}</div>`+nameGuide()+
  section('Registration and renewal','What goes into a domain quote?',featuresGrid([
  ['Tag','Registration','Ask for the initial term, registration fee and taxes. Registration is complete when the registrar confirms it.'],
  ['CalendarClock','Renewal','Compare the next term with today’s quote. Set reminders well before expiry and keep your contact email current.'],
@@ -65,7 +85,7 @@ return `<section class="stackFacts"><div class="wrap">${[['2 CPU','per cPanel ac
  ['GitBranch','Developer tools','Plan your deployment with Git, Composer and SSH. Confirm access and runtime versions before moving an application.']]))
 }
 export function host(){
- return intro('host','Hosting that |grows with you.','Start with one website or manage several. Compare storage, business email and renewal costs before you choose.',true,btn('#hosting','Compare hosting plans')+btn('migrate','Move a website','outline'))+pricing('host')+platform()+
+ return intro('host','Web hosting for |growing businesses.','Start with one website or manage several. Compare storage, business email and renewal costs before you choose.',true,btn('#hosting','Compare hosting plans')+btn('migrate','Move a website','outline'))+pricing('host')+platform()+
  '<!--SELECT-HOST-->'+
  section('Migration and care','Bring your existing site with you.',featuresGrid([
  ['ArchiveRestore','Plan the move','List your websites, databases and mailboxes. Agree on who takes a backup and tests the copy before DNS changes.'],

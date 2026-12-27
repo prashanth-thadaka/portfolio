@@ -1,0 +1,28 @@
+#panel .vhTrack {
+  display:grid;grid-template-columns:repeat(4,1fr);gap:6px;
+  span {padding:4px 0 9px;border-bottom:2px solid #dfe5ef;text-align:center}
+  [aria-current] {border-color:var(--blue);color:var(--blue-text)}
+}
+#basketDomain {
+  .domainRoutes {margin:0;padding:0;border:none}
+  .domainRoutes legend {font-size:1rem;font-weight:600;margin-bottom:10px;float:none}
+  .domainRoutes>div {display:flex;gap:8px;flex-wrap:wrap}
+  .domainRoutes button {
+    display:flex;align-items:center;justify-content:center;gap:6px;flex:1 0 auto;
+    padding:11px 8px;min-height:45px;font-size:.94rem;border:1px solid #d7dfee;
+    color:#222e49;border-radius:9px;font-weight:500;line-height:1.25;
+    &:hover {background:#f6f8fe}
+    &[aria-pressed=true] {background:#edf3ff;color:#113fc6;border-color:#2254ef}
+  }
+  .fields {grid-template-columns:1fr;margin-top:12px}
+  .fields:not(:has(label:not([hidden]))) {display:none}
+}
+@media(max-width:610px){
+  #basketDomain .domainRoutes button {flex-basis:44%;font-size:.88rem}
+  #panel .vhTrack {font-size:.8rem;gap:3px}
+}
+body .bar .navActions .basket span:not([hidden]) {display:grid;place-items:center;line-height:1;padding:0;min-width:18px;min-height:18px}
+#basketView #cartNext {padding-top:12px;box-shadow:0 -10px 12px -10px #101d361a}
+#basketView #termYears .picks {margin-top:6px}
+#basketView #termYears button[aria-pressed=false]:hover {background:#dbe6fc}
+#basketView #termYears button[aria-pressed=true] {box-shadow:0 0 0 1px #a8bff0}

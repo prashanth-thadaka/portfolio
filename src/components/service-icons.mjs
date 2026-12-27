@@ -1,5 +1,7 @@
 // Keep the catalogue drawings on the same grid and stroke scale as the site icons.
 const drawings = {
+  web: `<rect x="3" y="5" width="34" height="30" rx="5"/><path d="M3 14h34M9 9h.1m4 0h.1M15 14v21M21 21h10m-10 6h6"/>`,
+  host: `<rect x="4" y="5" width="32" height="12" rx="3"/><rect x="4" y="23" width="32" height="12" rx="3"/><path d="M10 11h.1m5 0h.1M10 29h.1m5 0h.1M26 11h4M26 29h4"/>`,
   software: `<rect x="3" y="5" width="34" height="30" rx="5"/>
     <path d="M3 13h34M9 9h.1m4 0h.1M14 20l-4 4 4 4m12-8 4 4-4 4m-4-10-4 12"/>`,
   growth: `<path d="M5 34h30M8 29v-5m8 5V18m8 11v-6m8 6V15"/>

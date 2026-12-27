@@ -1214,11 +1214,31 @@ if(domain){
  })
 }
 
+const deskTasks=all('[data-desk-task]')
+function chooseTask(id){
+  for(const tab of deskTasks){
+    const chosen=tab.dataset.deskTask===id
+    tab.setAttribute('aria-pressed',chosen)
+    document.getElementById(tab.dataset.deskTask).hidden=!chosen
+  }
+}
+click('[data-desk-task]',button=>chooseTask(button.dataset.deskTask))
+function linkedTask(){
+  const id=location.hash.slice(1)
+  if(deskTasks.some(t=>t.dataset.deskTask===id)){
+    chooseTask(id)
+    $('.visitorDesk').scrollIntoView({block:'start',behavior:'instant'})
+  }
+}
+if(deskTasks.length){
+  window.addEventListener('hashchange',linkedTask)
+  linkedTask()
+}
 click('[data-filter]',b=>{
  press(b)
  const i=+b.dataset.filter
  $('.catalog').className='catalog changing'+(i?' selection'+i:'')
- all('.service').forEach((s,j)=>reveal(s,i?s.dataset.group===b.textContent:j<6))
+ all('.service').forEach((s,j)=>reveal(s,i?s.dataset.group===['','Build','Host','Grow'][i]:j<6))
 })
 // Amounts are full invoices, in INR. Only the first invoice receives a preview discount.
 function cartINR(n) {
@@ -3590,6 +3610,9 @@ if (pricingRoot) {
       const allowed=data.cart.setupTerms
       buy.disabled=!!currentPlan?.disabled?.[i]||!!allowed&&!allowed.includes(annual()?'annual':'monthly')
       buy.title=buy.disabled?'Temporarily unavailable':annual()?'Annual renewal · '+currency(currentPlan.renewal?.[i]??group.annual[i]):'Monthly renewal · '+currency(group.monthly[i])
+      $('.renewalLine',card).textContent=buy.disabled?'':(annual()
+        ? 'Renews at '+currency(currentPlan.renewal?.[i]??group.annual[i])+' / year'
+        : 'Renews at '+currency(group.monthly[i])+' / month')
       $('span',buy).textContent=buy.disabled?'Unavailable':'Add to cart'
       buy.setAttribute('aria-label',buy.disabled?group.names[i]+' unavailable':'Add '+group.names[i]+' to cart')
       $('.tierSubtitle', card).textContent = design ? 'Website scope' : 'Plan resources'
