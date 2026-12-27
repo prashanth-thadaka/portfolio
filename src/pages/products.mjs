@@ -4,36 +4,34 @@ import {launchFAQ,renewal,migration,disk,inboxRoles} from '../components/tools.m
 import {domainSearch as domain} from '../components/search.mjs'
 import {nameGuide,presets,mailPreview} from '../components/experiences.mjs'
 import {pricing} from '../pricing.mjs'
-import {hostingScene} from '../components/hosting-scene.mjs'
 import {guides} from '../components/cpanel-tools.mjs'
 import {cpanelScene} from '../components/referral-scenes.mjs'
 import {intro,btn,href,summaryButton,section,split,head,featuresGrid,checks,steps,guide,builder,common} from '../ui.mjs'
 
 export function home(){
- return `<section class="frontHero" data-scene="home"><div class="wrap heroLayout">
+ return `<section class="nextHero" data-scene="home"><div class="wrap nextLayout">
    <div class="frontCopy">
-    <p class="heroLabel">Web design <span>·</span> Hosting <span>·</span> Domains</p>
-    <h1>Your website.<br><span>Built and hosted.</span></h1>
-    <p class="lead">From your first domain to a custom website, get design, hosting and 24-hour support from one team.</p>
-    <div class="actions">${href('host#hosting','Explore hosting [i:ArrowRight]','btn primary','data-goal="host"')}${href('websiteplanner','Plan a website [i:PanelsTopLeft]','btn outline','data-goal="websiteplanner"')}</div>
-    <p class="moveSite">Already online? ${href('migrate','Move your website [i:ArrowUpRight]','link','data-goal="migrate"')}</p>
+    <h1>Your website,<br><span>in good hands.</span></h1>
+    <p class="lead">Custom web design, reliable hosting and domains, with 24/7 support from one team.</p>
+    <div class="actions"><a class="btn primary" data-goal="host" href="#hosting" data-show-hosting>Explore hosting</a>${href('websiteplanner','Plan a website','btn outline','data-goal="websiteplanner"')}</div>
+    <p class="moveSite">Already online? ${href('migrate','Migrate to Veehoster','link','data-goal="migrate"')}</p>
    </div>
-   ${hostingScene()}
+   <img class="heroGlass" src="assets/azure.webp" fetchpriority="high" width="1536" height="1024" alt="">
  </div></section>
  ${domain()}
  ${serviceCatalogue()}
  ${pricing('home')}
  <section class="studioFeature wrap" id="portfolio">
   <img src="assets/studio-2.webp" width="900" height="600" alt="A design team reviewing a website together" loading="lazy">
-  <div>${head('Website design','Designed around your customers.','Make it easy for parents to book a school visit, diners to reserve a table or shoppers to complete an order. Start with a plan tailored to your industry.')}
-   <div class="actions">${href('industries','Explore industries','btn primary')}${href('portfolio','See our work','link')}</div>
+  <div>${head('Website design','A website that feels like your business.','Make it easy for parents to book a school visit, diners to reserve a table or shoppers to complete an order. See how we design for your industry.')}
+   <div class="actions">${btn('#industryWebsites','Find your industry')}${href('portfolio','See our work','link')}</div>
   </div>
  </section>
  ${industryDirectory(true)}
  ${launchFAQ()}`
 }
 export function domains(){
- return intro('domains','Your name. |Your place online.','Compare domain names, connect an address you already own or add a renewal reminder to your calendar.',true,btn('#domains','Search domains')+btn('transfer','Transfer a domain','outline'),'dark depth overlap')+domain()+`<div class="wrap hubInvite">Need a name? ${href('hub#names','Explore domain ideas','link')}</div>`+nameGuide()+
+ return intro('domains','Find your |domain name.','Compare domain names, connect an address you already own or add a renewal reminder to your calendar.',true,btn('#domains','Search domains')+btn('transfer','Transfer a domain','outline'),'dark depth overlap')+domain()+`<div class="wrap hubInvite">Need a name? ${href('hub#names','Explore domain ideas','link')}</div>`+nameGuide()+
  section('Registration and renewal','What goes into a domain quote?',featuresGrid([
  ['Tag','Registration','Ask for the initial term, registration fee and taxes. Registration is complete when the registrar confirms it.'],
  ['CalendarClock','Renewal','Compare the next term with today’s quote. Set reminders well before expiry and keep your contact email current.'],
@@ -67,7 +65,7 @@ return `<section class="stackFacts"><div class="wrap">${[['2 CPU','per cPanel ac
  ['GitBranch','Developer tools','Plan your deployment with Git, Composer and SSH. Confirm access and runtime versions before moving an application.']]))
 }
 export function host(){
- return intro('host','Web hosting that |fits your website.','Match your hosting to the site you run, the people who manage it and the traffic you expect.',true,btn('#hosting','Compare hosting plans')+btn('migrate','Move a website','outline'))+pricing('host')+platform()+
+ return intro('host','Hosting that |grows with you.','Start with one website or manage several. Compare storage, business email and renewal costs before you choose.',true,btn('#hosting','Compare hosting plans')+btn('migrate','Move a website','outline'))+pricing('host')+platform()+
  '<!--SELECT-HOST-->'+
  section('Migration and care','Bring your existing site with you.',featuresGrid([
  ['ArchiveRestore','Plan the move','List your websites, databases and mailboxes. Agree on who takes a backup and tests the copy before DNS changes.'],

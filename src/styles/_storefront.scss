@@ -1,54 +1,3 @@
-// The storefront shares typography and action tokens with the existing site.
-.page-home main .frontHero {
-  isolation: isolate;
-  position: relative;
-  overflow: hidden;
-  background: radial-gradient(ellipse 52% 98% at 78% 50%, #c4daff, transparent),
-    linear-gradient(113deg, #fff 5%, #f4f9ff 44%, #e3eeff 100%);
-  &::before {
-    position:absolute; content:''; inset:-50%; z-index:-1;
-    transform:rotate(-28deg) skewX(34deg);
-    background:linear-gradient(#4c7eee21 1px,transparent 1px),
-      linear-gradient(90deg,#4c7eee21 1px,transparent 1px);
-    background-size:68px 68px;
-    mask-image:radial-gradient(ellipse 24% 28% at 62% 61%,#000,transparent);
-  }
-  .heroLayout { display:grid; grid-template-columns: 1fr 1fr; align-items:center; padding-block:clamp(40px,4vw,76px) 116px }
-  .heroLabel {
-    display:flex; align-items:center; gap:10px; color:#1749ba; font-weight:600;
-    font-size:.8125rem; text-transform:uppercase; letter-spacing:.1em; margin:0 0 20px;
-    span { color:#7493dd }
-  }
-  h1 {
-    font-size:clamp(2.875rem,4.85vw,4.5rem); line-height:1.09; font-weight:700;
-    letter-spacing:-.049em; margin:0; text-wrap:initial;
-    span {color:#134ed7}
-  }
-  .lead { max-width:27em; font-size:clamp(1.05rem,1.33vw,1.2rem); margin:23px 0 0; line-height:1.6; color:#425675 }
-  .actions {margin:28px 0 0;gap:12px}
-  .moveSite {margin:19px 0 0; font-size:.95rem; color:#445674}
-  .moveSite .link {font-size:inherit;gap:3px;margin-left:3px}
-}
-.cloudArt {
-  position:relative; container-type:inline-size; pointer-events:none;
-  >svg { width:100%; display:block; filter:drop-shadow(0 12px 14px #193fa526) }
-  >span {
-    position:absolute;display:flex;align-items:center;gap:1.6cqw;background:white;
-    color:#102955;font-size:2.6cqw;letter-spacing:-.02em;font-weight:600;
-    border-radius:2.6cqw;padding:2.2cqw 3.1cqw;border:1px solid #ffffff9c;
-    box-shadow:0 12px 30px -8px #17409f33,0 2px 4px #193fa512;
-  }
-  .securityChip { left:2%;top:40% }
-  .securityChip .ico { width:4.5cqw;height:4.5cqw;color:#1554de }
-  .siteChip {right:5%;top:10%}
-  .siteChip i {width:1.7cqw;height:1.7cqw;border-radius:50%;background:#08ac82;box-shadow:0 0 0 .8cqw #daf8f1}
-}
-@media (prefers-reduced-motion:no-preference) {
-  .pulseLine {animation:vhTraffic 5s linear infinite}
-  .cloudArt .securityChip {animation:vhFloat 6s ease-in-out infinite alternate}
-  @keyframes vhTraffic {to{stroke-dashoffset:-180}}
-  @keyframes vhFloat {to{transform:translateY(-8%)}}
-}
 .page-home main .domain {
   margin-top:-78px;background:white;border:1px solid #dbe5f6; padding:clamp(24px,2.6vw,38px);
   box-shadow:0 16px 48px -20px #13378029,0 4px 10px #12366505;
@@ -78,28 +27,9 @@ body:not(.page-client,.page-dashboard) {
   .pricing {background:#f5f8fe}
   .block.questions {background:white}
 }
-@media(max-width:960px){
-  .page-home main .frontHero {
-    .heroLayout {grid-template-columns:1fr;text-align:center;padding:48px 0 72px}
-    .heroLabel,.actions {justify-content:center}
-    h1 {font-size:clamp(2.1rem,9.7vw,3.7rem)}
-    .lead {margin:18px auto 0}
-    .actions {margin-top:22px}
-  }
-  .cloudArt {width:min(500px,100%);margin:8px auto 0}
-  .page-home main .domain {margin-top:-56px}
-}
 @media(max-width:720px){
   .studioFeature {grid-template-columns:1fr;gap:24px}
   .serviceLinks {flex-direction:column;align-items:start}
-  .page-home main .frontHero {
-    .heroLayout {padding-top:34px}
-    .heroLabel {font-size:.69rem;gap:6px;margin-bottom:15px}
-    .actions {gap:8px}
-    .actions .btn {flex:1 1 auto; font-size:.9rem;padding:12px 9px;gap:6px;min-height:46px}
-    .lead {font-size:1rem;line-height:1.5}
-    .moveSite {margin-top:14px;font-size:.875rem}
-  }
   .page-home main .domain {padding:21px 16px}
 }
 body:not(.page-client,.page-dashboard) {
@@ -116,9 +46,7 @@ body:not(.page-client,.page-dashboard) {
   .contactPage .formPanel p:last-child {margin:12px 0 0}
   .contactPage .formPanel p:last-child .link {font-size:.875rem}
   .planLink {display:flex;justify-content:center;padding-block:36px}
-  .frontHero h1 span {background:none;-webkit-text-fill-color:currentColor}
   .footerIntro>a:not(.brand) {display:flex;align-items:center;gap:8px;color:white;margin-top:12px}
-  .frontHero .lead {text-wrap:pretty}
 }
 #basketView {
   #basketItems {margin-top:6px}
@@ -138,8 +66,6 @@ body:not(.page-client,.page-dashboard) {
 #kitReview {margin-top:12px}
 #kitReview summary {cursor:pointer;color:var(--blue-text);font-weight:600}
 @media(max-width:520px){
-  .page-home main .frontHero .actions .btn {font-size:clamp(.82rem,3.6vw,.913rem)}
-  .page-home main .frontHero .actions .btn .ico {width:16px}
   .page-home main .domain .domainBrand p {display:none}
   .page-home main .domain .domainBrand {align-items:start}
 }

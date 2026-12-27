@@ -120,9 +120,9 @@ function configureSites(){
   const plan=data.cart.plans[item.key],tier=item.tier
   const limit=Math.min(20,parseInt(plan.features[tier][0],10))
   area.dataset.limit=limit
-  $('label',area).hidden=limit<=1&&!cart.additional
+  $('label',area).hidden=(limit<=1||cart.choice===2)&&!cart.additional
   $('input',area).value=cart.additional||''
-  const guide=['Keep your registrar. Connect DNS after setup and preserve your mail records.','Check availability and add the registration to include it in payment.','Use an existing domain or search for a new one before checkout.','Transfer review is separate from hosting. Keep your transfer code private.','Keep your current hosting active. Submit the migration brief under Websites after payment. Migration scope and fees require separate approval.']
+  const guide=['Keep your registrar. Connect DNS after setup and preserve your mail records.','Check availability and add the registration to include it in payment.','Use a domain you own, search for a new one or move an existing website.','Transfer review is separate from hosting. Keep your transfer code private.','Keep your current hosting active. Submit the migration brief under Websites after payment. Migration scope and fees require separate approval.']
   $('[data-tip]',area).textContent=guide[cart.choice]
   $('small',area).textContent=(limit>1?'List up to '+(limit-1)+' extra sites for staff review. Registration is separate. ':'')+
     'Hosting only · '+formatINR(plan.monthly[tier]*12)+' over 12 monthly invoices or '+formatINR(plan.annual[tier])+' annually. Annual renewal '+formatINR(plan.renewal?.[tier]??plan.annual[tier])+'.'

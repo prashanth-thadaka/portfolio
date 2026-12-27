@@ -148,9 +148,9 @@ const transfer = () =>
 
 const account = () => {
   const options = [
-    ['Handshake','Partner','Refer clients, review their quotations and track your commission.','dashboard#login','Partner sign in'],
-    ['ShieldCheck','Admin','Access your assigned sales, billing or support workspace.','dashboard#crm','Admin sign in'],
     ['CircleUserRound','Client','Manage your hosting, domains, invoices and renewals.','client','Client sign in'],
+    ['Handshake','Partner','Refer clients, check referral progress and track your commission.','dashboard#login','Partner sign in'],
+    ['ShieldCheck','Admin','Access your assigned sales, billing or support workspace.','dashboard#crm','Admin sign in'],
   ]
   return `<section class="accessHub"><div class="wrap">
     <div class="accessTitle"><h1>Sign in to Veehoster</h1><p>Choose the account you’d like to access.</p></div>

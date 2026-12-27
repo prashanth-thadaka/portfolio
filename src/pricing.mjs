@@ -171,8 +171,8 @@ export function pricing(context) {
   const plans = Object.fromEntries(keys.map((key) => [key, catalogue[key]]))
   const initial = plans[keys[0]]
   const heading = {
-    pricing: 'Compare plans and pricing',
-    home: 'Choose the right plan for your website',
+    pricing: 'Plans and pricing',
+    home: 'Find your plan',
     host: 'Find your hosting plan',
     web: 'Choose a website design plan',
   }[context]

@@ -68,7 +68,7 @@ const paths=[
 export function serviceFinder(k){
   if(k==='home')return `<nav class="serviceLinks wrap" aria-label="More services">
     ${paths.slice(2).filter(([key])=>key!=='migrate').map(([key,label,icon])=>href(key,'[i:'+icon+'] '+label,'link','data-goal="'+key+'"')).join('')}
-    ${href('hub','[i:ScanLine] Website audit','link')}<p id="recentGoal" hidden></p></nav>`
+    <p id="recentGoal" hidden></p></nav>`
   if(!['home','assurance','migrate','host','help'].includes(k))return ''
   const links=['home','assurance'].includes(k)?paths:[
     ['managed','Explore managed hosting','Server'],['maintenance','Choose website care','ShieldCheck'],

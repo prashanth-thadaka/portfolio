@@ -1,5 +1,13 @@
 # 07 • Resume record
 
+## 27 December 2026 • Veehoster Next design exploration
+
+This branch, veehoster-next, is an independent design alternative based on [2e97bfe](https://github.com/prashanth-thadaka/portfolio/commit/2e97bfe74dc81a73e433ca9f5fe09d5d4afe6068). Keep veehoster-development and the original private Studio preview intact. Compare both designs before choosing a direction. The owner has deferred Cloudflare configuration.
+
+The public header has four expandable groups, plus pricing and referrals. Hosting links from the homepage go directly to the shared hosting options. The cart presents domain choices upfront. Existing pricing data, planner calculations, provider controls and roles remain in place. Private preview builds use isolated test data. Keep sample logins local. Do not activate payments, communications, DNS or production deployment.
+
+Edit src and run npm run refresh:static to regenerate preview files. New brand artwork is in src/assets/azure.webp and src/assets/suite.webp. Shared styles are in src/styles/_next.scss. Browser checks include the domain choices in tests/qa.js.
+
 ## 27 December 2026 • Storefront and checkout revision
 
 Start from the latest veehoster-development HEAD. The [previous baseline](https://github.com/prashanth-thadaka/portfolio/commit/47ee634fd44c199f4863fa9591de8dde01f1151c) includes the sandbox groundwork. Cloudflare setup is deferred by the owner.

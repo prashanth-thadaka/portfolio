@@ -6,7 +6,7 @@ const sections = {
     icon: 'PanelsTopLeft',
     columns: [
       ['Design & development', 'web', 'software', 'branding', 'growth'],
-      ['Solutions', 'ai', 'industries', 'portfolio', 'technology'],
+      ['Solutions', 'industries', 'maintenance', 'ai', 'portfolio'],
     ],
     feature: [
       'Website Planner',
@@ -19,7 +19,7 @@ const sections = {
   Hosting: {
     icon: 'Server',
     columns: [
-      ['Hosting services', 'host', 'vps', 'email'],
+      ['Hosting services', 'host', 'managed', 'vps', 'email'],
       ['Setup & management', 'cpanel', 'migrate', 'support'],
     ],
     feature: [
@@ -41,49 +41,39 @@ const sections = {
       'CalendarClock',
     ],
   },
-  Resources: {
+  Explore: {
     icon: 'BookOpen',
     columns: [
-      ['Tools & guides', 'hub', 'faq', 'blog', 'cases'],
-      ['Our work', 'portfolio', 'edu', 'impact'],
+      ['Help & tools', 'help', 'faq', 'status', 'contact'],
+      ['Company', 'about', 'cases', 'blog', 'careers'],
     ],
     feature: [
-      'Ready to launch?',
-      'Plan your content and help visitors take the next step.',
-      'blog#launch',
-      'Read launch guide',
-      'ListChecks',
-    ],
-  },
-  Company: {
-    icon: 'Building2',
-    columns: [
-      ['Veehoster', 'about', 'brands', 'careers'],
-      ['Work with us', 'industries', 'technology', 'contact'],
-    ],
-    feature: [
-      'Refer & Earn',
-      'Refer a client and track eligible rewards in your dashboard.',
-      'partners',
-      'How it works',
-      'Handshake',
+      'Already online?',
+      'Review a website, plan a move or find a domain name.',
+      'hub',
+      'Open website tools',
+      'ScanLine',
     ],
   },
 }
 const owner = {
   schools:'Websites', healthcare:'Websites', realestate:'Websites', restaurants:'Websites', ecommerce:'Websites',
   websiteplanner: 'Websites',
-  portfolio: 'Resources',
-  technology: 'Company',
+  portfolio: 'Websites',
+  technology: 'Websites',
   industries: 'Websites',
-  learning: 'Resources',
-  workspace: 'Resources',
-  commerce: 'Resources',
-  clarity: 'Resources',
-  modern: 'Resources',
-  purpose: 'Resources',
+  learning: 'Explore',
+  workspace: 'Explore',
+  commerce: 'Explore',
+  clarity: 'Explore',
+  modern: 'Explore',
+  purpose: 'Explore',
 }
 const hints = {
+  managed: 'Hosting with ongoing website care',
+  maintenance: 'Updates, fixes and backups',
+  status: 'Check service availability',
+  help: 'Setup, domains and billing',
   hub: 'Audit, migration and domain ideas',
   web: 'Business sites and online stores',
   software: 'Custom apps and client portals',
@@ -125,15 +115,10 @@ const scenes = {
  <path d="M45 58h90M54 31q36 20 72 0M54 84q36-18 72 0"/>
  <rect x="20" y="46" width="140" height="27" rx="13.5"/>
  <circle cx="37" cy="59" r="6"/><path d="m42 64 4 4M56 60h48"/><rect class="solid" x="122" y="52" width="31" height="15" rx="7.5"/>`,
-  Resources: `<path class="wash" d="M21 26h138v70H98l-8 7-8-7H21Z"/>
+  Explore: `<path class="wash" d="M21 26h138v70H98l-8 7-8-7H21Z"/>
  <path fill="white" d="M90 94Q70 79 29 86V17q41-7 61 8 20-15 61-8v69q-41-7-61 8Z"/>
  <path d="M90 26v68M43 35q16-2 33 4M43 48q16-2 33 4M43 61q14-2 24 2M103 51q16-5 32-4M103 65q15-5 28-4"/>
  <path class="solid" d="M117 16v23l8-6 8 6V13Z"/>`,
-  Company: `<path stroke-dasharray="4 5" d="M43 67V41Q43 22 68 22h44q25 0 25 19v26"/>
- <circle cx="45" cy="62" r="14"/><circle cx="135" cy="62" r="14"/>
- <path fill="white" d="M19 97q26-39 52 0Zm90 0q26-39 52 0Z"/>
- <rect x="67" y="8" width="46" height="42" rx="12"/><path d="m79 29 7 7 14-15" stroke-width="3"/>
- <circle class="wash" cx="90" cy="79" r="23"/><path d="M82 67h17m-17 6h17m-11-6q15 12-5 13l12 11"/>`,
 }
 function featureCard(group, feature, href) {
   const [title, copy, url, label, icon] = feature

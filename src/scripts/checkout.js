@@ -61,7 +61,7 @@ click('#reviewPayment',async()=>{
   if(hasHosting()&&!cart.registration&&(![0,4].includes(cart.choice)||!cart.domain)){
     $('#domainFeedback').textContent=cart.choice===1?'Check the name and add it to your cart first.':'Choose an existing domain or register a new one first.'
     if(cart.choice===2)$('#siteOptions [role=alert]').textContent=$('#domainFeedback').textContent
-    const field=cart.choice===2?$('.picker [role=combobox]',$('#basketDomain'))||domainChoice:domainField
+    const field=cart.choice===2?$('[data-route-choice]'):domainField
     field.focus()
     field.scrollIntoView({block:'center'})
     return

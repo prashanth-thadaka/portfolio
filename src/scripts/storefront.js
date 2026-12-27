@@ -138,10 +138,11 @@ if(statusList||proofList){
 if($('#recentGoal'))try{
   const prior=sessionStorage.getItem('vee.service.goal'),out=$('#recentGoal')
   const match=all('[data-goal]').find(link=>link.dataset.goal===prior)
-  if(match&&match.pathname!==location.pathname){
+  if(match&&(match.pathname!==location.pathname||match.hash)){
     const resume=document.createElement('a')
     resume.className='link'
     resume.href=match.href
+    if(match.hasAttribute('data-show-hosting'))resume.onclick=event=>{event.preventDefault();match.click()}
     resume.textContent='Continue · '+match.textContent.trim()
     out.append(resume)
     out.hidden=false

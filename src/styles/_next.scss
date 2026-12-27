@@ -1,0 +1,292 @@
+// Shared palette for public pages, cart and private workspaces.
+$midnight:#030617;
+$action:#2254ef;
+:root {
+  --navy:#0c142c; --text:#182039; --muted:#505c73; --border:#dfe4ed;
+  --blue:#1d50e8; --blue-text:#1747cc; --tint:#f6f8fc; --pale:#eef3ff;
+  --royal:#2254ef; --night:#050b20; --small:0 2px 5px #12264b06;
+  --shadow:0 10px 35px -14px #0e224520; --radius:16px;
+}
+html { scrollbar-gutter:auto }
+body:not(.standalone) .bar {
+  background:$midnight;box-shadow:0 1px 0 #ffffff1c; color:white;
+  &.scrolled {background:#030618f5;backdrop-filter:blur(18px)}
+  .basket,.burger,.mobileEarn {color:white}
+  .basket:hover,.burger {background:#ffffff10;border-color:#ffffff26}
+  .navCommission {color:#a7caff;background:#173364;border-radius:5px}
+  .quote {background:transparent;color:white;border:1px solid #ffffff59;border-radius:9px;box-shadow:none}
+  .quote:hover,.burger:hover {background:#fff;color:$midnight}
+  .brandType {filter:none}
+  .navrow {width:min(90%,1336px)}
+  #navigation {color:#141f36}
+  .navFeature {background:linear-gradient(148deg,#eef3ff,#f8faff);border-radius:14px}
+  .navGlyph {box-shadow:none;background:#f1f5ff;border-radius:10px}
+  .flyout {border-radius:18px;box-shadow:0 24px 64px #01092420}
+  @media(min-width:1081px){
+    --nav-font:.963rem;--nav-padding:clamp(9px,1.1vw,17px);
+    #navigation .navbtn {color:#f2f5ff;font-weight:500}
+    #navigation .navbtn>.ico {color:#b0bbd2}
+    #navigation .navbtn:is(:hover,:focus-visible,.active,[aria-current],[aria-expanded=true]){color:#95baff}
+    .navLabel::after {background:#6494ff}
+  }
+  @media(min-width:1081px) and (max-width:1199px){--nav-padding:8px;--nav-font:.9rem;.navrow{width:94%}}
+  @media(max-width:680px){.navrow{width:93%}}
+}
+body:not(.page-client,.page-dashboard) {
+  main {--title-size:clamp(2rem,1.4rem + 2.1vw,3.25rem);--head-weight:650}
+  main :is(h1,h2) {letter-spacing:-.045em}
+  main h3 {letter-spacing:-.027em}
+  .btn {border-radius:10px;box-shadow:none}
+  .btn.primary:enabled,a.btn.primary {background:$action;box-shadow:0 2px 4px #0c319620,inset 0 1px 1px #ffffff35;border-color:transparent;color:white}
+  .btn.primary:enabled:hover,a.btn.primary:hover {background:#113dc8}
+  .btn.outline {border-color:#ccd4e4;color:#141e32}
+  .btn.outline:hover {background:#f2f6ff}
+  .eyebrow:before {display:none}
+  .eyebrow {letter-spacing:.01em}
+}
+body.page-home main .nextHero {
+  position:relative;isolation:isolate;background:$midnight;overflow:hidden;
+  .nextLayout {position:relative;display:flex;align-items:center;min-height:clamp(534px,44vw,690px);padding-block:clamp(56px,5vw,84px) clamp(116px,10vw,166px)}
+  .frontCopy {width:57%;position:relative;z-index:1}
+  h1 {color:white;font:600 clamp(3.4rem,5.75vw,5.7rem)/1.062 var(--heading);letter-spacing:-.059em;text-wrap:initial;margin:0}
+  h1 span,.heroTint {color:#9ebfff;background:linear-gradient(105deg,#d8ecff,#91c0ff 44%,#6f8eff);background-clip:text;-webkit-text-fill-color:transparent}
+  .lead {font-size:clamp(1.07rem,1.36vw,1.28rem);max-width:25.8em;line-height:1.58;color:#c2cbe1;margin:24px 0 0;font-weight:400;text-wrap:pretty}
+  .actions {gap:14px;margin-top:32px}
+  .btn {padding-inline:26px;font-size:1.025rem;min-height:54px;letter-spacing:-.015em}
+  .btn.primary {background:#2b5bf9;box-shadow:0 5px 24px #124af435,inset 0 1px 1px #ffffff42}
+  .btn.primary:hover {background:#4675ff}
+  .actions .ico {display:none}
+  .btn.outline {background:#ffffff09;border:1px solid #a0b7ed77;color:white}
+  .btn.outline:hover {background:#ffffff19;border-color:white}
+  .moveSite {display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:.95rem;color:#b6c1d9;margin-top:21px}
+  .moveSite .link {font-size:inherit;color:#a4c9ff;gap:3px}
+  .moveSite .link:hover {color:white;text-decoration:underline}
+  .heroGlass {width:62%;height:auto;position:absolute;right:-5.5%;top:calc(50% - 34px);transform:translateY(-50%);pointer-events:none;mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent),linear-gradient(transparent,#000 8%,#000 86%,transparent),radial-gradient(ellipse 70% 69%,black 68%,transparent 96%);mask-composite:intersect,intersect}
+}
+body.page-home main .domain,body.page-domains main .domain {
+  padding:clamp(24px,2.3vw,36px);border-radius:20px;border:1px solid #dce2ed;
+  box-shadow:0 14px 38px -13px #101b371a,0 3px 8px #18275205;background:white;
+  .domainBrand>.ico {background:#eff4ff;color:#2157ec;box-shadow:none;border-radius:50%;width:56px;height:56px;padding:13px}
+  .domainBrand p {display:none}
+  .domainBrand h2 {font-size:clamp(1.44rem,1.94vw,1.83rem)}
+  .domainBrand {gap:17px}
+  .switchDomain {min-height:28px;margin-top:5px}
+  .switchDomain .ico {display:none}
+  .searchbox {border:1px solid #c9d2e4;box-shadow:none;border-radius:14px;background:#fbfcff}
+  .searchbox input {background:transparent}
+  .domainOpts {margin-top:10px}
+  .extensions button {border:none;border-radius:7px;min-height:34px;padding:6px 12px;color:#3e506d}
+  .extensions button[aria-pressed=true],.extensions button:hover {color:#1647cf;background:#edf3ff}
+}
+body.page-home main .domain {margin-top:-76px}
+@media(max-width:960px){
+  body.page-home main .nextHero {
+    .frontCopy {width:59%} .lead{max-width:22em}
+    .btn {padding-inline:18px;min-height:50px}
+    h1 {font-size:6vw}
+    .heroGlass {right:-8%}
+  }
+}
+@media(max-width:760px){
+  body.page-home main .nextHero{
+    .nextLayout {display:block; padding:39px 0 0;text-align:center;min-height:0}
+    .frontCopy {width:100%}
+    h1 {font-size:clamp(2.5rem,10.95vw,3.8rem)}
+    .lead {margin:18px auto 0;max-width:27em;font-size:1.025rem;line-height:1.52}
+    .actions,.moveSite {justify-content:center}
+    .moveSite {font-size:.895rem;margin-top:15px;gap:0 5px}
+    .actions {gap:10px;margin-top:22px}
+    .actions .btn {font-size:.94rem;padding:10px 16px;min-height:48px}
+    .heroGlass {position:relative;inset:auto;margin:0 auto;transform:none;width:min(103%,440px);max-width:none;display:block}
+  }
+
+  body.page-home main .nextHero {padding-bottom:28px}
+  body.page-home main .domain {margin-top:-30px}
+  body.page-home main .domain,body.page-domains main .domain {
+    padding:21px 17px;
+    .domainBrand {align-items:center;gap:12px}
+    .domainBrand>.ico {width:42px;height:42px;padding:9px}
+    .switchDomain {margin-top:0}
+    .extensions button {padding:5px 8px}
+  }
+}
+@media(max-width:380px){
+ body.page-home main .nextHero {
+   h1{font-size:10.95vw}
+   .actions .btn{padding-inline:9px;font-size:.855rem}
+   .moveSite {font-size:.82rem}
+ }
+}
+// Product entrances use the same lighting and material as the V.
+body:not(.standalone) main .mast.glassMast.dark {
+  background:$midnight;
+  &:before {display:none}
+  h1 {color:white;font-size:clamp(2.55rem,4.38vw,4.3rem);line-height:1.09;font-weight:600;letter-spacing:-.048em}
+  h1 span {color:#9cbcff;background:none;-webkit-text-fill-color:currentColor;display:block}
+  .eyebrow {color:#b3caff;font-size:.97rem}
+  .lead {color:#c7d1e7;line-height:1.62;max-width:29em}
+  .saveItem {color:#b9d3ff}
+  .btn.outline {background:transparent;border-color:#ffffff62;color:white}
+  .btn.outline:hover {background:#ffffff17}
+  .exhibit {max-width:490px}
+  .glassModel {
+    width:100%;aspect-ratio:1;background:url(suite.webp) 0 0/200% 200%;
+    mask-image:radial-gradient(ellipse 52% 52%,black 75%,transparent 99%);
+  }
+  .model-domains {background-position:100% 0}
+  .model-web {background-position:0 100%}
+  .model-growth {background-position:100% 100%}
+  .mastGrid {padding-block:24px 38px}
+  @media(max-width:760px){
+    .mastGrid {gap:0;padding-block:32px 14px}
+    .mastCopy {text-align:center}
+    h1 {font-size:clamp(2.05rem,8.6vw,3.1rem)}
+    .eyebrow,.actions {justify-content:center}
+    .lead {margin-inline:auto}
+    .exhibit {max-width:270px}
+  }
+}
+body:not(.page-dashboard,.page-client) main {
+  .mast:not(.dark),.contactPage,.coverBand:not(.dark),.landHero {
+    background:linear-gradient(112deg,#fff 12%,#f0f5ff 64%,#e3ebfc);
+    &:before {display:none}
+  }
+  .mast.dark:not(.glassMast) {background:linear-gradient(125deg,#05091d,#122355)}
+  .mast:not(.glassMast) h1 {font-size:clamp(2.2rem,4.1vw,4rem);line-height:1.1}
+  .mast .mastCopy h1 span {display:block}
+  .landWindow,.photo img,.photo:after {border-radius:16px}
+  .landWindow {transform:none;box-shadow:0 24px 50px -24px #15235152}
+  .landBubble {box-shadow:var(--shadow)}
+  .landDirectoryItem,.featureList article,.steps li,.formPanel,.accordion details {box-shadow:none}
+  .landDirectoryItem {border-color:#dce3ef;border-radius:12px}
+  .landDirectoryItem:hover {background:#f0f5ff;border-color:#a4bdfb}
+  .steps li>.ico,.tile {box-shadow:none;background:#edf3ff;color:var(--blue-text);border-radius:12px}
+  .questions {background:#f8f9fc}
+  .questions .accordion {gap:0}
+  .questions details {background:transparent;border:none;border-top:1px solid #d4ddea;border-radius:0;margin:0}
+  .questions summary {padding:22px 0;font-size:1.08rem;letter-spacing:-.02em}
+  .questions details>div {padding-inline:0}
+  .questions details[open] summary {color:var(--blue-text)}
+}
+body.page-home {
+  main #services {background:white;padding-block:clamp(48px,5vw,84px)}
+  .routeAssist {display:flex;justify-content:center;flex-wrap:wrap;gap:4px 28px;margin-top:24px}
+  .routeAssist .link {min-height:42px}
+  .startingNote {margin-top:12px}
+  #services .picks {box-shadow:none;background:#f1f4fa;border-radius:12px}
+  #services .picks [aria-pressed=true] {background:#101932;color:white;box-shadow:none}
+  .catalog .service {border-radius:16px;box-shadow:none}
+  .catalog .service-web {border-color:#dfe8fa;background:linear-gradient(119deg,#f3f7ff,#e4edff)}
+  .catalog .service-host {background:linear-gradient(123deg,#070f29,#102758);border-color:#0e1b39}
+  .serviceLead .serviceAction {border-radius:9px;box-shadow:none}
+  .serviceLead .serviceArt:before {display:none}
+  .catalog .serviceDetail {
+    border-color:#dce2ee; background:white;
+    --mark-start:#123fc2;--mark-end:#4785ff;
+    .serviceArt {width:46px;box-shadow:none;background:#eef3ff;border:0;border-radius:12px;margin-bottom:16px}
+    .serviceArt svg {width:28px;height:28px}
+    .serviceAction .ico {border:0;box-shadow:none;color:#436086}
+    &:hover {border-color:#83a3f8;background:#f9fbff}
+  }
+  .studioFeature img {border-radius:16px}
+  .studioFeature h2 {font-size:clamp(2rem,3.4vw,3.3rem);line-height:1.12;margin-bottom:18px}
+  .studioFeature .actions {margin-top:24px}
+}
+body:not(.page-client,.page-dashboard) main .pricing {
+  background:#f5f7fb; --rate-line:#dce2eb;
+  .tier {border-color:#dce2eb;border-radius:18px;background:white;box-shadow:0 2px 6px #202e4805}
+  .tier.chosen {border-color:#2155eb;background:#fff;box-shadow:0 0 0 1px #2155eb,0 12px 28px -14px #13347b26}
+  .tierHeading {background:none}
+  .tierIcon {background:#f1f5fd;color:#204bc2;border-radius:11px;border:0}
+  .chosen .tierIcon {background:#2254ef;color:white}
+  .capacityPair {background:#f6f8fc;border:0;border-radius:10px}
+  .cycle,.productTabs {box-shadow:none;border-color:#dbe1ed;border-radius:12px}
+  .rateControls button {border-radius:8px;box-shadow:none}
+  .productTabs [aria-pressed=true]{background:#101932}
+  .planSummary {box-shadow:none;border-radius:14px;background:white}
+  .cost strong {letter-spacing:-.045em}
+}
+.page-home .tier:not(:has(.allFeatures[aria-expanded=true])) .tierMain,
+.page-home .tier:not(:has(.allFeatures[aria-expanded=true])) .capacityPair+h4 {display:none}
+body.page-pricing main .pricing {
+  background:linear-gradient($midnight 0 330px,#f5f7fb 330px);
+  .pricingHeading :is(h1,.eyebrow,.guideEntry) {color:white}
+  .pricingHeading .eyebrow {color:#b5caff}
+  .rateControls {margin-top:36px}
+  .priceIntro {background:#f5f7fb;padding:20px 16px 24px;margin:24px auto 0;border-radius:16px 16px 0 0}
+}
+body footer#company {background:$midnight;color:white}
+footer#company .footWrap {border:none}
+footer#company .reach {border-color:#ffffff24}
+footer#company .footerNav a:hover {color:#b1cfff;text-decoration:underline}
+#websitePlanner,.accessHub,.portal:has(.pAuth) {background:#f4f6fb}
+#websitePlanner {
+  .wpCard,.wpVisual {box-shadow:var(--small);border-color:#dbe1eb;border-radius:16px}
+  .wpCanvas {background:linear-gradient(126deg,#060b22,#162d63)}
+  .wpWindow {transform:none}
+  .wpIntro button[aria-current] span {background:#142145;border-color:#142145;box-shadow:none}
+  .wpOption>span {border-radius:10px}
+}
+.accessHub .accessGrid article {
+  border-radius:16px;border:1px solid var(--border);box-shadow:none;
+  &:first-child {background:linear-gradient(135deg,#05091c,#122e76);border:0}
+  .roleBadge{box-shadow:none}
+}
+.accessHub .accessGrid article:first-child a.btn {background:white;color:#0e2049}
+dialog#panel {border-radius:18px;box-shadow:0 20px 90px #020a2045}
+dialog#panel::backdrop {background:#02071987;backdrop-filter:blur(5px)}
+#panel .dialogHead {border-bottom:1px solid var(--border)}
+#basketView {
+  #cartBill {background:#f5f8ff;border-radius:14px;border:1px solid #dde6f7}
+  #cartTools {border:1px solid #dfe5f0;background:white}
+  #cartTools summary {color:var(--navy)}
+}
+#salesDesk.deskLayout {
+  --surface:0 3px 9px -6px #142e5620;--rule:#dfe5ee;--navy:#10182c;
+  .deskRail {background:#070d23;border:0}
+  .deskRail .deskLogo img+img {filter:brightness(0) invert(1)}
+  .deskLabel {color:#a4b6dc}
+  .railBottom {border-color:#ffffff24}
+  .deskRail :is(button,a:not(.deskLogo)) {
+    color:#d4ddf4;
+    &:hover {background:#ffffff12;color:white}
+    &[aria-current=page],&[aria-pressed=true] {background:#234fdc;color:white}
+  }
+  .deskTop {box-shadow:none}
+  .deskSpot {background:linear-gradient(118deg,#060e2c,#193b91)}
+}
+@media(max-width:630px){
+  body.page-home main .domain,body.page-domains main .domain {
+    .searchbox {border:none;background:none}
+    .searchbox #domain {border-radius:10px}
+  }
+}
+
+#panel .vhTrack {
+  display:grid;grid-template-columns:repeat(4,1fr);gap:6px;
+  span {padding:4px 0 9px;border-bottom:2px solid #dfe5ef;text-align:center}
+  [aria-current] {border-color:var(--blue);color:var(--blue-text)}
+}
+#basketDomain {
+  .domainRoutes {margin:0;padding:0;border:none}
+  .domainRoutes legend {font-size:1rem;font-weight:600;margin-bottom:10px;float:none}
+  .domainRoutes>div {display:flex;gap:8px;flex-wrap:wrap}
+  .domainRoutes button {
+    display:flex;align-items:center;justify-content:center;gap:6px;flex:1 0 auto;
+    padding:11px 8px;min-height:45px;font-size:.94rem;border:1px solid #d7dfee;
+    color:#222e49;border-radius:9px;font-weight:500;line-height:1.25;
+    &:hover {background:#f6f8fe}
+    &[aria-pressed=true] {background:#edf3ff;color:#113fc6;border-color:#2254ef}
+  }
+  .fields {grid-template-columns:1fr;margin-top:12px}
+  .fields:not(:has(label:not([hidden]))) {display:none}
+}
+@media(max-width:610px){
+  #basketDomain .domainRoutes button {flex-basis:44%;font-size:.88rem}
+  #panel .vhTrack {font-size:.8rem;gap:3px}
+}
+body .bar .navActions .basket span:not([hidden]) {display:grid;place-items:center;line-height:1;padding:0;min-width:18px;min-height:18px}
+#basketView #cartNext {padding-top:12px;box-shadow:0 -10px 12px -10px #101d361a}
+#basketView #termYears .picks {margin-top:6px}
+#basketView #termYears button[aria-pressed=false]:hover {background:#dbe6fc}
+#basketView #termYears button[aria-pressed=true] {box-shadow:0 0 0 1px #a8bff0}

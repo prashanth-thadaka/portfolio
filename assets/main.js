@@ -22,6 +22,7 @@ let openList = null
 let serial = 0
 
 function makePicker(select) {
+  if (select.closest('#basketDomain')) return
   const label = select.closest('label')
   const name = label.firstChild.textContent.trim()
   const id = 'choice-' + ++serial
@@ -1500,10 +1501,11 @@ if(statusList||proofList){
 if($('#recentGoal'))try{
   const prior=sessionStorage.getItem('vee.service.goal'),out=$('#recentGoal')
   const match=all('[data-goal]').find(link=>link.dataset.goal===prior)
-  if(match&&match.pathname!==location.pathname){
+  if(match&&(match.pathname!==location.pathname||match.hash)){
     const resume=document.createElement('a')
     resume.className='link'
     resume.href=match.href
+    if(match.hasAttribute('data-show-hosting'))resume.onclick=event=>{event.preventDefault();match.click()}
     resume.textContent='Continue · '+match.textContent.trim()
     out.append(resume)
     out.hidden=false
@@ -1584,7 +1586,7 @@ function checkoutProgress(node,stage){
     track.setAttribute('aria-label','Purchase progress')
     node.prepend(track)
   }
-  track.innerHTML=['Configuration','Account','Billing','Payment'].map((name,i)=>
+  track.innerHTML=['Cart','Account','Billing','Payment'].map((name,i)=>
     `<span role="listitem" ${Math.min(3,stage)===i?'aria-current="step"':''}>${i+1} · ${name}</span>`).join('')
 }
 const compare=document.createElement('details')
@@ -1973,7 +1975,22 @@ click('[data-years]',button=>{
   renderCart()
   button.focus()
 })
+// Reuse the same selection model for keyboard, saved carts and domain searches.
+domainChoice.hidden=true
+domainChoice.closest('label').hidden=true
+domainField.placeholder='example.in'
+click('[data-route-choice]',b=>{
+  const index=Number(b.dataset.routeChoice)
+  domainChoice.selectedIndex=cart.choice===index?2:index
+  domainChoice.dispatchEvent(new Event('change',{bubbles:true}))
+  if(!domainField.closest('label').hidden)domainField.focus()
+})
 function reflectDomain(){
+  all('[data-route-choice]').forEach(b=>{
+    const index=Number(b.dataset.routeChoice)
+    b.hidden=index===4&&!hasHosting()
+    b.setAttribute('aria-pressed',index===cart.choice)
+  })
   cartCheck++
   $('#checkCartDomain').lastChild.textContent=cart.registration?' Recheck and reset term':' Check availability'
   $('#domainLookup').hidden=cart.choice!==1
@@ -1995,6 +2012,7 @@ function reflectDomain(){
 domainChoice.addEventListener('change',()=>{
   cart.choice=domainChoice.selectedIndex
   if(cart.choice===2)cart.domain=domainField.value=''
+  $('#siteOptions [role=alert]').textContent=''
   saveCart()
   renderCart()
 })
@@ -2219,9 +2237,9 @@ function configureSites(){
   const plan=data.cart.plans[item.key],tier=item.tier
   const limit=Math.min(20,parseInt(plan.features[tier][0],10))
   area.dataset.limit=limit
-  $('label',area).hidden=limit<=1&&!cart.additional
+  $('label',area).hidden=(limit<=1||cart.choice===2)&&!cart.additional
   $('input',area).value=cart.additional||''
-  const guide=['Keep your registrar. Connect DNS after setup and preserve your mail records.','Check availability and add the registration to include it in payment.','Use an existing domain or search for a new one before checkout.','Transfer review is separate from hosting. Keep your transfer code private.','Keep your current hosting active. Submit the migration brief under Websites after payment. Migration scope and fees require separate approval.']
+  const guide=['Keep your registrar. Connect DNS after setup and preserve your mail records.','Check availability and add the registration to include it in payment.','Use a domain you own, search for a new one or move an existing website.','Transfer review is separate from hosting. Keep your transfer code private.','Keep your current hosting active. Submit the migration brief under Websites after payment. Migration scope and fees require separate approval.']
   $('[data-tip]',area).textContent=guide[cart.choice]
   $('small',area).textContent=(limit>1?'List up to '+(limit-1)+' extra sites for staff review. Registration is separate. ':'')+
     'Hosting only · '+formatINR(plan.monthly[tier]*12)+' over 12 monthly invoices or '+formatINR(plan.annual[tier])+' annually. Annual renewal '+formatINR(plan.renewal?.[tier]??plan.annual[tier])+'.'
@@ -2474,7 +2492,7 @@ click('#reviewPayment',async()=>{
   if(hasHosting()&&!cart.registration&&(![0,4].includes(cart.choice)||!cart.domain)){
     $('#domainFeedback').textContent=cart.choice===1?'Check the name and add it to your cart first.':'Choose an existing domain or register a new one first.'
     if(cart.choice===2)$('#siteOptions [role=alert]').textContent=$('#domainFeedback').textContent
-    const field=cart.choice===2?$('.picker [role=combobox]',$('#basketDomain'))||domainChoice:domainField
+    const field=cart.choice===2?$('[data-route-choice]'):domainField
     field.focus()
     field.scrollIntoView({block:'center'})
     return
@@ -3450,6 +3468,9 @@ if (pricingRoot) {
     const active=data.cart.plans[key]
     if(active)for(const field of ['names','monthly','annual'])group[field]=active[field].slice(0,3)
   }
+  click('[data-show-hosting]', () => {
+    $('[data-category][data-key="shared"]',pricingRoot)?.click()
+  })
   const cards = all('.tier', pricingRoot)
   const feedback = $('#rateFeedback')
   const currency = (n) =>

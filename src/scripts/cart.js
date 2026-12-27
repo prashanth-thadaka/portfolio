@@ -281,7 +281,22 @@ click('[data-years]',button=>{
   renderCart()
   button.focus()
 })
+// Reuse the same selection model for keyboard, saved carts and domain searches.
+domainChoice.hidden=true
+domainChoice.closest('label').hidden=true
+domainField.placeholder='example.in'
+click('[data-route-choice]',b=>{
+  const index=Number(b.dataset.routeChoice)
+  domainChoice.selectedIndex=cart.choice===index?2:index
+  domainChoice.dispatchEvent(new Event('change',{bubbles:true}))
+  if(!domainField.closest('label').hidden)domainField.focus()
+})
 function reflectDomain(){
+  all('[data-route-choice]').forEach(b=>{
+    const index=Number(b.dataset.routeChoice)
+    b.hidden=index===4&&!hasHosting()
+    b.setAttribute('aria-pressed',index===cart.choice)
+  })
   cartCheck++
   $('#checkCartDomain').lastChild.textContent=cart.registration?' Recheck and reset term':' Check availability'
   $('#domainLookup').hidden=cart.choice!==1
@@ -303,6 +318,7 @@ function reflectDomain(){
 domainChoice.addEventListener('change',()=>{
   cart.choice=domainChoice.selectedIndex
   if(cart.choice===2)cart.domain=domainField.value=''
+  $('#siteOptions [role=alert]').textContent=''
   saveCart()
   renderCart()
 })

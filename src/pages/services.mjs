@@ -4,7 +4,7 @@ import {pricing} from '../pricing.mjs'
 import {photo,intro,btn,href,section,split,head,featuresGrid,checks,steps,guide,builder,common,picks,gallery} from '../ui.mjs'
 import {webFormats,storeWalkthrough,designQuestions} from '../components/web-design.mjs'
 export function web(){
- return intro('web','Web design for |the way you work.','Compare static websites, editable pages, online stores and custom development. Choose how visitors get in touch, book or buy.',true,btn('#types','[i:LayoutGrid] Compare site types')+btn('websiteplanner','[i:Compass] Website Planner','outline'),'creative')+
+ return intro('web','Websites built |for your business.','From a first landing page to an online store, choose what visitors can do and what you want to manage yourself.',true,btn('#types','[i:LayoutGrid] Compare site types')+btn('websiteplanner','[i:Compass] Website Planner','outline'),'creative')+
  webFormats()+storeWalkthrough()+pricing('web')+
  steps('From a sketch to a working site',[
  ['Discover','Map audiences, page goals and the information visitors need.'],
@@ -37,7 +37,7 @@ export function software(){
  ],'Prepare project brief',['Approvals','Reporting','Notifications','Access controls'])
 }
 export function growth(){
- return intro('growth','Reach the people |looking for you.','Choose the customer action that matters, then connect your website, content and campaigns to it.',true,btn('#guide','Choose a marketing goal')+btn('contact?service=growth','Discuss a campaign','outline'),'skyline')+
+ return intro('growth','Help customers |find you.','Choose the customer action that matters, then connect your website, content and campaigns to it.',true,btn('#guide','Choose a marketing goal')+btn('contact?service=growth','Discuss a campaign','outline'),'skyline')+
  guide('growth','What should change first?','Marketing goal',[
  ['Improve visibility','Technical SEO and useful pages','Review indexing, page structure and the questions customers actually search for. Track impressions and qualified visits.'],
  ['Generate enquiries','A campaign with a focused landing page','Match a specific offer to Google Search or Meta Ads. Track qualified conversations alongside cost per enquiry.'],

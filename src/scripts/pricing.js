@@ -11,6 +11,9 @@ if (pricingRoot) {
     const active=data.cart.plans[key]
     if(active)for(const field of ['names','monthly','annual'])group[field]=active[field].slice(0,3)
   }
+  click('[data-show-hosting]', () => {
+    $('[data-category][data-key="shared"]',pricingRoot)?.click()
+  })
   const cards = all('.tier', pricingRoot)
   const feedback = $('#rateFeedback')
   const currency = (n) =>

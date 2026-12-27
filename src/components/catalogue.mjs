@@ -10,7 +10,7 @@ const services = [
     group: 'Build',
     price: catalogue.design.annual[0] / 12,
     unit: 'month',
-    summary: 'A responsive landing page with an enquiry form and monthly edits.',
+    summary: 'Start with a mobile-friendly landing page and monthly edits.',
     action: 'View design plans',
     section: 'packages',
   },
@@ -19,7 +19,7 @@ const services = [
     group: 'Host',
     price: catalogue.shared.annual[0] / 12,
     unit: 'month',
-    summary: 'Get cPanel, 5 GB of storage and two business mailboxes for your site.',
+    summary: 'Host your site with cPanel, 5 GB of storage and two mailboxes.',
     action: 'Compare plans',
     section: 'hosting',
   },
@@ -99,7 +99,7 @@ function serviceCard({ key, group, price, unit, summary, action, section }, inde
     ? `<img src="assets/services/${key}.webp" alt="" width="${artwork[key][0]}" height="${artwork[key][1]}" loading="lazy" decoding="async">`
     : serviceIcon(key)
   const label = `<span>${action}</span>`
-  const content = featured ? `[i:${actionIcons[key]}] ${label}` : `${label} [i:ArrowUpRight]`
+  const content = featured ? `[i:${actionIcons[key]}] ${label}` : `${label} [i:ChevronRight]`
   return `<article data-group="${group}" class="service service-${key} ${featured ? 'serviceLead' : 'serviceDetail'}" ${index > 5 ? 'hidden' : ''}>
     <div class="serviceArt" aria-hidden="true">${art}</div>
     <h3>${title}</h3>
@@ -111,8 +111,10 @@ function serviceCard({ key, group, price, unit, summary, action, section }, inde
 
 export function serviceCatalogue() {
   return `<section id="services" class="block" aria-labelledby="serviceTitle"><div class="wrap">
-  <div class="titleRow"><h2 id="serviceTitle">Explore our services</h2>${picks('Browse services', ['Featured', 'Build', 'Host', 'Grow'], 'filter')}</div>
+  <div class="titleRow"><h2 id="serviceTitle">What do you need?</h2>${picks('Browse services', ['Featured', 'Build', 'Host', 'Grow'], 'filter')}</div>
   <div class="catalog" aria-live="polite">${services.map(serviceCard).join('')}</div>
+  <div class="routeAssist"><button class="link" data-advisor>[i:Compass] Help me choose a service</button>
+  ${href('hub','[i:ScanLine] Check an existing website','link')}</div>
   <p class="startingNote">[i:Info] <span>Example prices in INR. Web design and shared hosting prices reflect annual billing.</span></p>
  </div></section>`
 }

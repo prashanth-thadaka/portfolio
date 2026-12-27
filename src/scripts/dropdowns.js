@@ -4,6 +4,7 @@ let openList = null
 let serial = 0
 
 function makePicker(select) {
+  if (select.closest('#basketDomain')) return
   const label = select.closest('label')
   const name = label.firstChild.textContent.trim()
   const id = 'choice-' + ++serial

@@ -12,7 +12,16 @@ export function cartView({field,href,solo,review}) {
       <button type="button" data-cycle="annual" aria-pressed="true">Annual</button>
     </div>
     <div id="cartSetup">
-      <div id="basketDomain" hidden><div class="fields">${field('Domain choice','I already own a domain|I need a new domain|Choose a domain')}
+      <div id="basketDomain" hidden>
+        <fieldset class="domainRoutes"><legend>Which domain will you use?</legend>
+          <div>
+            <button type="button" data-route-choice="0">[i:Globe] Use mine</button>
+            <button type="button" data-route-choice="1">[i:Search] Find new</button>
+            <button type="button" data-route-choice="4">[i:Server] Move site</button>
+            <button type="button" data-route-choice="3">[i:ArrowLeftRight] Transfer</button>
+          </div>
+        </fieldset>
+        <div class="fields">${field('Domain choice','I already own a domain|I need a new domain|Choose a domain')}
         <label><span id="domainCaption">Existing domain</span><input type="text" id="shortlistName" inputmode="url" autocapitalize="off" spellcheck="false" maxlength="253" aria-describedby="domainFeedback"><span id="domainFeedback" class="invalid" role="alert"></span></label>
       </div>
         <div id="domainLookup" hidden>

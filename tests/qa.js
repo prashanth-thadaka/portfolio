@@ -211,7 +211,7 @@ async function run() {
       if (d.querySelector('.refHero, .accessHub') && !d.querySelector('.vx-scene.currents g path'))
         errors.push('background illustration')
       if (many('.motion').length) errors.push('animation controls')
-      if (!many('.vx-scene').length && !d.querySelector('#clientBrand')?.content.querySelector('.vx-scene') && !d.querySelector('#portalWelcome,.cloudArt,.page-pricing,.page-contact')) errors.push('art')
+      if (!many('.vx-scene').length && !d.querySelector('#clientBrand')?.content.querySelector('.vx-scene') && !d.querySelector('#portalWelcome,.nextHero img.heroGlass[src],.glassMast .glassModel[data-scene],.page-pricing,.page-contact')) errors.push('art')
       for (const el of many('.vx-scene use'))
         if (!d.getElementById(el.getAttribute('href').slice(1))) errors.push('symbol')
       for (const b of many('[data-period],[data-category]')) {
@@ -615,17 +615,16 @@ async function cartJourneys(){
         fits()
         hit('#hostingComparison summary')
         const choice=get('#basketDomain select')
-        choice.selectedIndex=4
-        choice.dispatchEvent(new frame.contentWindow.Event('change'))
+        hit('[data-route-choice="4"]')
+        assert(choice.selectedIndex===4&&get('[data-route-choice="4"]').getAttribute('aria-pressed')==='true','migration selection')
         if(!get('#siteOptions').hidden){
           assert(get('#siteOptions').textContent.includes('migration brief'),'migration instructions')
           fits()
         }
-        choice.selectedIndex=3
-        choice.dispatchEvent(new frame.contentWindow.Event('change'))
+        hit('[data-route-choice="3"]')
         assert(get('#payCart').hidden&&get('#cartTerms').textContent.includes('Transfer'),'transfer must be reviewed')
-        choice.selectedIndex=2
-        choice.dispatchEvent(new frame.contentWindow.Event('change'))
+        hit('[data-route-choice="3"]')
+        assert(choice.selectedIndex===2,'clear domain selection')
         hit('#reviewPayment')
         assert(get('#siteOptions [role=alert]').textContent&&!get('#basketView').hidden,'domain required')
         choice.selectedIndex=0

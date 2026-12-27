@@ -57,13 +57,6 @@ body {
 .legal > span {
   margin-right: auto;
 }
-.page-domains .mast.short.overlap {
-  background:
-    linear-gradient(90deg, #051231 0%, #071b44ec 26%, #071e4c66 66%, #001a400a),
-    url(world.webp) center right/cover #071737;
-  color: white;
-  padding-bottom: 35px;
-}
 .page-domains .mast .mastGrid {
   padding: 52px 0 95px;
 }
@@ -334,9 +327,6 @@ body.page-blog .mast.editorial {
   }
   .narrative article p {
     font-size: 1.04rem;
-  }
-  .page-domains .mast.short.overlap {
-    background-position: 66% center;
   }
   .page-domains .mast .mastGrid {
     padding-block: 28px 50px;

@@ -8,11 +8,11 @@ export function domainSearch(){
  return `<section class="domain wrap" id="domains" aria-labelledby="domainTitle">
  <div class="domainRow">
   <div class="domainBrand">[i:Globe]<div>
-   <h2 id="domainTitle">Find your domain</h2><p id="domainLead">Check availability and compare names.</p>
+   <h2 id="domainTitle">Find your domain</h2><p id="domainLead">Search and compare names.</p>
    <button type="button" class="link switchDomain" id="ownDomain">[i:Link]<span>I already own a domain</span></button>
   </div></div>
   <form id="domainSearch" role="search" aria-label="Domain search" novalidate>
-   <div class="searchbox"><input name="domain" id="domain" type="text" aria-label="Domain or business name" aria-describedby="domainHint nameError" placeholder="Business name or domain" maxlength="512" autocapitalize="off" autocomplete="off" enterkeyhint="search" spellcheck="false" required>
+   <div class="searchbox"><input name="domain" id="domain" type="text" aria-label="Domain or business name" aria-describedby="domainHint nameError" placeholder="Enter a name or domain" maxlength="512" autocapitalize="off" autocomplete="off" enterkeyhint="search" spellcheck="false" required>
     <button id="eraseDomain" type="button" aria-label="Clear domain search" hidden>[i:X]</button>
     <button class="btn primary" type="submit">[i:Search]<span>Search domains</span></button>
    </div>
