@@ -2,6 +2,14 @@ import { routes } from '../config.mjs'
 
 // One canonical section per page keeps the header from highlighting two menus.
 const sections = {
+  Websites: {
+    icon:'PanelsTopLeft',
+    columns:[
+      ['Design & growth','web','websiteplanner','branding','growth','industries'],
+      ['By industry','schools','healthcare','realestate','restaurants','ecommerce'],
+    ],
+    feature:['Website Planner','Choose your industry, tailor a package and see your estimate.','websiteplanner','Plan my website','PanelsTopLeft'],
+  },
   Apps: {
     icon:'Blocks',
     columns:[
@@ -9,14 +17,6 @@ const sections = {
       ['By industry','schoolapp','clinicapp','propertyapp','diningapp','retailapp'],
     ],
     feature:['Try a workflow','Explore your industry and prepare a project brief.','software#applications','Explore web apps','Blocks'],
-  },
-  Websites: {
-    icon:'PanelsTopLeft',
-    columns:[
-      ['Design & growth','web','branding','growth','industries'],
-      ['By industry','schools','healthcare','realestate','restaurants','ecommerce'],
-    ],
-    feature:['Website Planner','Choose your industry, tailor a package and see your estimate.','websiteplanner','Plan my website','PanelsTopLeft'],
   },
   Hosting: {
     icon:'Server',
@@ -74,6 +74,7 @@ const hints = {
   retailapp:'Packing and dispatch',schools:'Programmes and visits',healthcare:'Services and care teams',
   realestate:'Listings and viewings',restaurants:'Menus and bookings',ecommerce:'Products and checkout',
   help:'Guides and support',status:'Check service updates',
+  websiteplanner:'Choose pages and compare costs',
   hub: 'Audit, migration and domain ideas',
   web: 'Business sites and online stores',
   software: 'Custom apps and client portals',
@@ -158,7 +159,7 @@ export function navigation(k, logo, target, { solo, href, ask, e }) {
       )
       .join('')
     return `<div class="navGroup">
-      <button type="button" class="navbtn${active ? ' active' : ''}" aria-expanded="false" aria-controls="menu${name}"><span class="navSymbol">[i:${icon}]</span><span class="navLabel">${name}</span> [i:ChevronDown]</button>
+      <button type="button" class="navbtn${active ? ' active' : ''}" aria-expanded="false" aria-controls="menu${name}"><span class="navSymbol">[i:${icon}]</span><span class="navLabel">${name==="Apps"?"Web Apps":name==="Hosting"?'Hosting<span class="domainLabel"> &amp; Domains</span>':name}</span> [i:ChevronDown]</button>
       <div class="flyout${columns.length === 2 ? ' wide' : ''}" id="menu${name}" hidden>${groups}${featureCard(name, feature, href)}</div>
     </div>`
   }
@@ -183,7 +184,7 @@ export function navigation(k, logo, target, { solo, href, ask, e }) {
     : `${Object.entries(sections).map(menu).join('')}${shortcuts}<div class="mobileLinks">${help}</div>`
   const signIn = solo
     ? ask(target, 'Contact us', 'primary quote')
-    : href('account', '[i:UserRound] Sign in', 'btn primary quote', current('account'))
+    : href('account', '[i:UserRound] Sign in', 'btn quote', current('account'))
   return `<a class="skip" href="#main">Skip to content</a>
     <header class="bar"><div class="wrap navrow">${logo}
       <nav id="navigation" aria-label="Main">${nav}</nav>

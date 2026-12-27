@@ -110,7 +110,7 @@ function serviceCard({ key, group, price, unit, summary, action, section }, inde
 
 export function serviceCatalogue() {
   return `<section id="services" class="block" aria-labelledby="serviceTitle"><div class="wrap">
-  <div class="titleRow"><h2 id="serviceTitle">Explore our services</h2>${picks('Browse services', ['Featured', 'Build', 'Host', 'Grow'], 'filter')}</div>
+  <div class="titleRow"><h2 id="serviceTitle">What do you need?</h2>${picks('Browse services', ['Featured', 'Build', 'Host', 'Grow'], 'filter')}</div>
   <div class="catalog" aria-live="polite">${services.map(serviceCard).join('')}</div>
   <p class="startingNote">[i:Info] <span>Example prices in INR. Web design and shared hosting prices reflect annual billing.</span></p>
  </div></section>`

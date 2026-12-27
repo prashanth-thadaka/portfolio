@@ -12,7 +12,7 @@ export const review=['review','offline','qa'].includes(mode)
 export const phone=brand.phone.replaceAll(' ','')
 export const chat='https://wa.me/'+brand.whatsapp
 export const icon=k=>'[i:'+k+']'
-// Explicit artwork belongs to the action. Use direction only when the next step is navigation.
+// Keep functional icons for specific actions and use plain labels for other destinations.
 const actionIcons = {
   account: 'UserRound', client:'LogIn', 'dashboard#login':'LogIn', 'dashboard#join':'UserPlus',
   'dashboard#crm':'ShieldCheck', 'dashboard#manage':'ShieldCheck', 'dashboard#new':'UserPlus', 'dashboard#recover':'KeyRound',
@@ -23,21 +23,20 @@ const actionIcons = {
   '#guide':'Compass', '#industryList':'Building2', '#brands':'Shapes', '#packages':'Tags',
   '#workflow':'Workflow', '#apply':'Handshake', '#services':'LayoutGrid'
 }
-function actionLabel(label, target, button) {
+function actionLabel(label, target) {
   if(label.includes('[i:')) return label
   const pictogram=actionIcons[target]
   if(pictogram) return icon(pictogram)+' '+label
-  if(!button && !target.startsWith('#')) return label+' '+icon('ChevronRight')
-  return label+' '+icon(target.startsWith('#')?'ArrowDown':'ArrowRight')
+  return label
 }
 export const href=(key,label,cls='',more='')=>{
  const text=label||e(routes[key.split(/[?#]/)[0]][1])
- const content=/(^| )(link|btn)( |$)/.test(cls)?actionLabel(text,key,cls.split(' ').includes('btn')):text
+ const content=/(^| )(link|btn)( |$)/.test(cls)?actionLabel(text,key):text
  return `<a href="~${key}" class="${cls}" ${more}>${content}</a>`
 }
 export const btn=(id,label,cls='primary')=>{
  const target=id.startsWith('#')?id:'~'+id
- return `<a href="${target}" class="btn ${cls}">${actionLabel(label,id,true)}</a>`
+ return `<a href="${target}" class="btn ${cls}">${actionLabel(label,id)}</a>`
 }
 export const ask=(key,label='Contact us',cls='primary',note='')=>
  `<button type="button" class="${cls==='link'?'':'btn '}${cls}" data-ask="${key}" data-note="${e(note)}">${label.replace(/\[i:\w+\]/g,'').trim()} [i:MessageCircle]</button>`

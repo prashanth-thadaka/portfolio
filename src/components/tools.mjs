@@ -8,7 +8,9 @@ const choices=(label,values)=>`<div class="switchSet" role="group" aria-label="$
 const output=(id,label='')=>`<output id="${id}" class="toolValue">${label}</output>`
 const next=(where,label)=>`<a class="btn primary" href="#${where}">[i:ClipboardList] ${label}</a>`
 
-export const launchFAQ=()=>common('Before you start',[
+export const launchFAQ=()=>common('What to know before you start',[
+ ['Do I need a website or a web application?','Choose a website to show your services and help customers find you. Choose a web app when people need to sign in, manage bookings or track work. Both can share the same design and domain.'],
+ ['Can you move my existing website?','Start with the migration assessment. List your website, mailboxes and current provider so we can plan the move and agree on checks before changing DNS.'],
  ['Can I bring my own domain?','Yes. Choose “I already own a domain” in the search box to plan a connection, transfer or email setup. You can keep registration with your current provider.'],
  ['Which costs repeat?','Separate design work, hosting, domain renewal, mailboxes and maintenance. Check the full billing period and ask what the renewal covers.'],
  ['Can I see a similar project first?','Choose a project in the portfolio and tell us whether to focus on navigation, mobile layouts or the enquiry process.']

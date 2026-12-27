@@ -1,0 +1,164 @@
+// Shared public and workspace styling. Keep the local typefaces and brand mark.
+:root {
+ --navy:#0c1c44;--text:#152646;--muted:#495974;--tint:#f5f7fe;--pale:#edf2ff;
+ --blue:#124acb;--blue-text:#1046bd;--royal:#104acb;--border:#dfe5f1;
+ --button-radius:10px;--button-ink:#102759;--panel-shadow:0 12px 36px -20px #10276b29;
+}
+body:not(.page-client,.page-dashboard) {
+ main {
+  --head-weight:710;--item-weight:670;
+  --section-size:clamp(1.8rem,1.35rem + 1.45vw,2.55rem);
+  --title-size:clamp(2.18rem,1.5rem + 2.55vw,3.65rem);
+  h2 {letter-spacing:-.036em}
+  h3 {letter-spacing:-.024em}
+ }
+ .btn {border-radius:10px;font-weight:650;letter-spacing:-.012em}
+ .btn.primary:not(:disabled) {background:#124dd5;border-color:#124dd5;box-shadow:none}
+ .btn.primary:not(:disabled):hover {background:#0d38ab;border-color:#0d38ab;box-shadow:0 5px 14px #0b42c72b}
+ .btn.outline:not(:disabled) {color:#1046bd;border-color:#b7c8ea;box-shadow:none}
+ .btn.outline:not(:disabled):hover {background:#edf3ff;border-color:#4770d1}
+ .formPanel,.toolPanel,.briefDrawer {border-color:var(--border);box-shadow:var(--panel-shadow)}
+ :is(.briefDrawer,.accordion) summary {line-height:1.4;letter-spacing:-.018em}
+ .accordion summary {font-weight:600}
+ .accordion details[open] summary {color:var(--blue-text)}
+ .dark .accordion details[open] summary {color:#c7ecff}
+ .pickFace input,textarea,input[type=email],input[type=tel] {border-radius:10px}
+ .mast:not(.dark,.depth,.editorial,.skyline,.creative) {
+  background:radial-gradient(ellipse 59% 130% at 90% 90%,#d0e0ff,transparent),linear-gradient(105deg,#f9fbff,#ecf2ff);
+ }
+ .mast .mastCopy h1,.landHero h1,.appIntro h1,.wpIntro h1 {line-height:1.12;letter-spacing:-.045em;font-weight:730}
+ .mast .lead,.landIntro .lead,.appSplit .lead {line-height:1.6;max-width:31em}
+ .mast .eyebrow,.appIntro .eyebrow {font-size:.94rem;letter-spacing:0;font-weight:600}
+ .appScope h2,.landDirectory h2 {font-weight:700}
+ .appIntro {background:linear-gradient(112deg,#f9fbff,#e0ebff)}
+ .studioLab .labWindow {border-radius:19px;box-shadow:0 18px 50px -20px #122e8040,0 0 0 1px #16338e0b}
+ .studioLab .labBar {background:linear-gradient(115deg,#0f2b89,#1352df)}
+ .studioLab .labTabs button {font-size:.9rem}
+ .studioLab .labBody h2 {font-weight:700}
+ .studioLab .labRecord,.studioLab li {font-size:1rem}
+ .studioLab .labActions .btn {min-height:46px}
+ .landDirectoryItem {border-radius:12px;background:#f7f9ff;border-color:#e5eaf6;line-height:1.35}
+ .landDirectoryItem:hover {border-color:#a5bcfb;color:#1046bd;background:#edf3ff}
+ .landWindow {box-shadow:0 22px 54px -19px #16386c4a}
+ .studioFeature img {border-radius:18px}
+}
+.bar {
+ --nav-ink:#0c1c41;--nav-padding:clamp(10px, .96vw,15px);--nav-height:76px;
+ box-shadow:0 1px 0 #162c5d0f;
+ &::before {backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);background:#00123822}
+ .navCommission {background:#e4f7ee;color:#006445;border-radius:6px;font-size:.78rem}
+ .navbtn {letter-spacing:-.018em}
+ .navrow .quote.btn {border:1.5px solid #152b5a;background:#fff;color:#102450;border-radius:10px;box-shadow:none}
+ .navrow .quote.btn:hover {background:#0e2557;color:#fff;border-color:#0e2557}
+ .basket:hover {background:#eff4ff}
+ .navItem {font-weight:650}
+ .navItem small {color:#50607b;line-height:1.35}
+ .navItem:hover,.navItem:focus-visible {background:#f1f5ff;color:#1046bd}
+ .navColumn strong {font-size:.8125rem;letter-spacing:.06em}
+}
+@media(min-width:1081px) {
+ .bar .flyout {
+  border:1px solid #e4e9f4;box-shadow:0 30px 50px -18px #06174138,0 4px 10px #0c1d410a;
+  border-radius:20px;padding:18px;gap:18px;
+ }
+ .bar .navFeature {border-radius:14px;background:linear-gradient(135deg,var(--tone-base),#fff);border:1px solid var(--haze)}
+ .bar .navItem {padding-block:12px}
+}
+@media(min-width:1081px) and (max-width:1279px) {
+ .bar {--nav-padding:clamp(6px,calc(3vw - 26px),10px);--nav-font:.9rem}
+ .navLabel .domainLabel {display:none}
+}
+@media(min-width:1280px) and (max-width:1399px) {
+ .bar {--nav-padding:clamp(7px,calc(4vw - 44px),10px);--nav-font:.9375rem}
+ .bar .navrow {gap:8px;width:95%}
+}
+@media(max-width:1080px) {
+ .bar {--nav-height:68px}
+ .navColumn .navItem {padding-block:11px}
+}
+@media(max-width:650px) {
+ .bar {--nav-height:64px}
+ .bar .navrow .quote.btn {min-height:40px}
+}
+body .domain {
+ .searchbox {border-radius:14px;border:1px solid #b9c9e7;box-shadow:0 3px 10px #06145608}
+ .searchbox .btn {border-radius:10px;min-height:50px}
+ .searchbox input {font-size:1rem;color:var(--navy)}
+ .searchbox input::placeholder {color:#667794}
+}
+@media(max-width:630px) {
+ body .domain .searchbox {border:none;box-shadow:none;background:transparent}
+ body .domain .searchbox input {border:1px solid #b9c9e7;border-radius:10px}
+}
+#services {
+ .picks {background:#f1f4fb;border-radius:12px}
+ .picks button {border-radius:9px}
+ .service {border-radius:18px;box-shadow:none}
+ .service h3 {font-weight:700}
+ .serviceLead h3 {font-size:clamp(1.4rem,2vw,1.85rem)}
+ .serviceAction {border-radius:10px}
+ .serviceAction::after {border-radius:18px}
+ .service-web {background:linear-gradient(118deg,#f2f7ff,#dce9ff 75%,#bdd4ff)}
+ .service-host {background:linear-gradient(118deg,#0b205d,#153aa0 70%,#1b5acf);border-color:#0f3699}
+ .service-host .serviceAction {color:#133d9a;background:#fff}
+ .serviceDetail {border:1px solid #dce4f2}
+ .serviceDetail:hover {border-color:#a8bdf0;box-shadow:var(--panel-shadow)}
+ .serviceDetail .serviceAction {font-size:.96rem}
+ .serviceDetail .startingPrice strong {font-size:1.23rem}
+}
+body:not(.page-client,.page-dashboard) .pricing {
+ background:#f5f7fd;
+ .pricingHeading :is(h1,h2) {font-weight:730;letter-spacing:-.04em}
+ .productTabs,.cycle {border:1px solid #dce4f4;border-radius:12px;box-shadow:none}
+ .rateControls button {border-radius:8px}
+ .rateControls [aria-pressed=true] {background:#153eac;color:#fff;box-shadow:none}
+ .rateControls [aria-pressed=true] small {color:#12366d;background:#dfefff}
+ .tier {border-radius:18px;border-color:#dce3f1;box-shadow:0 4px 12px -7px #102a650f}
+ .tier.chosen {background:white;border-color:#1651dd;box-shadow:0 0 0 1px #1651dd,0 18px 36px -20px #0c369940}
+ .tier.chosen .tierHeading {background:linear-gradient(#ebf2ff,#fff 75%)}
+ .tierIcon {color:var(--accent-base);background:var(--wash);border-radius:12px}
+ .tierTop h3 {font-weight:720;font-size:clamp(1.24rem,1.7vw,1.5rem)}
+ .tierHeading .cartPlan.outline {color:#1046bd;border-color:#3563cd}
+ .invoiceRow {flex-direction:column;align-items:flex-start;gap:6px}
+ .invoiceRow .invoice {line-height:1.5}
+ .invoiceRow .invoice span {display:block}
+ @supports (grid-template-rows:subgrid) {
+  @media(min-width:741px) {
+   #plans {row-gap:0}
+   .tier {display:grid;grid-row:span 6;grid-template-rows:subgrid}
+   .tierHeading {display:grid;grid-row:span 5;grid-template-rows:subgrid;grid-template-columns:minmax(0,1fr)}
+   .tierBody {min-width:0}
+  }
+ }
+ .invoiceRow small {font-size:.875rem}
+ .cost strong {font-weight:750;letter-spacing:-.046em}
+ .cost {gap:8px}
+ .tierBody {margin-top:24px;border-top:1px solid #e5eaf4}
+ .tierSubtitle {letter-spacing:-.012em}
+}
+footer.dark#company {
+ background:#09183a;
+ .footerNav h3 {font-weight:690}
+ .footerNav a {color:#cbd7f0}
+ .footerNav a:hover {color:#fff;text-decoration:underline;text-underline-offset:4px}
+ .footerIntro button {font-weight:600;color:#a6e6ff}
+}
+#salesDesk.deskLayout {
+ --rule:#e0e6f3;--surface:0 3px 14px #12245606;--navy:#10234a;--muted:#536582;
+ .deskLabel {color:#536582;font-size:.8rem;letter-spacing:.065em}
+ .deskRail :is(button,a:not(.deskLogo)):is([aria-current=page],[aria-pressed=true]) {
+  background:#e9efff;color:#113db2;box-shadow:inset 3px 0 #1951cc;
+ }
+ .deskFind {background:#f6f8ff}
+ .salesMetrics article {border-radius:15px}
+ .salesMetrics strong {letter-spacing:-.035em}
+ .deskSpot {background:linear-gradient(113deg,#0a2372,#144ed4);color:white}
+}
+@media(prefers-reduced-motion:no-preference) {
+ .btn,.service,.landDirectoryItem {transition:transform .2s var(--ease),box-shadow .2s,border-color .2s,background-color .2s,color .2s}
+ @media(hover:hover) {
+  .btn:not(:disabled):hover {transform:translateY(-2px)}
+  .btn:not(:disabled):active {transform:translateY(0)}
+  .landDirectoryItem:hover,.service:hover {transform:translateY(-3px)}
+ }
+}

@@ -1159,7 +1159,7 @@ if(domain){
    own=state
    reset()
    $('#domainTitle').textContent=own?'Use your domain':'Find your domain'
-   $('#domainLead').textContent=own?'Connect, transfer or renew.':'Check availability and compare names.'
+   $('#domainLead').textContent=own?'Connect, transfer or renew.':'Search for a name or bring your own.'
    $('#ownDomain span').textContent=own?'Find a new name':'I already own a domain'
    domain.placeholder=own?'Your domain, e.g. example.in':'Business name or domain'
    $('.searchbox .btn span').textContent=own?'See options':'Search domains'
@@ -3678,7 +3678,12 @@ if (pricingRoot) {
       const allowed=data.cart.setupTerms
       buy.disabled=!!currentPlan?.disabled?.[i]||!!allowed&&!allowed.includes(annual()?'annual':'monthly')
       buy.title=buy.disabled?'Temporarily unavailable':annual()?'Annual renewal · '+currency(currentPlan.renewal?.[i]??group.annual[i]):'Monthly renewal · '+currency(group.monthly[i])
-      if(planKey==='shared'&&!buy.disabled) $('.invoice',card).textContent+=' · '+buy.title
+      if(planKey==='shared'&&!buy.disabled){
+        const renewal=document.createElement('span')
+        const price=annual()?(currentPlan.renewal?.[i]??group.annual[i]):group.monthly[i]
+        renewal.textContent='Renews at '+currency(price)+(annual()?'/year':'/month')
+        $('.invoice',card).append(renewal)
+      }
       $('span',buy).textContent=buy.disabled?'Unavailable':'Add to cart'
       buy.setAttribute('aria-label',buy.disabled?group.names[i]+' unavailable':'Add '+group.names[i]+' to cart')
       $('.tierSubtitle', card).textContent = design ? 'Website scope' : 'Plan resources'

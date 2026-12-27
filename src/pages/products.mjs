@@ -4,30 +4,22 @@ import {launchFAQ,renewal,migration,disk,inboxRoles} from '../components/tools.m
 import {domainSearch as domain} from '../components/search.mjs'
 import {nameGuide,presets,mailPreview} from '../components/experiences.mjs'
 import {pricing} from '../pricing.mjs'
-import {lab} from '../components/solutions.mjs'
+import {storefrontHero,appShowcase} from '../components/storefront.mjs'
 import {guides} from '../components/cpanel-tools.mjs'
 import {cpanelScene} from '../components/referral-scenes.mjs'
 import {intro,btn,href,summaryButton,section,split,head,featuresGrid,checks,steps,guide,builder,common} from '../ui.mjs'
 
 export function home(){
- return `<section class="frontHero" data-scene="home"><div class="wrap heroLayout">
-   <div class="frontCopy">
-    <p class="heroLabel">Software <span>·</span> Design <span>·</span> Hosting</p>
-    <h1>Web apps &amp; websites<br><span>for your industry.</span></h1>
-    <p class="lead">From school admissions to online orders, we build the software your team uses and the website your customers see. We also handle domains, hosting and 24-hour support.</p>
-    <div class="actions">${href('software#applications','Explore web apps [i:ArrowRight]','btn primary')}${href('websiteplanner','Plan a website [i:PanelsTopLeft]','btn outline','data-goal="websiteplanner"')}</div>
-    <p class="moveSite">${href('host#hosting','Compare hosting','link','data-goal="host"')} &nbsp; · &nbsp; ${href('migrate','Move your website [i:ArrowUpRight]','link','data-goal="migrate"')}</p>
-   </div>
-   ${lab("home")}
- </div></section>
- ${domain()}
+ return `${storefrontHero()}
+ <div class="nameBand">${domain()}</div>
  ${serviceCatalogue()}
+ ${appShowcase()}
  ${industryDirectory(true)}
  ${pricing('home')}
  <section class="studioFeature wrap" id="portfolio">
   <img src="assets/studio-2.webp" width="900" height="600" alt="A design team reviewing a website together" loading="lazy">
-  <div>${head('Website design','Designed around your customers.','Make it easy for parents to book a school visit, diners to reserve a table or shoppers to complete an order. Start with a plan tailored to your industry.')}
-   <div class="actions">${href('industries','Explore industries','btn primary')}${href('portfolio','See our work','link')}</div>
+  <div>${head('Website design','From first sketch to launch.','See how we plan page layouts, adapt designs for mobile and build a clear path from a first visit to a booking or sale.')}
+   <div class="actions">${href('portfolio','[i:PanelsTopLeft] See our work','btn primary')}${href('websiteplanner','Plan a website','link')}</div>
   </div>
  </section>
  ${launchFAQ()}`

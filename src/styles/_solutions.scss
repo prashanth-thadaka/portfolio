@@ -57,26 +57,10 @@
 }
 .appSummary {padding:22px;background:#f2f7ff;border-radius:16px;margin:20px 0}
 .appSummary p {font-size:.95rem;line-height:1.6}
-.page-home main .frontHero {
- .heroLayout {gap:3%}
- h1 {font-size:clamp(2.5rem,4.1vw,3.95rem)}
- .lead {max-width:32em}
-}
 @media(max-width:960px){
  .appSplit,.appScope>div {grid-template-columns:1fr}
- .page-home main .frontHero {
-  .heroLayout {grid-template-columns:1fr;gap:30px;text-align:center;padding-block:42px 88px}
-  .lead {margin:16px auto}
-  .heroLabel,.actions,.moveSite {justify-content:center}
- }
 }
 @media(max-width:560px){
- .page-home main .frontHero {
-  h1 {font-size:clamp(1.68rem,8.2vw,2.8rem)}
-  .heroLabel {font-size:.67rem;letter-spacing:.055em}
-  .lead {font-size:1rem}
-  .moveSite {font-size:.84rem;flex-wrap:wrap}
- }
  .studioLab .labTabs {display:grid;grid-template-columns:repeat(3,1fr)}
  .studioLab .labActions {justify-content:center}
  .studioLab .labActions .btn {width:100%}

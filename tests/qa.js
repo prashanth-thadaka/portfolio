@@ -23,6 +23,15 @@ async function run() {
         !signIn.href.endsWith('/sign-in/')
       )
         errors.push('header login')
+      if(signIn){
+        const style=d.defaultView.getComputedStyle(signIn)
+        const luminance=color=>{
+          const [r,g,b]=color.match(/[0-9.]+/g).slice(0,3).map(v=>+v/255).map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4)
+          return .2126*r+.7152*g+.0722*b
+        }
+        const [lo,hi]=[style.color,style.backgroundColor].map(luminance).sort((a,b)=>a-b)
+        if((hi+.05)/(lo+.05)<4.5)errors.push('sign-in contrast')
+      }
       if (
         d.querySelector('[aria-label="Breadcrumb"]') ||
         d.querySelector('header').textContent.includes('Partner login')
@@ -230,6 +239,9 @@ async function run() {
           new Set(many('.tierBody').map((c) => Math.round(c.getBoundingClientRect().top))).size > 1
         )
           errors.push('alignment-' + b.innerText)
+        if(w>740 && new Set(many('.cartPlan').map(el=>Math.round(el.getBoundingClientRect().top))).size>1)
+          errors.push('cart button alignment')
+        if(many('.invoice span').length>3)errors.push('duplicate renewal labels')
         if (many('.tier').some((c) => !c.querySelector('.cost strong').innerText.includes('₹')))
           errors.push('cost')
         if (b.getAttribute('aria-pressed') !== 'true') errors.push('billing')

@@ -1,4 +1,9 @@
 # 07 • Resume record
+## 27 December 2026 • Studio v49 visual refresh
+
+The current branch is veehoster-development. The previous Studio checkpoint was e862ec9. Keep Studio, Next and Corporate independent. The public layout uses Manrope and DM Sans. The homepage uses the original illustrative portrait in src/assets/founder.webp. It depicts a fictional business owner. The traffic graphic and SSL badge are decorative. The hosting rate comes from the shared catalogue. Keep the real industry workflows in the interactive sample section and preserve the project planner, domain search, migration path and private demo safeguards.
+
+Edit src/components/storefront.mjs and src/styles/_studio-home.scss for the homepage and src/styles/_studio-system.scss for shared controls and section styling. Run npm run refresh:static to update tracked pages. In a local QA build use qa.html?navigation to check 28 widths including sign-in contrast, menus, service cards and plan alignment. Keep QA files out of release builds. No change to billing approvals, messaging, DNS or the production lock.
 
 ## 27 December 2026 • Studio v49 application planning
 

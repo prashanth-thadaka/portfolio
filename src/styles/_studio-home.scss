@@ -1,0 +1,148 @@
+// The portrait and its orbital artwork scale together with the available column.
+.page-home main .frontHero {
+  --focus: #fff;
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  color:white;
+  background:
+   radial-gradient(ellipse 69% 120% at 94% 24%,#4878ff66,transparent 70%),
+   linear-gradient(113deg,#0b2169 0%,#1036aa 45%,#1852e9 86%,#1759f4);
+  .heroLayout {
+    display:grid;
+    grid-template-columns: 49% 51%;
+    align-items:center;
+    position:relative;
+  }
+  .frontCopy {z-index:2;min-width:0;padding-block:clamp(60px,6.2vw,104px)}
+  h1 {
+    font-size:clamp(2.7rem,4.77vw,4.55rem);line-height:1.09;
+    letter-spacing:-.052em;font-weight:750;text-wrap:initial;color:#fff;
+  }
+  h1 span {color:#91e6ff;background:none;-webkit-text-fill-color:currentColor}
+  .lead {
+    max-width:26em;margin:24px 0 0;line-height:1.55;
+    color:#eef4ff;letter-spacing:-.01em;font-size:clamp(1.08rem,1.39vw,1.25rem);
+  }
+  .actions {margin-top:32px;gap:14px}
+  .btn {min-height:54px;padding-inline:26px;font-size:1rem}
+  .startSite {color:#102f93;background:#fff;box-shadow:0 5px 14px #00195824}
+  .startSite:hover {color:#092993;background:#dff6ff}
+  .startApp {border:1px solid #a4bdff;color:white;background:#ffffff08}
+  .startApp:hover {border-color:white;background:#ffffff1f}
+  .btn .ico {display:none}
+}
+.studioRates {
+ display:flex;align-items:center;gap:12px 18px;margin-top:26px;flex-wrap:wrap;
+ font-size:.94rem;line-height:1.4;color:#eaf1ff;
+ .introLink {display:inline-flex;align-items:center;gap:5px;min-height:30px}
+ .introLink + .introLink {font-weight:500;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#b5c9ff}
+ .introLink:first-child:after {content:'';height:16px;border-left:1px solid #93affc99;margin-left:14px}
+ strong {color:white;font-weight:700}
+ .ico {margin-right:4px;color:#acd9ff}
+ a:hover {color:#9beafe}
+}
+.studioPortrait {
+ position:relative;isolation:isolate;align-self:end;aspect-ratio:620/534;
+ container-type:inline-size;color:#0b2053;user-select:none;pointer-events:none;
+ >img {width:81%;position:absolute;bottom:-2%;right:6.4%;display:block}
+ .orbitArt {position:absolute;inset:0;overflow:visible;width:100%;z-index:-1}
+ >div {
+  position:absolute;background:#fff;box-shadow:0 1.5cqw 5cqw -1.3cqw #07174955,0 .5cqw 1cqw #10297812;
+  font-weight:600;line-height:1.3;letter-spacing:-.025em;
+ }
+ .floatCode {
+  display:grid;place-items:center;left:17%;top:19%;width:11.3%;aspect-ratio:1;
+  font-size:5.35cqw;color:white;border-radius:27%;transform:rotate(-12deg);
+  background:linear-gradient(145deg,#b49aff,#8051fa 75%);border:1px solid #d8daff80;
+  box-shadow:inset 0 .5cqw 1.1cqw #ffffff39,0 1.3cqw 3cqw #1a0e9e42;
+  .ico {stroke-width:2}
+ }
+ .floatMetric {
+  left:0;bottom:11%;width:32%;padding:2.6% 3%;border-radius:2.8cqw;font-size:2.6cqw;
+  div {display:flex;align-items:center;gap:1.2cqw}
+  .ico {color:#1553da;stroke-width:2}
+  >svg {display:block;margin-top:1.7cqw;width:100%;overflow:visible}
+ }
+ .floatSecure {
+  display:flex;align-items:center;gap:1.4cqw;right:-1.8%;top:57%;font-size:2.44cqw;
+  padding:1.6% 2.7% 1.6% 1.6%;border-radius:2cqw;
+  span {display:grid;place-items:center;width:5.4cqw;aspect-ratio:1;border-radius:50%;background:#d9faee;color:#00855a}
+  .ico {stroke-width:2.15;font-size:2.8cqw}
+ }
+}
+@media (prefers-reduced-motion:no-preference) {
+ .floatSecure,.floatMetric,.floatCode {animation:floatStudio 4.8s ease-in-out infinite alternate}
+ .floatCode {animation-delay:-2s}
+ .floatMetric {animation-delay:-4.5s}
+ @keyframes floatStudio {to{translate:0 -1.4cqw}}
+}
+.page-home main .nameBand {
+  background:white;
+  box-shadow:0 1px 0 #dce4f1,0 10px 30px #0b245406;
+  .domain {padding:clamp(27px,2.6vw,42px) 0;box-shadow:none;margin-top:0;background:none;border:none;border-radius:0}
+  .domainBrand >.ico {background:#edf3ff;color:var(--blue);box-shadow:none;border-radius:50%;width:52px;height:52px}
+  .domainBrand p {display:none}
+  .domainBrand h2 {font-weight:720;letter-spacing:-.04em;font-size:clamp(1.45rem,2vw,1.9rem)}
+  .switchDomain {margin:5px 0 0;min-height:30px}
+  .domainOpts {margin-top:9px}
+  .extensions button {min-height:33px;font-weight:600;background:none;color:#4c5b78}
+  .extensions button:is(:hover,[aria-pressed=true]) {background:#ebf2ff;color:#1744c2;box-shadow:none}
+}
+.page-home main #services {background:none}
+.sampleBand {
+ background:linear-gradient(112deg,#f2f5ff,#e5efff);
+ .appSplit {gap:5%;padding-block:clamp(40px,5vw,80px)}
+ .appSplit > div:first-child {max-width:510px}
+ .appSplit > div:first-child h2 {font-size:clamp(1.85rem,3vw,2.95rem)}
+ .studioLab {width:100%;max-width:544px}
+}
+.page-home .landDirectory {padding-block:var(--section)}
+@media(min-width:901px) and (max-width:1100px) {
+ .page-home main .frontHero {
+  .heroLayout {grid-template-columns:51% 49%}
+  .frontCopy {padding-block:48px}
+  .lead {font-size:1.06rem}
+  .actions {gap:10px}
+  .btn {padding-inline:18px;min-height:50px}
+ }
+ .studioPortrait {width:109%;margin-left:-4%}
+ .studioRates {font-size:.86rem;gap:10px}
+}
+@media(max-width:900px){
+ .page-home main .frontHero {
+  .heroLayout {grid-template-columns:100%;justify-items:center;text-align:center}
+  .frontCopy {padding:clamp(38px,6vw,58px) 0 0}
+  h1 {font-size:clamp(2rem,8.65vw,3.65rem)}
+  .lead {margin:18px auto 0;max-width:30em;font-size:clamp(1rem,2.7vw,1.125rem)}
+  .actions {justify-content:center;margin-top:24px}
+  .studioRates {justify-content:center;margin-top:16px}
+ }
+ .studioPortrait {width:min(94%,475px);margin-top:4px}
+ .sampleBand .appSplit {gap:36px}
+}
+@media(max-width:600px){
+ .page-home main .frontHero {
+  .frontCopy {width:100%}
+  .actions {gap:10px;display:grid;grid-template-columns:1fr 1fr}
+  .actions .btn {padding:10px 5px;min-height:48px;font-size:clamp(.875rem,3.82vw,1rem)}
+ }
+ .studioRates {font-size:.875rem;gap:4px 10px}
+ .studioRates .introLink:first-child:after {margin-left:6px}
+ .studioPortrait {
+  width:100%;
+  .floatSecure {font-size:clamp(.65rem,3.1cqw,.85rem);padding:1.8% 2.8%;right:-2.5%}
+  .floatMetric {width:34%;font-size:clamp(.68rem,3.3cqw,.9rem)}
+ }
+ .page-home main .nameBand {
+   .domainBrand>.ico {width:42px;height:42px;padding:9px}
+   .domainBrand {gap:12px;align-items:center}
+   .domainRow {gap:18px}
+ }
+}
+@media(max-width:365px) {
+ .studioRates .introLink .ico {display:none}
+ .studioRates {gap:6px;font-size:.85rem}
+ .studioRates .introLink:first-child:after {margin-left:3px}
+ .page-home main .frontHero .actions .btn {font-size:.875rem}
+}
