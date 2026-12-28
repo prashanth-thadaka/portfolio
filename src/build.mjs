@@ -28,6 +28,9 @@ import {extraPages} from './pages/directory.mjs'
 import * as care from './pages/customer-care.mjs'
 const pages={...appPages,...care,client,hub,...industryPages,websiteplanner,dashboard,...extraPages,...guides,...products,...sectors,...services,...company},web=mode!=='offline'
 const keys=solo?[mode]:Object.keys(routes)
+// Use the same eligibility rule for the public sitemap and production robots tags.
+// Preview HTML stays blocked even when the route belongs in the release sitemap.
+const excludedFromSearch=new Set(['account','client','dashboard','lost'])
 const read=file=>fs.readFileSync(file,'utf8'),write=(p,data)=>{p=path.join(output,p);fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,data)}
 const target=k=>(solo?'':routes[k][0])+(web||k==='lost'?'':'index.html')
 const css=sass.compile('src/styles/site.scss',{loadPaths:['node_modules'],style:'compressed',logger:sass.Logger.silent}).css
@@ -37,7 +40,7 @@ const publicCSS=split?sass.compileString(read('src/styles/site.scss').replace(/@
 const sources={}
 for(const k of keys){
  const [route,n,,desc]=routes[k],canonical=site+(solo?'':route)
- const noindex=k==='client'||k==='dashboard'||review||k==='lost'
+ const noindex=review||excludedFromSearch.has(k)
  const root=k==='lost'&&web?'/':solo?'':route.split('/').slice(1).map(()=> '../').join('')
  const title=k==='home'?'Web Applications, Website Design & Hosting | Veehoster':(k==='partners'?'Referral & Agency Partner Programme':sectorsByPage[k]?.title||n)+' | '+brand.name
  const symbols=new Set()
@@ -57,8 +60,9 @@ for(const k of keys){
    terms:'Read how to confirm the cost, service scope and referral terms before you proceed.',
    lost:'Find web hosting, domain registration, pricing and support from the homepage.',
  }[k]||lead
- const summary=desc+'. '+(supporting||'Visit '+brand.name+' to learn more.')
- const description=summary.length<=164?summary:lead&&lead.length<=164?lead:desc+'. '+(supporting?.match(/^[^.!?]+[.!?]/)?.[0]||'')
+ const opening=/[.!?]$/.test(desc.trim())?desc.trim():desc.trim()+'.'
+ const summary=opening+' '+(supporting||'Visit '+brand.name+' to learn more.')
+ const description=summary.length<=164?summary:lead&&lead.length<=164?lead:[opening,supporting?.match(/^[^.!?]+[.!?]/)?.[0]].filter(Boolean).join(' ')
  collectSymbols(body,symbols)
  const sprite=[...symbols].map(n=>{if(!icons[n])throw Error(n);return `<symbol id="i-${n}" viewBox="0 0 24 24">${icons[n].map(([tag,props])=>`<${tag} ${Object.entries(props).map(([a,b])=>a+'="'+b+'"').join(' ')}/>`).join('')}</symbol>`}).join('')
  const graph=[{'@type':'Organization',name:brand.name,url:brand.url,email:brand.mail,telephone:brand.phone,logo:brand.url+'assets/veehoster.svg'},{'@type':'WebPage',name:title,url:canonical,description}]
@@ -116,7 +120,7 @@ write('assets/partner.js',read('src/scripts/partner.js').replace('/*LINKS*/',()=
   read('src/scripts/crm-model.mjs').replace(/^export /gm,'')+'\n'+read('src/scripts/messages-model.mjs').replace(/^export /gm,'')+'\n'+
   read('src/scripts/crm.js').replace('/*OPERATIONS*/',()=>read('src/scripts/operations.js')+'\n'+read('src/scripts/business.js')+'\n'+read('src/scripts/finance.js')+'\n'+read('src/scripts/launch.js')).replace('/*OWNER_BILLING*/',()=>read('src/scripts/owner-billing.js')).replace('/*MESSAGES*/',()=>read('src/scripts/messages.js'))))
 write('robots.txt',review?'User-agent: *\nDisallow: /\n':'User-agent: *\nAllow: /\nSitemap: '+site+'sitemap.xml\n')
-write('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+keys.filter(k=>k!=='lost'&&k!=='dashboard'&&k!=='client').map(k=>'<url><loc>'+site+(solo?'':routes[k][0])+'</loc></url>').join('')+'</urlset>')
+write('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+keys.filter(k=>!excludedFromSearch.has(k)).map(k=>'<url><loc>'+site+(solo?'':routes[k][0])+'</loc></url>').join('')+'</urlset>')
 if(mode==='production')write('.htaccess','DirectoryIndex index.html\nErrorDocument 404 /404.html\nRewriteEngine On\n'+Object.entries(webRedirects).map(([from,id])=>'RewriteRule ^'+from+'(?:/index[.]html|/)?$ /'+routes.web[0]+'#'+id+' [R=301,NE,L]').join('\n')+'\n')
 if(mode==='qa'){
  write('qa.html',read('tests/qa.html'))

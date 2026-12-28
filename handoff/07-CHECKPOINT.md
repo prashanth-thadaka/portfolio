@@ -1,4 +1,13 @@
 # 07 • Resume record
+
+## 28 December 2026 • Studio v49 search visibility
+
+Based on development revision 6158a19. The release sitemap now contains 61 public routes. The sign-in entry point, both dashboards and 404 stay accessible as appropriate but carry noindex and are excluded from the sitemap. All preview pages remain noindex. Unknown paths return 404 and now also receive the noindex header. Keep authentication separate from indexing controls.
+
+The Before You Order page links to the working approach on About, which links to Careers. Page descriptions avoid repeated punctuation. Changes cover src/build.mjs, src/pages/company.mjs, src/pages/customer-care.mjs, server/worker.mjs, tests/static.py and tests/production.mjs. The regenerated preview changes only the sitemap and the HTML for About, Before You Order, Help and Table Reservations.
+
+Local checks covered both 65-document builds, with 18,927 preview and 18,874 production references and zero reported issues. All 61 sitemap pages had incoming main-content links. Five production checks, four sandbox page checks and 100 simulated preview journeys passed. Keep release gates in place. No deployment, live transactions or external updates to search systems. Verify redirects, HTTP responses and indexing on the deployed host separately when authorised.
+
 ## 27 December 2026 • Studio v49 visual refresh
 
 The current branch is veehoster-development. The previous Studio checkpoint was e862ec9. Keep Studio, Next and Corporate independent. The public layout uses Manrope and DM Sans. The homepage uses the original illustrative portrait in src/assets/founder.webp. It depicts a fictional business owner. The traffic graphic and SSL badge are decorative. The hosting rate comes from the shared catalogue. Keep the real industry workflows in the interactive sample section and preserve the project planner, domain search, migration path and private demo safeguards.

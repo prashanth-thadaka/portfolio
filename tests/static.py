@@ -11,6 +11,7 @@ class Parse(HTMLParser):
   self.src=p.read_text()
   self.ids=[]
   self.links=[]
+  self.content_links=[]
   self.h1=0
   self.meta={}
   self.aria=[]
@@ -24,6 +25,7 @@ class Parse(HTMLParser):
   if 'id' in d:self.ids.append(d['id'])
   if t=='meta':self.meta[d.get('name',d.get('property'))]=d.get('content')
   if t=='main':self.in_main=True
+  if self.in_main and t=='a' and d.get('href'):self.content_links.append(d['href'])
   if t=='h1':self.h1+=1
   if 'data-goal' in d:self.goals[d['data-goal']]=d['href']
   if self.in_main and (t=='button' or (t=='a' and d.get('href'))):self.actions+=1
@@ -42,9 +44,20 @@ def check(folder):
  urls=[x.text for x in ElementTree.parse(root/'sitemap.xml').iterfind('.//{*}loc')]
  assert len(urls)==len(set(urls))
  public=set()
+ excluded={'sign-in/index.html','client-dashboard/index.html','partners/dashboard/index.html','404.html'}
+ expected_links={'why-veehoster/index.html':'company/about/index.html','company/about/index.html':'company/careers/index.html'}
  for p,html in pages.items():
   local=str(p.relative_to(root));total=p.stat().st_size;assets=set()
   assert html.h1==1 and html.meta['description'] and html.meta['og:image'] and 'rel="canonical"' in html.src
+  assert '.. ' not in html.meta['description'] and html.meta['description']==html.meta['og:description'],local
+  if local in expected_links:
+   targets=set()
+   for link in html.content_links:
+    u=urlsplit(link)
+    if u.scheme or u.netloc:continue
+    dest=(p.parent/u.path).resolve()
+    targets.add(dest/'index.html' if dest.is_dir() else dest)
+   assert root/expected_links[local] in targets,local+' needs a contextual link to '+expected_links[local]
   assert html.actions or 'page-dashboard ' in html.src or 'page-client ' in html.src,local
   assert not {'kitSend','wpEnquire','planDomain'}.intersection(html.ids),local
   assert 'data-plan-enquiry' not in html.src,local
@@ -66,8 +79,8 @@ def check(folder):
   if local.startswith('applications/'):
    assert any(item.get('@type')=='Service' and item['url']==canonical[0] for item in graph),local
   if folder=='build/production' and 'noindex' not in html.meta['robots']:public.add(canonical[0])
-  if folder in ['dist','build/offline'] or p.name=='404.html':assert 'noindex' in html.meta['robots']
-  elif 'class="page-dashboard ' in html.src or 'class="page-client ' in html.src:assert 'noindex' in html.meta['robots']
+  assert (canonical[0] in urls)==(local not in excluded),local
+  if folder in ['dist','build/offline'] or local in excluded:assert 'noindex' in html.meta['robots'],local
   else:assert 'noindex' not in html.meta['robots'] and 'Policy drafts' not in html.src
   for id,n in Counter(html.ids).items():
    if n>1:errors.append((local,'duplicate',id))
@@ -94,7 +107,7 @@ def check(folder):
   client=(root/'assets/client.js').read_text()
   assert not any(token in client for token in ('Arun Kumar','paperlane','vee.dashboard.demo.'))
  if folder=='build/production':
-  assert public==set(urls) and len(public)==len(pages)-3,'Sitemap does not match public canonical URLs'
+  assert public==set(urls) and len(public)==len(pages)-len(excluded),'Sitemap does not match public canonical URLs'
   assert 'Sitemap: ' in (root/'robots.txt').read_text()
  assert len(set(titles))==len(set(descriptions))==len(pages)
  print(folder,len(pages),'documents',count,'references','raw upper bound',max(weights.values()),'bytes',len(errors),'issues')

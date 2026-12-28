@@ -55,7 +55,8 @@ export function assurance(){
       ['Server','Confirm activation','Hosting starts after payment and account checks. A domain you already own may need a DNS verification record.','help#guide-start','Setup guide'],
       ['ArrowRightLeft','Plan a migration','Keep existing hosting and mail active until the new copy has been checked. Agree on a switch time with support.','migrate','Migration steps']
     ]))+
-    section('Service information','Support and customer experience','<div class="vhGuides" id="verifiedStories" role="status">Checking published service information…</div>')+
+    section('Service information','Support and customer experience','<div class="vhGuides" id="verifiedStories" role="status">Checking published service information…</div>'+
+      '<p class="center">'+href('about#approach','How Veehoster plans, builds and supports your website','link')+'</p>')+
     section('Catalogue','Additional services','<div class="vhGuides" id="publishedOffers"></div>')
 }
 

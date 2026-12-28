@@ -30,7 +30,7 @@ function visit(env){
 test('release contains production pages, private routes, scripts and all migrations',async()=>{
   const env=environment()
   for(const path of ['index.html','assets/site.css','assets/main.js','assets/partner.js','assets/client.js',
-    'partners/dashboard/index.html','client-dashboard/index.html','robots.txt']){
+    'sign-in/index.html','partners/dashboard/index.html','client-dashboard/index.html','robots.txt']){
     const res=await worker.fetch(new Request(origin+'/'+path),env)
     assert.equal(res.status,200)
     assert.equal(Buffer.from(await res.arrayBuffer()).equals(fs.readFileSync(root+path)),true,path)
@@ -45,6 +45,18 @@ test('release contains production pages, private routes, scripts and all migrati
   assert.doesNotMatch(read('assets/partner.js')+read('assets/client.js'),/function demoAccess|function exampleDesk|vee.dashboard.demo|vh.demo.session/)
   assert.equal(read('server/index.js').includes('function demoSession('),false)
   assert.match(read('robots.txt'),/Allow: \//)
+})
+test('public sitemap and HTTP indexing rules agree for sign-in, dashboards and error pages',async()=>{
+  const env=environment()
+  const sitemap=await (await worker.fetch(new Request(origin+'/sitemap.xml'),env)).text()
+  for(const path of ['/sign-in/','/client-dashboard/','/partners/dashboard/','/404.html','/missing-page/','/company/about/','/company/careers/']){
+    const res=await worker.fetch(new Request(origin+path),env)
+    const listed=path.startsWith('/company/')
+    assert.equal(res.status,['/404.html','/missing-page/'].includes(path)?404:200,path)
+    assert.equal(res.headers.get('x-robots-tag'),listed?null:'noindex',path)
+    assert.equal((await res.text()).includes('name="robots" content="noindex'),!listed,path)
+    assert.equal(sitemap.includes('https://www.veehoster.com'+path+'</loc>'),listed,path)
+  }
 })
 test('production refuses test bindings and has no demo or test checkout fallback',async()=>{
   const env=environment(),call=visit(env)

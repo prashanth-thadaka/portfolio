@@ -101,7 +101,7 @@ export default {
           'X-Frame-Options':'SAMEORIGIN',
           'Referrer-Policy': 'same-origin',
           'X-Content-Type-Options': 'nosniff',
-          ...(productionBuild&&!['/partners/dashboard/index.html','/client-dashboard/index.html','/404.html'].includes(path)?{}:{'X-Robots-Tag':'noindex'}),
+          ...(productionBuild&&found&&!['/sign-in/index.html','/partners/dashboard/index.html','/client-dashboard/index.html','/404.html'].includes(path)?{}:{'X-Robots-Tag':'noindex'}),
           'Content-Security-Policy':
             "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; object-src 'none'; form-action 'self'" +
             (payuSettings(env)?.action?' '+new URL(payuSettings(env).action).origin:'') + "; frame-ancestors 'self'",

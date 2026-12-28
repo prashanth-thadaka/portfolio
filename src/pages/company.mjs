@@ -13,7 +13,8 @@ export function about(){
  ['Sprout','Grow deliberately','Review real questions and enquiries before investing in campaigns, integrations or automation.']
  ]),'','approach')+
  milestones()+handoff()+
- split(head('Looking ahead','Specialist help for two communities','Our long-term focus includes simpler admissions experiences for educators and accessible ways for nonprofits to explain their work.')+href('brands','Meet our brands','link'),drawing('brands'),'tint')
+ split(head('Looking ahead','Specialist help for two communities','Our long-term focus includes simpler admissions experiences for educators and accessible ways for nonprofits to explain their work.')+href('brands','Meet our brands','link')+
+   '<p>Interested in working with us? '+href('careers','Explore careers at Veehoster','link')+'</p>',drawing('brands'),'tint')
 }
 export function brands(){
  return intro('brands','Two communities. |One design team.','EduWebs helps families navigate education. ImpactWebs connects communities with the causes they support. Both draw on Veehoster’s design and hosting services.',true,btn('edu','Explore EduWebs')+btn('impact','Explore ImpactWebs','outline'))+
