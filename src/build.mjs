@@ -51,7 +51,7 @@ for(const k of keys){
  }).replace(/\[i:(\w+)\]/g,(_,name)=>{symbols.add(name);return `<svg aria-hidden="true" class="ico"><use href="#i-${name}"/></svg>`})
  const lead=body.match(/<p class="lead">([^<]+)<\/p>/)?.[1].replaceAll('&amp;','&')
  const supporting={
-   pricing:'Compare monthly and annual hosting prices, check what each plan includes and add your choice to the cart.',
+   pricing:'Check what each hosting plan includes and which costs to confirm before renewal.',
    dashboard:'Sign in with a partner ID to check quotations and review your referral history.',
    privacy:'Read how Veehoster handles enquiry drafts and partner records and how to ask about your data.',
    cookies:'Check which sign-in cookies and browser preferences support the tools you use.',

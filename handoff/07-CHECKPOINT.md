@@ -1,4 +1,7 @@
 # 07 • Resume record
+## 28 December 2026 • Studio v49 pricing and migration guidance
+
+Starting from dd7f49e, the migration FAQ now links to the domain transfer steps, and the pricing description explains what to check at renewal. Updated src/pages/guides.mjs, src/build.mjs, tests/static.py and the matching two generated pages. Both builds have 61 public sitemap URLs. The domain transfer guide now has two distinct main-content sources. The local page inventory passed for both builds. Keep the preview protected. Verify the live host independently before launch.
 
 ## 28 December 2026 • Studio v49 search visibility
 

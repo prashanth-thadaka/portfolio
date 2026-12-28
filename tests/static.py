@@ -45,7 +45,7 @@ def check(folder):
  assert len(urls)==len(set(urls))
  public=set()
  excluded={'sign-in/index.html','client-dashboard/index.html','partners/dashboard/index.html','404.html'}
- expected_links={'why-veehoster/index.html':'company/about/index.html','company/about/index.html':'company/careers/index.html'}
+ expected_links={'hosting/migration/index.html':'domains/transfer/index.html','why-veehoster/index.html':'company/about/index.html','company/about/index.html':'company/careers/index.html'}
  for p,html in pages.items():
   local=str(p.relative_to(root));total=p.stat().st_size;assets=set()
   assert html.h1==1 and html.meta['description'] and html.meta['og:image'] and 'rel="canonical"' in html.src

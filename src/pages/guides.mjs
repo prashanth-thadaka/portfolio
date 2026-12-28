@@ -140,7 +140,7 @@ export function migrate() {
     common('Before switching providers', [
       [
         'Do I need to transfer my domain?',
-        'Usually you can keep your registrar and change the web records. A registrar transfer is a separate decision.',
+        'Usually you can keep your registrar and change only the DNS records for your website. If you also want to change registrars, '+href('transfer','review the domain transfer steps','link')+'.',
       ],
       [
         'Should I cancel my existing account?',
